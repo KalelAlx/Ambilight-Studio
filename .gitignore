@@ -1,0 +1,15 @@
+.cache/
+.sdk/
+bin/
+obj/
+*.app/
+node_modules/
+.DS_Store
+dist/
+runtime/
+config.json
+mqtt.json
+*.p12
+*.key
+*.pem
+.env*

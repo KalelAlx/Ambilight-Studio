@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>Studio</string>
+<key>CFBundleIdentifier</key><string>com.kalelalx.ambilightstudio</string>
+<key>CFBundleName</key><string>Ambilight Studio</string>
+<key>CFBundleVersion</key><string>138.1</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>CFBundleIconFile</key><string>Studio.icns</string>
+<key>CFBundleShortVersionString</key><string>0.9.138</string>
+<key>LSUIElement</key><true/>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>NSLocalNetworkUsageDescription</key><string>Discover WLED controllers and send lighting data to your strip.</string>
+<key>NSBonjourServices</key><array><string>_wled._tcp</string></array>
+<key>NSAudioCaptureUsageDescription</key><string>Use Mac audio for sound-reactive lighting.</string>
+<key>NSScreenCaptureUsageDescription</key><string>Sample display edges for WLED lighting.</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>

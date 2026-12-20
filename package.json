@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "mqtt": "^5.18.0",
+    "ws": "^8.23.4"
+  },
+  "name": "ambilight-studio",
+  "version": "0.9.138-beta.1",
+  "private": true
+}

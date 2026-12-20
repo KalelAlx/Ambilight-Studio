@@ -1,0 +1,2680 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ambilight Studio</title>
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#101017">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101017;color:#f5f2fb}
+*{box-sizing:border-box}body{margin:0}main{max-width:1000px;margin:auto;padding:clamp(18px,4vw,42px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.header{position:static;background:transparent;padding:9px 0}.header-actions{display:flex;align-items:center;gap:10px}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;margin:0}h2{font-size:1.05rem;margin:0 0 10px}
+section,details{background:#1a1924;border:1px solid #383443;border-radius:16px;padding:20px;margin:14px 0}
+.capture{background:linear-gradient(125deg,#29203c,#1c1c2b);padding:24px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px;margin:20px 0}.metrics strong{font:600 1.35rem system-ui;display:block}.audio-bars{display:flex;gap:4px;height:5px;margin-top:7px}.audio-bars i{display:block;width:0;background:linear-gradient(90deg,#bb9aff,#63d9d0);border-radius:4px;transition:width .12s linear}.audio-bars div{height:5px;flex:1;background:#383443;border-radius:4px;overflow:hidden}.audio-bars i{height:100%}
+canvas{width:100%;height:38px;background:#100f17;border-radius:8px;display:block;margin:10px 0}
+.row{display:grid;grid-template-columns:minmax(140px,1fr) minmax(170px,1fr);gap:12px 26px;align-items:center;padding:14px 0}.row+.row{border-top:1px solid #35303f}
+label,summary{font-weight:600}summary{cursor:pointer}small,.unit,#status{color:#c0b7cf;line-height:1.45}small{display:block;margin-top:4px}
+.inputs,.actions,footer,nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+input,select,button{background:#211f2c;color:inherit;border:1px solid #524861;border-radius:8px;padding:9px;font:inherit}
+input[type=range]{min-width:50px;flex:1;accent-color:#bc9aff}input[type=number]{width:5em}select{max-width:100%}button{cursor:pointer}
+button.primary,nav button[aria-pressed=true]{background:#d5bcff;color:#21132e;border-color:transparent;font-weight:650}
+button:disabled{opacity:.5;cursor:default}footer{background:transparent;padding:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:620px){.row{grid-template-columns:1fr}section{padding:15px}.metrics strong{font-size:1.2rem}}
+.row{padding:18px 0}.inputs:has(input[type=range]){display:grid;grid-template-columns:minmax(0,1fr) 5em auto;gap:10px}.inputs input[type=range]{width:100%;min-width:0;padding:0;margin:0;border:0}.inputs input[type=number]{width:100%}nav{margin:16px 0;gap:10px}footer{margin-top:18px}#view{margin:0}input[type=checkbox]{width:22px;height:22px;accent-color:#bc9aff}
+.mode-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.mode-card{border:1px solid #454052;border-radius:12px;padding:12px;background:#211f2c;cursor:pointer}.mode-card strong,.mode-card small{display:block}.mode-card small{margin-top:5px}.mode-card.selected{border-color:#bc9aff;background:#33264a}.mode-card.selected strong{color:#e7d8ff}@media(max-width:620px){.mode-cards{grid-template-columns:1fr 1fr}}
+[hidden]{display:none!important}
+.header-actions,.inputs,.row>*{min-width:0}
+.header-actions{flex-wrap:wrap}#status{margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(24px,4vw,36px)}.capture{padding:16px 20px}
+.row{padding:13px 0}.row.mode{grid-template-columns:1fr}.mode .inputs,.mode-cards{width:100%}
+.mode-card{text-align:left}.mode-card.selected{box-shadow:inset 0 0 0 1px #bc9aff}
+nav{gap:5px}nav button{flex:1;border-color:transparent}
+.subhead{color:#cfb8fa;font-size:.85rem;font-weight:650;margin:18px 0 2px}
+.subhead+.row{border-top:1px solid #453b56}
+#total{font-variant-numeric:tabular-nums;color:#c0b7cf}
+#msg{overflow-wrap:anywhere}input,select{max-width:100%}
+@media(max-width:620px){.header{position:static;gap:4px}.header-actions{width:100%;justify-content:space-between}
+#view{margin:0}.row{grid-template-columns:minmax(0,1fr);gap:8px}.mode-cards{grid-template-columns:1fr;gap:5px}
+.mode-card{padding:10px}.mode-card small{display:none}.capture{padding:14px}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}nav button{font-size:.85rem;padding:9px 2px}
+footer{font-size:.9rem}.actions button{padding:8px;font-size:.85rem}}#guide{background:linear-gradient(120deg,#292139,#1b2030);border-color:#55496c}
+#guide progress{width:100%;height:6px;accent-color:#c8a6ff;margin:10px 0 16px}
+#guide h2{font-size:1.35rem}#guide p{margin:0;line-height:1.5;color:#ddd6ed}
+#guide .actions{justify-content:space-between}
+.mapping #guide>small,.mapping #stripSection :is(h2,small,.subhead),.mapping .countRow>div:first-child{display:none}
+.mapping #stripSection{display:grid;grid-template-columns:minmax(210px,1fr) 100px minmax(300px,1.2fr);column-gap:12px}
+.mapping #stripSection .row{grid-column:1/3;grid-template-columns:1fr auto;padding:7px 0;gap:6px}
+.mapping #stripSection .edgeRow{grid-column:1}
+.mapping #stripSection .countRow{grid-column:2;display:flex;justify-content:flex-end}
+.mapping #stripSection .inputs:has(#Offset){display:flex}
+.mapping #stripSection input[type=range],.mapping #stripSection .unit{display:none}
+.mapping .edgeRow label:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--edge);margin-right:10px}
+#edgeMap{grid-column:3;grid-row:1/10;align-self:center;text-align:center}
+#edgeStatus{font-size:.9rem;color:#d5bcff}
+@media(max-width:780px){
+.mapping #stripSection{grid-template-columns:minmax(0,1fr) 84px}
+#edgeMap{grid-column:1/3;grid-row:1;margin-bottom:12px}
+.mapping #stripSection select{max-width:45vw}
+}
+#guideReview{white-space:pre-line;line-height:1.7}#guideTitle:focus{outline:none}
+#guideActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#guideCount{font-weight:650;color:#d5bcff}
+
+.setup #guide>small,.setup .capture>:not(.actions){display:none}
+.setup:not(.mapping) #walk{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;background:#1a1924;border:1px solid #383443;border-radius:16px;padding:20px;align-items:center}
+.setup:not(.mapping) #groups section{margin:0;padding:0;background:none;border:0}
+.setup #groups h2,.setup #groups .subhead,.setup .row small{display:none}
+.setup:not(.mapping) #groups .row{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+.setup #groups .row:has(input[type=checkbox]){grid-template-columns:1fr auto}
+.setup .inputs>*{min-width:0}
+.setup .mode-cards{grid-template-columns:1fr;gap:6px}
+.setup .mode-card{padding:9px 12px}
+#groups .row.inactiveGain{display:none!important}
+
+.setup #calNote{line-height:1.6;margin:12px 0}
+#visual{text-align:center;min-width:0}
+#guideArt{background:none;height:auto;max-width:400px;margin:0 auto}
+#artTitle{display:block;color:#e2d5ff}
+#guideReview>div{display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid #383443;padding:12px 0;color:#c5bbd7}
+#guideReview strong{text-align:right;color:white;overflow-wrap:anywhere}
+@media(max-width:780px){
+.setup:not(.mapping) #walk{grid-template-columns:minmax(0,1fr);gap:12px;padding:15px}
+#visual{grid-row:1}
+#guideArt{max-width:260px}
+.setup .header{position:static}
+}
+/* Shared studio surface */
+:root{--lavender:#d3b7ff;--line:#393448;--surface:#1a1925}
+body{background:radial-gradient(ellipse at 38% 0,#211b31 0,transparent 540px),#101017;min-height:100vh}
+main{max-width:1020px;padding-top:8px}
+.header h1{font-size:clamp(24px,3.3vw,34px)}
+.header h1:before{content:"";display:inline-block;width:.76em;height:.76em;margin-right:.36em;vertical-align:.01em;border-radius:30%;background:linear-gradient(135deg,#8ce5ea,#b58afa 52%,#ff9c92);box-shadow:0 0 18px #ba8cf840}
+#status{font-size:.86rem;color:#dfd2f0}
+button,select,input{border-radius:9px}
+button,select,input:not([type=range]){padding:7px 10px}
+.inputs:has(input[type=range]){grid-template-columns:minmax(0,1fr) 4.6em auto;max-width:360px;gap:8px}
+.inputs input[type=number]{max-width:5.5em}
+#groups .row:has(input[type=checkbox]) input{margin:0}
+
+button:not(:disabled):hover,select:hover{border-color:#b79ce3}
+:focus-visible{outline:3px solid #96e3e1;outline-offset:3px}
+.capture{background:none;border:0;margin:0;padding:0}
+.capture .actions{gap:8px;justify-content:center}
+#captureToggle{min-width:74px;border-color:#79639a}
+#captureToggle[data-action=start]:enabled{background:#d5bcff;color:#21132e;font-weight:650}
+.setup #toolbar:has(.capture[hidden]){display:none}
+.setup #diagnosticsPanel{display:none}
+#guideActions{width:100%;justify-content:space-between}
+#guideReview>div:last-child{border-bottom:0}
+#guideReview>div span{flex-shrink:0}
+#guideReview strong{min-width:0}
+#guideReview{line-height:1.4}
+
+.capture .actions button{font-size:.9rem;padding:8px 13px}
+#syncOutput{color:#e7d8ff;border-color:#786297}
+#captureMsg:empty{display:none}
+#captureMsg:not(:empty){text-align:center;flex-basis:100%;font-size:.9rem;color:#d8cfe6}
+body:not(.setup) .row.mode>div:first-child small{display:none}
+body:not(.setup) #groups .inputs:has(#Wled) input{flex:1 1 145px}
+body:not(.setup) #groups .inputs:has(#Wled)>div{overflow-wrap:anywhere}
+body:not(.setup) #groups .inputs:has(#Wled)>div:empty{display:none}
+
+#diagnosticsPanel{padding:13px 18px;color:#d8cfe6;font-size:.9rem}
+.metrics strong{font-variant-numeric:tabular-nums;font-size:1.1rem}
+#diagnostics{padding:14px;background:#11101a;border-radius:10px;line-height:1.65}
+#tabs{width:fit-content;max-width:100%;margin:12px auto;justify-content:center;gap:4px;padding:4px;background:#181622;border:1px solid var(--line);border-radius:14px}
+#tabs button{flex:none;padding:8px 16px;background:transparent;color:#cfc6de;font-size:.93rem;white-space:nowrap}
+#tabs button[aria-pressed=true]{background:#3c2e54;color:#eddfff;border-color:#8d72ad}
+body:not(.setup) #groups section{border-radius:0;margin:0;background:none;border:0;padding:0}
+body:not(.setup) #walk{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+body:not(.setup) #walk{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px}
+body:not(.setup) #visual{position:sticky;top:16px;align-self:start;padding:0}
+body:not(.setup) #groups h2{font-size:1.12rem;margin:0 0 4px}
+body:not(.setup):not(.mapping) #groups .row{grid-template-columns:minmax(0,1fr);padding:8px 0;gap:6px}
+body:not(.setup):not(.mapping) #groups .row:has(input[type=checkbox]){grid-template-columns:minmax(0,1fr) auto}
+body:not(.setup) .row small{font-size:.82rem;margin-top:3px}
+body:not(.mapping) .inputs:has(input[type=range]){max-width:none;grid-template-columns:minmax(0,1fr) 4.6em 2.5em}
+body:not(.mapping) .inputs:has(input[type=range]) .unit{text-align:left}
+body:not(.setup) #groups .row:has(select:not(#Lighting)) select{max-width:100%}
+body:not(.setup) #visual{border-left:1px solid var(--line);padding-left:24px}
+body:not(.setup) #walk:has(#visual:not([hidden])){align-items:start}
+body:not(.setup) footer{justify-content:space-between;gap:8px 12px}
+#settingsActions{display:flex;gap:8px}
+.setup #settingsActions,#msg:empty{display:none}
+#toolbar{margin-left:auto}
+#tvFrame{position:relative}
+:is(#edgeCalibrate,#calStart){position:absolute;top:46.35%;left:50%;transform:translate(-50%,-50%);background:#413058;border-color:#977ab9;color:#f2e7ff;white-space:nowrap}
+:is(#edgeCalibrate,#calStart):hover{background:#553b77}
+#edgeStatus:empty{display:none}
+#connectionResult{flex-basis:100%;font-size:.88rem;color:#d6c6ef;overflow-wrap:anywhere}
+#connectionResult:empty{display:none}
+
+body:not(.setup) #msg:not(:empty){flex-basis:100%;text-align:center;font-size:.86rem;color:#cfb8fa}
+@media(max-width:780px){
+body:not(.setup) #visual{border:0;padding-left:0}
+.header,.header-actions{justify-content:center;text-align:center}
+}
+
+body:not(.mapping) #groups #profileRow{grid-template-columns:minmax(0,1fr) 48%;gap:6px}
+#profileRow>div:first-child,body:not(.mapping) #groups .row:has(input[type=checkbox])>div:first-child{display:contents}
+#groups #profileRow select{width:100%}
+#profileRow small,body:not(.mapping) #groups .row:has(input[type=checkbox]) small,#gameRecover{grid-column:1/-1;margin:0}
+#gameRecover{justify-self:start}
+body:not(.mapping) #groups .row:has(input[type=checkbox]) .inputs,#profileRow>div:last-child{grid-area:1/2}
+#groups .row:has(input[type=checkbox]) .inputs{align-self:center}
+body:not(.setup) .mode-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px}
+body:not(.setup) .mode-card small{margin:0;text-align:right}
+body:not(.setup) .inputs>*{min-width:0}
+body:not(.setup) .inputs select{max-width:100%}
+
+body:not(.setup) #calNote{margin:12px 0}
+body:not(.setup) .subhead{font-size:.95rem;color:var(--lavender)}
+body:not(.setup) footer{margin:6px 0}
+#info{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px 16px;padding:13px 0;color:#b5acc6;font-size:.82rem;font-variant-numeric:tabular-nums}
+#info strong{color:#ded5f0;font-weight:600}
+#version{margin-left:5px;color:#d3b7ff}
+#outputInfo{text-align:right}
+.setup #info{display:none}
+@media(max-width:760px){
+ #info{display:flex;flex-wrap:wrap;justify-content:center;text-align:center}
+ #info>span:first-child{width:100%}
+}
+body.simpleView:not(.setup) #groups section:not([hidden])~section:not([hidden]){border-top:1px solid var(--line);margin-top:12px;padding-top:14px}
+.simpleView .row small,.simpleView #groups .mode-card small{display:none}
+#artDetail{overflow-wrap:anywhere}
+@media(max-width:780px){
+.header{position:static;background:transparent}
+body:not(.setup) #walk{grid-template-columns:minmax(0,1fr);gap:10px}
+body:not(.setup) #walk{padding:14px}
+body:not(.setup) #visual{position:static;padding:0}
+#guideArt{max-width:300px}
+body:not(.setup) .mode-card,.setup .mode-card{min-height:40px}
+.header-actions{gap:8px}
+#status{width:100%;text-align:center}.header-actions{justify-content:center}
+#view{margin:0}
+}
+@media(max-width:430px){
+main{padding:12px}
+body:not(.setup) .mode-card small{display:none}
+.capture{width:100%}
+#tabs{width:100%;justify-content:center}
+#guideReview>div{font-size:.9rem;gap:8px;padding:9px 0}
+#guideActions button{min-height:42px}
+.header h1{font-size:1.38rem}
+#guideArt{max-width:280px}
+
+#captureMsg{grid-column:1/-1}
+
+}
+
+.view-switch{display:inline-flex;align-items:center;gap:3px;background:#191724;border:1px solid #41394f;border-radius:13px;padding:4px}
+.view-switch button{background:transparent;border:1px solid transparent;color:#c7bed5;font-size:.88rem;font-weight:550;padding:8px 13px}
+.view-switch button[aria-pressed=true]{background:#413058;border-color:#8969ac;color:#f3e9ff}
+.view-switch #setup{color:#dcc4ff}
+.view-switch #setup:before{content:"";display:inline-block;width:6px;height:6px;border:1.5px solid currentColor;transform:rotate(45deg);margin:0 9px 1px 0}
+.view-switch button:not(:disabled):hover{background:#352946}
+#outputInfoPanel{min-width:0;max-width:100%;margin:12px auto 0;overflow-wrap:anywhere}
+#status{display:inline-block;max-width:100%;color:#d8c9f1;line-height:1.45;font-size:.88rem}
+#captureMsg:not(:empty){margin-top:6px;color:#ffcaad}
+#diagnosticsPanel{margin:10px auto 0;background:transparent;padding:0;border:0;font-size:.82rem;min-width:0}
+#diagnosticsPanel summary{color:#b5a8c7;font-weight:500;padding:6px 0}
+#diagnosticsPanel[open]{text-align:left;border-top:1px solid var(--line);border-radius:0;padding-top:6px}
+#diagnosticsPanel[open] summary{text-align:center}
+#diagnosticsPanel .metrics{margin:8px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+#diagnosticsPanel .metrics strong{font-size:1rem}
+#diagnostics{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+#visual:has(details[open]){position:static;align-self:start}
+.mapping #stripSection #outputInfoPanel small{display:block}
+#edgeMap{min-width:0}
+@media(max-width:780px){
+.header{justify-content:center;gap:12px}
+.view-switch button{min-height:38px;padding:7px 12px}
+#outputInfoPanel{margin-top:6px}
+#diagnosticsPanel{margin-top:4px}
+}
+@media(max-width:380px){
+.view-switch button{font-size:.8rem;padding:7px 8px}
+.view-switch #setup:before{display:none}
+}
+body:not(.setup).mapping #stripSection{grid-template-columns:minmax(0,1fr) var(--field)}
+body:not(.setup) #edgeMap{margin:0}
+.mapping #stripSection #artDetail{display:block}
+#calNote{overflow-wrap:anywhere}
+#patternSelect{margin-top:12px;max-width:100%}
+/* Shared control sizing and alignment for settings and guided setup. */
+:root{--control:38px;--field:4.75rem;--gap:8px;--action:.9rem}
+body{line-height:1.4}
+h1,h2{line-height:1.2}
+#walk>div,#groups section,.inputs,#toolbar{min-width:0}
+#groups label,#artTitle{font-size:.95rem;line-height:1.35}
+#groups small,#artDetail,#guideHelp,#calNote{font-size:.875rem;line-height:1.5}
+#groups .row small{margin-top:4px}
+#groups .subhead{font-size:.9rem;margin:16px 0 4px}
+#groups .inputs,#groups .actions,#guideActions,#settingsActions,.capture .actions{gap:var(--gap)}
+button,select,input:not([type=hidden]):not([type=checkbox]),#diagnosticsPanel summary{min-height:var(--control)}
+button,#tabs button,.view-switch button,.capture .actions button,#settingsActions button,#guideActions button,#groups .actions button{
+ font-size:var(--action);line-height:1.25;padding:8px 12px;font-weight:550;min-height:var(--control)}
+button.primary,#tabs button[aria-pressed=true]{font-weight:650}
+input,select{font-size:1rem;line-height:1.25}
+#groups input[type=number]{font-variant-numeric:tabular-nums;text-align:center;width:var(--field);padding-inline:5px}
+#groups .inputs:has(input[type=range]){grid-template-columns:minmax(0,1fr) var(--field) 2.4rem;gap:var(--gap)}
+#groups .inputs input[type=range]{height:var(--control);cursor:pointer;background:transparent}
+#groups .unit{font-size:.875rem;white-space:nowrap}
+#groups .inputs select,#patternSelect{width:100%}
+#groups .row:has(input[type=checkbox]) label{display:flex;align-items:center;min-height:var(--control);cursor:pointer}
+#groups .inputs input[type=checkbox]{cursor:pointer;width:22px;height:22px}
+#groups .inputs:has(#Wled){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#Wled,#groups .inputs:has(#Wled)>div{grid-column:1/-1;width:100%;overflow-wrap:anywhere}
+#groups .inputs:has(#Wled)>div:empty{display:none}
+#groups .inputs:has(#Wled)>div button{width:100%;margin-top:6px;overflow-wrap:anywhere}
+#groups .actions:has(#calNext:not([hidden]),#calBack:not([hidden])){margin-top:10px;align-items:stretch}
+#patternSelect{margin-top:8px}
+#guide .actions{justify-content:space-between}
+#diagnosticsPanel summary{padding:9px 0}
+#status:empty{display:none}
+#groups .mode-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#groups .mode-card{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:.93rem;min-height:var(--control)}
+#groups .mode-card strong{font-weight:600}
+#groups .mode-card small{font-size:.82rem;margin:0}
+.simpleView #groups .mode-card,.setup #groups .mode-card{justify-content:center}
+.mapping #stripSection .row{padding-block:6px}
+.mapping #stripSection .inputs:has(:is(#Offset,#CornerGap)){display:flex;justify-content:flex-end}
+.mapping #stripSection select{width:100%;min-width:0}
+.mapping #stripSection .row:has(select){grid-template-columns:minmax(0,1fr) minmax(0,48%)}
+.mapping #stripSection .edgeRow label:before{flex-shrink:0}
+.mapping #stripSection .countRow .inputs{justify-content:flex-end}
+.mapping #stripSection .countRow input{width:var(--field)}
+#tabs{display:flex;flex-wrap:wrap}
+#tabs button{padding-inline:14px}
+@media(min-width:901px){
+ body:not(.mapping) #walk #groups .row:has(input[type=range]){
+  grid-template-columns:minmax(0,31%) minmax(0,1fr);gap:4px 12px}
+ body:not(.mapping) #walk #groups .row:has(input[type=range])>div:first-child{display:contents}
+ body:not(.mapping) #walk #groups .row:has(input[type=range]) small{grid-row:2;grid-column:1/-1;margin:0}
+}
+@media(max-width:780px),(pointer:coarse){:root{--control:44px}}
+@media(max-width:780px){
+ :root{--action:.875rem}
+ main{padding:10px clamp(12px,3vw,20px) 20px}
+ #walk>div:first-child{width:100%}
+ #tabs button,.view-switch button,#settingsActions button,.capture .actions button{padding:8px 6px}
+ #tabs{width:100%;display:flex}
+ #tabs button{flex:1 1 30%;white-space:normal}
+ #settingsActions,#toolbar{width:100%}
+ #settingsActions button{flex:1;min-width:0}
+ .capture .actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;align-items:stretch}
+ #settingsActions button,.capture .actions button{height:auto;min-height:var(--control);align-self:stretch}
+ #captureToggle{min-width:0}
+ #groups .actions:has(#calCancel:not([hidden])) button{flex:1 1 40%}
+ #guideActions button{padding-inline:10px}
+ .mapping #stripSection select{max-width:100%}
+ #guideReview>div{align-items:baseline}
+ #guideReview>div span{flex-shrink:1}
+ #info{gap:6px 12px}
+}
+@media(max-width:480px){
+ .view-switch{width:100%;display:grid;grid-template-columns:.78fr 1fr 1.24fr}
+ .view-switch #setup:before{display:none}
+ .view-switch button{padding-inline:2px}
+ #groups .inputs:has(#Wled) button{padding-inline:5px}
+ #groups .actions:has(#calNext:not([hidden]),#calBack:not([hidden])) button{min-width:0;padding-inline:7px}
+}
+@media(max-width:360px){
+ :root{--gap:6px;--field:4.2rem;--action:.8125rem}
+ #groups label{font-size:.9rem}
+ #tabs button,.capture .actions button{padding-inline:2px}
+}
+@media(min-width:781px){
+ body:not(.setup).mapping #stripSection .row:has(select){grid-template-columns:minmax(0,1fr) max(48%,11.5rem)}
+ #groups select{
+  appearance:none;-webkit-appearance:none;
+  padding-right:30px;
+  background-image:linear-gradient(45deg,transparent 48%,#d5c9e6 50% 70%,transparent 72%),
+                   linear-gradient(-45deg,transparent 48%,#d5c9e6 50% 70%,transparent 72%);
+  background-position:right 17px center,right 12px center;
+  background-size:6px 6px;background-repeat:no-repeat;
+ }
+}
+@media(forced-colors:active){
+ #groups select{appearance:auto;background-image:none;padding-right:8px}
+}
+#zoneInspect{margin:10px auto 0;padding:0;background:none;border:0;max-width:400px}
+#zoneInspect summary{padding:10px 0;color:var(--lavender);font-size:.9rem}
+#zoneInspect input{width:100%;padding:0;margin:0;display:block;cursor:pointer}
+#zoneReadout{font-size:.88rem;font-variant-numeric:tabular-nums}
+#zoneSwatch{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #ffffff85;margin-right:6px;vertical-align:-1px}
+#photoCal{margin:12px 0;padding:10px 14px;border:1px solid #493f59;border-radius:12px}
+#photoResults button{margin:4px 6px 4px 0;font-size:.85rem}
+#photoStatus{margin:10px 0;color:#e6d7ff;line-height:1.45;overflow-wrap:anywhere}
+#photoCal summary{cursor:pointer;color:#d9c8fc;font-weight:600}
+#photoCal small,#photoCal .actions{display:block;margin:10px 0;line-height:1.5}
+#photoCal .actions{display:flex;flex-wrap:wrap}
+#photoCal .photoPick{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;min-height:var(--control);padding:8px 12px;border:1px solid #584a70;border-radius:10px;background:#302842;color:#f2eaff;font-size:var(--action);font-weight:550;cursor:pointer}
+#photoCal .photoPick:focus-within{outline:2px solid #cfafff}
+#photoCal .photoPick input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#photoCal canvas{width:100%;max-width:640px;height:auto;cursor:crosshair;touch-action:manipulation}
+#photoCal label{font-size:.88rem}
+#photoCal [hidden]{display:none!important}
+#photoExample{max-width:480px;margin:12px auto}
+#photoExample figcaption{font-size:.84rem;color:#d9c8fc;margin-bottom:6px}
+#photoExample svg{display:block;width:100%;height:auto;border-radius:10px}
+#calMethods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0;padding:4px;border:1px solid #493f59;border-radius:12px}
+#calMethods button{padding:9px 3px;border-color:transparent;background:transparent}
+#calMethods [aria-pressed=true]{background:#49375e;color:#fff}
+#presetCal select{display:block;width:100%;margin:6px 0}
+#presetCal small{display:block;margin:10px 0;overflow-wrap:anywhere}
+#presetCal button{margin:5px 6px 5px 0}
+#groups.assisted .row:has(#Red),#groups.assisted .row:has(#Green),#groups.assisted .row:has(#Blue),#calMethods[hidden],#manualActions[hidden],#presetCal[hidden],#photoCal[hidden],#photoCal summary{display:none!important}
+#soundCal{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+#soundCal small{margin:0;flex:1 1 180px;color:#d3cbe5}
+#soundCal progress{width:100%;height:6px;accent-color:#bb9cff}
+#soundCal [hidden],#soundCal[hidden]{display:none!important}
+@media(max-width:480px){
+ #soundCal button,#gameRecover{width:100%}
+ #groups .mode-card{justify-content:center}
+ #groups .mode-card small{display:none}
+}
+.sourceChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+.sourceChoices button[aria-pressed=true]{background:#413058;border-color:#bc9aff;color:#fff}
+#sourceLabel{color:#e1d5fa;font-variant-numeric:tabular-nums}
+#sourceNote:empty{display:none}
+#sourceControls{padding-bottom:10px}
+#CaptureScale{width:100%}
+#guideArt{width:100%;max-width:460px}
+</style>
+<main><header class="header"><h1>Ambilight Studio</h1><div class="view-switch" role="group" aria-label="Settings view">
+<button type="button" data-view="simple" disabled>Simple</button>
+<button type="button" data-view="advanced" disabled>Advanced</button>
+<button type="button" id="setup" disabled>Guided setup</button>
+</div><input type="hidden" id="view" value="simple"></header>
+<div id="sourceControls" hidden>
+<div class="subhead">Capture method</div>
+<div class="sourceChoices" role="group" aria-label="Capture method">
+<button type="button" id="nativeSource" aria-pressed="true">Mac display</button>
+<button type="button" id="shareSource" aria-pressed="false">Chrome share…</button>
+</div>
+<small id="sourceLabel"></small><small id="sourceNote" role="status"></small>
+</div>
+<section id="guide" hidden>
+<div class="actions"><span id="guideCount"></span><button type="button" id="exitGuide">Exit setup</button></div>
+<progress id="guideProgress" aria-label="Setup progress"></progress>
+<h2 id="guideTitle" tabindex="-1"></h2><p id="guideHelp"></p>
+<div id="edgeMap" hidden>
+<div id="edgeStatus" role="status"></div>
+</div>
+<small>Continuing saves this step. Back or Exit discards unsaved edits on this step.</small>
+</section>
+<nav id="tabs" aria-label="Settings groups"></nav>
+<form id="form" novalidate><div id="walk"><div><div id="groups"></div><div id="guideReview" hidden></div></div>
+<div id="visual" hidden><div id="tvFrame"><canvas id="guideArt" width="800" height="548" aria-describedby="artTitle artDetail"></canvas><button id="calStart" type="button" hidden>Calibrate</button><button id="edgeCalibrate" type="button" hidden>Calibrate</button></div>
+<strong id="artTitle"></strong><small id="artDetail"></small>
+<details id="zoneInspect" hidden><summary>Inspect zones</summary>
+<span id="zoneSwatch"></span><output id="zoneReadout" for="zoneIndex"></output>
+<input type="range" id="zoneIndex" aria-label="Inspect sampling zone" min="1" max="1" value="1">
+<small id="zoneHint"></small></details>
+<div id="outputInfoPanel">
+<p id="status" role="status">Connecting…</p>
+<div id="captureMsg" role="status"></div>
+<details id="diagnosticsPanel" hidden><summary>Capture diagnostics</summary><div class="metrics"><div><small>Active zones</small><strong id="zones">—</strong></div><div><small>Scans / sec</small><strong id="fps">—</strong></div><div><small>Changes / sec</small><strong id="changes">—</strong></div><div><small>Audio level</small><strong id="audioLevel">—</strong></div><div><small>Bass / mid / treble</small><strong id="audioBands">—</strong><div class="audio-bars"><div><i id="bassBar"></i></div><div><i id="midBar"></i></div><div><i id="trebleBar"></i></div></div></div><div><small>Audio received</small><strong id="audioBytes">—</strong></div></div>
+<small id="clipping" aria-live="off"></small><pre id="diagnostics">Waiting for capture…</pre><details id="historyLog"><summary>Interruption history · UTC</summary><pre id="events" style="max-height:260px;overflow:auto;white-space:pre-wrap"></pre></details></details>
+</div></div></div>
+<footer><div id="guideActions" hidden><button type="button" id="guideBack">Back</button><button type="button" id="guideNext" class="primary">Save &amp; continue</button></div><div id="settingsActions"><button type="button" class="primary" id="apply" disabled>Apply settings</button><button type="button" id="defaults" disabled>Reset section</button></div><div id="toolbar"><section class="capture">
+<div class="actions"><button type="button" id="captureToggle" data-action="start" disabled>Checking…</button><button type="button" id="restartCapture" data-action="restart" disabled title="Restart capture">Restart</button><button type="button" id="syncOutput" disabled title="Pause or resume frames to WLED without restarting capture">Pause output</button></div></section>
+</div>
+<span role="status" id="msg"></span></footer></form>
+<div id="info" role="contentinfo">
+<span><strong>Ambilight Studio</strong> <span id="version"></span></span>
+<span id="controllerInfo"></span><span id="outputInfo"></span>
+</div></main>
+<figure id="photoExample" hidden>
+ <figcaption>Example photo · whole display</figcaption>
+ <svg viewBox="0 0 480 198" role="img" aria-label="A whole television with room around the edges for the wall glow.">
+  <defs>
+   <linearGradient id="wall91" x2="0" y2="1"><stop stop-color="#24232b"/><stop offset="1" stop-color="#49474a"/></linearGradient>
+   <linearGradient id="screen91" x2=".9" y2=".3"><stop stop-color="#1d2029"/><stop offset=".52" stop-color="#0d1017"/><stop offset="1" stop-color="#080910"/></linearGradient>
+   <filter id="soft91" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="15 30"/></filter>
+   <filter id="near91" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="7 12"/></filter>
+   <g id="bands91" fill="#fff9eb">
+    <rect x="40" y="90" width="100" height="55" opacity=".44"/>
+    <rect x="140" y="90" width="100" height="55"/>
+    <rect x="340" y="90" width="100" height="55" opacity=".72"/>
+   </g>
+  </defs>
+  <path fill="url(#wall91)" d="M0 0h480v198H0z"/>
+  <g transform="translate(115 -27) scale(.52)">
+   <use href="#bands91" filter="url(#soft91)"/>
+   <use href="#bands91" filter="url(#near91)" opacity=".85"/>
+   <use href="#bands91" transform="translate(0 447) scale(1 -1)" filter="url(#soft91)"/>
+
+   <g filter="url(#soft91)"><rect x="12" y="111" width="56" height="75" fill="#f18787"/><rect x="12" y="186" width="56" height="75" fill="#87f187"/><rect x="12" y="261" width="56" height="75" fill="#8787f1"/><rect x="412" y="111" width="56" height="75" fill="#87f1f1"/><rect x="412" y="186" width="56" height="75" fill="#f187f1"/><rect x="412" y="261" width="56" height="75" fill="#f1f187"/></g>
+   <rect x="40" y="111" width="400" height="225" rx="5" fill="#050609" stroke="#797a80"/>
+   <rect x="45" y="116" width="390" height="215" rx="2" fill="url(#screen91)"/>
+   <g id="referenceMarks"><rect x="190" y="159" width="20" height="20" fill="#303030"/><rect x="230" y="159" width="20" height="20" fill="#6c6c6c"/><rect x="270" y="159" width="20" height="20" fill="#c0c0c0"/><rect x="130" y="176" width="20" height="20" fill="#a05050"/><rect x="130" y="213" width="20" height="20" fill="#50a050"/><rect x="130" y="250" width="20" height="20" fill="#5050a0"/><rect x="330" y="176" width="20" height="20" fill="#50a0a0"/><rect x="330" y="213" width="20" height="20" fill="#a050a0"/><rect x="330" y="250" width="20" height="20" fill="#a0a050"/>
+    <rect x="84" y="139" width="33" height="33" fill="#777"/>
+    <rect x="363" y="139" width="33" height="33" fill="#777"/>
+    <rect x="84" y="274" width="33" height="33" fill="#777"/>
+    <rect x="363" y="274" width="33" height="33" fill="#777"/>
+    <rect x="180" y="190" width="120" height="68" fill="#eee"/>
+   </g>
+   <path d="M218 336h44l5 15h35v5H178v-5h35z" fill="#0c0e14"/>
+  </g>
+  <path d="M14 34V14h20m412 0h20v20M14 164v20h20m412 0h20v-20" fill="none" stroke="#fff" opacity=".8" stroke-width="2"/>
+ </svg>
+</figure>
+
+<script>
+'use strict';
+var fields=[], saved={}, inputs={}, pending=false, customProfile=false, syncBusy=false, syncEpoch=0;
+var el=function(id){return document.getElementById(id)};
+function request(url,opts){return fetch(url,opts).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Request failed');return d;});});}
+function node(tag,parent,txt){var n=document.createElement(tag);parent.appendChild(n);if(txt!==undefined)n.textContent=txt;return n;}
+function audioActive(v){return v.Lighting==='tv-audio'||(v.Lighting==='screen-audio'&&v.AudioBlend>0);}
+function values(){
+ var d={Zones:saved.Zones};
+ fields.forEach(function(f){
+  if(f.key==='Zones')return;
+  if(f.key==='UiView'){d.UiView=el('view').value;return;}
+  var input=inputs[f.key].main;
+  d[f.key]=f.type==='toggle'?input.checked:f.options||f.type==='color'||f.type==='ipv4'?input.value:Number(input.value);
+ });
+ // One selector in the panel, two fields for older controllers and helpers.
+ if(d.ZonesMode&&d.ZonesMode!=='match'){d.Zones=Number(d.ZonesMode);d.ZonesMode='custom';}
+ return d;}
+function change(){
+ if(edgeTesting)queueEdges();
+ if(step&&calMethod==='Manual')queuePattern();
+ var v=values();
+ setView(v);
+ var dirty=fields.some(function(f){return f.key!=='UiView'&&saved[f.key]!==v[f.key];});
+ el('apply').disabled=!dirty||pending;
+ el('setup').disabled=pending||dirty;
+ el('setup').title=dirty?'Apply changes before setup':'';
+ el('msg').textContent=dirty?'Unsaved changes':'';
+}
+function fill(d){
+ el('view').value=d.UiView||'simple';
+ fields.forEach(function(f){
+  var i=inputs[f.key];
+  if(!i)return;
+  if(f.type==='toggle')i.main.checked=d[f.key];
+  else i.main.value=f.key==='ZonesMode'&&d.ZonesMode==='custom'?d.Zones:d[f.key];
+  if(i.range)i.range.value=d[f.key];
+  if(i.cards)i.cards.querySelectorAll('.mode-card').forEach(function(c){
+   var selected=c.dataset.value===i.main.value;
+   c.setAttribute('aria-pressed',String(selected));c.classList.toggle('selected',selected);
+  });
+ });
+ change();
+}
+var activeGroup='Lighting';
+function applies(f,v){
+ if(['Source','Fallback','SamplerSpeed','InterleaveSampler','InterpolateSampler','Hdr','Reference','AutoGameRecovery'].includes(f.key))return false;
+ var picture=v.Lighting!=='tv-audio', combined=v.Lighting==='screen-audio';
+ if(f.key==='Zones')return false;
+ if(f.key==='SampleMode'&&v.Source==='sampler'&&v.Fallback===4)return false;
+ if(f.key==='FrameInterpolation')return picture&&v.Smooth>0;
+ if(f.key==='EdgeDefinition'&&v.LightDiffusion===0)return false;
+ if(f.key==='InterpolateSampler'&&v.Fallback===4)return false;
+ if(f.key==='AutoGameRecovery')return picture&&v.Source!=='sampler';
+ if(f.key==='GlowColor')return picture&&v.Glow>0;
+ if(['Blend','Glow','Smooth'].indexOf(f.key)>=0)return picture;
+ if(f.group==='Mac audio'){
+  if(v.Lighting==='screen')return false;
+  if(f.key==='AudioBlend')return combined;
+  if(combined&&v.AudioBlend===0)return false;
+  if(f.key==='AudioReaction')return !combined;
+  if(f.key==='PictureAudioReaction')return combined;
+  return true;
+ }
+ if(f.key==='CaptureScale'||f.key==='CaptureFPS')return picture;
+ if(f.group==='Capture'&&!picture)return false;
+ if(['ExtensionDistance','EdgeDefinition','LightDiffusion','Footprint'].indexOf(f.key)>=0)
+  return picture&&v.Source!=='sampler'&&v.SampleMode==='extension';
+ if(f.key==='Depth'&&v.SampleMode==='extension')return false;
+ if(['Hdr','Reference','ZonesMode','Depth'].indexOf(f.key)>=0){
+  if(!picture||v.Source==='sampler')return false;
+  if(f.key==='Reference')return v.Hdr!=='off';
+ }
+ return picture||['Saturation','ImmediatePicture'].indexOf(f.key)<0;
+}
+function setView(v){
+ el('controllerInfo').textContent=saved.Wled&&saved.Wled!=='127.0.0.1'?'WLED · '+saved.Wled:'WLED not configured';
+ el('outputInfo').textContent=String(saved.Protocol||'').toUpperCase()+' · '+saved.Leds+' LEDs';
+ v=v||values();
+ var simple=!guiding&&v.UiView==='simple',available={};
+ document.querySelectorAll('[data-view]').forEach(function(button){
+  button.setAttribute('aria-pressed',String(v.UiView===button.dataset.view));
+ });
+ if(guiding)renderGuide(v);
+ var basic=['CaptureScale','CaptureFPS','Wled','AudioBlend','AudioSensitivity','AudioSmoothing'];
+ el('profileRow').hidden=v.Lighting==='tv-audio';
+ el('profile').value=customProfile?'Custom':Object.keys(profiles).filter(function(name){
+  var preset=profiles[name];
+  return Object.keys(preset).every(function(key){return v[key]===preset[key];});
+ })[0]||'Custom';
+ var liveMode=saved.Lighting;
+ ['zones','fps','changes','audioLevel','audioBands','audioBytes'].forEach(function(id,i){
+  el(id).parentNode.hidden=simple||(i<3?liveMode==='tv-audio':!audioActive(saved));
+ });
+ if(!guiding)document.querySelector('.metrics').hidden=simple;
+ el('defaults').textContent=simple?'Reset lighting & audio':'Reset section';
+ el('total').textContent=(v.TopCount+v.RightCount+v.BottomCount+v.LeftCount)+' LEDs · Include disabled edges in the count.';
+ var sampler=v.Source==='sampler';
+ var mode=inputs.SampleMode.main;
+ var single=sampler&&v.Fallback===4;
+ var depthSaved=v.SampleMode==='inner'||v.SampleMode==='extension';
+ Array.prototype.forEach.call(mode.options,function(o){
+  var depthOnly=o.value==='inner'||o.value==='extension';
+  o.hidden=single?o.value!==v.SampleMode:sampler&&((depthOnly&&o.value!==v.SampleMode)||(depthSaved&&o.value==='average'));
+  o.textContent=single||sampler&&(depthOnly||o.value==='average')?'Per zone':inputs.SampleMode.field.options[o.value];
+ });
+ inputs.Fallback.heading.textContent=sampler?'display color sampler':v.Source==='hybrid'?'display sampler · Hybrid and fallback':'display sampler · fallback only';
+ inputs.Fallback.main.closest('.row').querySelector('label').textContent=sampler?'Sampler zones':'Fallback zones';
+ inputs.SampleMode.main.closest('.row').querySelector('small').textContent=sampler?
+  'Per zone preserves local colors. Accent, Highlight and One color per side produce a single color on each edge.':inputs.SampleMode.field.hint;
+ if((simple||activeGroup!=='Color')&&el('photoCal').open)closePhoto();
+ if(step&&(simple||activeGroup!=='Color'))endPattern();
+ el('diagnosticsPanel').hidden=simple||guiding;
+ el('tabs').style.display=simple||guiding?'none':'';
+ fields.forEach(function(f){
+  if(!inputs[f.key])return;
+  var visible=applies(f,v)&&(!simple||f.group==='Lighting'||basic.indexOf(f.key)>=0||/Effect$|Reaction$/.test(f.key));
+  if(guiding)visible=visible&&guidePage().groups.indexOf(f.group)>=0&&
+    (!guidePage().keys||guidePage().keys.indexOf(f.key)>=0);
+  var item=inputs[f.key];
+  var tuning=['Blend','Glow','Smooth'].indexOf(f.key)>=0;
+  item.main.closest('.row').hidden=!visible||(tuning&&el('profile').value!=='Custom');
+  if(item.heading)item.heading.hidden=!visible||simple||(f.key==="Red"&&step!==0);
+  item.visible=visible;
+  if(visible)available[f.group]=true;
+ });
+ var showSource=!guiding||guidePage().groups.indexOf('Capture')>=0;
+ el('sourceControls').hidden=!showSource;
+ if(showSource)available.Capture=true;
+ updateDimensions(v);
+ if(!guiding&&(simple||!available[activeGroup]))activeGroup='Lighting';
+ el('defaults').hidden=guiding;
+ if(!simple&&(activeGroup==='Strip'||activeGroup==='Connections'))el('defaults').textContent='Reset edits';
+ Array.prototype.forEach.call(el('groups').children,function(section,i){
+  var group=section.querySelector('h2').textContent,tab=el('tabs').children[i];
+  section.hidden=!available[group]||(!guiding&&!simple&&activeGroup!==group);
+  tab.style.display=available[group]?'':'none';
+  tab.setAttribute('aria-pressed',String(activeGroup===group));
+ });
+ var soundBox=el('soundCal');
+ soundBox.hidden=!inputs.AudioSensitivity.visible||simple;
+ if(soundBox.hidden||soundBox.parentNode.hidden||v.Lighting!==saved.Lighting||!audioActive(saved))endSound();
+ document.body.classList.toggle('simpleView',simple);
+ if(!guiding){
+  var map=activeGroup==='Strip';
+  document.body.classList.toggle('mapping',map);
+  el('edgeMap').hidden=!map;
+  el('edgeCalibrate').hidden=!map;
+  if(!map&&(edgeTesting||edgeProbe))stopEdges();
+  el('visual').hidden=false;
+  if(el('visual').parentNode!==el('walk'))el('walk').appendChild(el('visual'));
+  if(map&&!edgeTesting&&!edgeProbe)el('edgeStatus').textContent='';
+  if(map&&el('edgeMap').parentNode!==el('visual'))el('visual').insertBefore(el('edgeMap'),el('outputInfoPanel'));
+  guideArt();
+ }
+ placeOutputInfo();
+}
+// A profile is derived from the sliders so it cannot drift from saved settings.
+var profiles={
+ Standard:{Smooth:125,Blend:0,Glow:0},
+ Gaming:{Smooth:40,Blend:0,Glow:0},
+ Cinema:{Smooth:300,Blend:32,Glow:4},
+ Zen:{Smooth:850,Blend:60,Glow:12}
+};
+function addProfiles(section){
+ var row=node('div',section);row.className='row';row.id='profileRow';
+ var left=node('div',row);
+ node('label',left,'Lighting profile').htmlFor='profile';
+ node('small',left,'Choose Custom to adjust blending, minimum glow and smoothing.');
+ var select=node('select',node('div',row));select.id='profile';
+ Object.keys(profiles).forEach(function(name){node('option',select,name).value=name;});
+ var custom=node('option',select,'Custom');custom.value='Custom';
+ select.onchange=function(){
+  customProfile=select.value==='Custom';
+  if(customProfile){change();return;}
+  var preset=profiles[select.value];
+  Object.keys(preset).forEach(function(key){
+   inputs[key].main.value=inputs[key].range.value=preset[key];
+  });
+  change();
+ };
+}
+var step=0, expiry, updatePattern, beforeCalibration, patternQueue=Promise.resolve();
+function hdrAvailable(v){return v.Lighting!=='tv-audio'&&v.Source!=='sampler'&&v.Hdr!=='off';}
+function calibrationSteps(){
+ var v=values();
+ return patches.filter(function(p){
+  if(p[1]===7)return hdrAvailable(v);
+  if(p[1]===6)return v.Lighting!=='tv-audio';
+  return true;
+ });
+}
+function lastStep(){return calibrationSteps().length;}
+// Keep the helper's existing pattern IDs independent of UI order.
+var patches=[
+ ['White balance',4,'Adjust RGB by eye, use Camera for a display photo, or choose a strip from Presets.',['Red','Green','Blue']],
+ ['Red',1,'Only red should light up. Check for a swapped channel before adjusting red gain.',['Red'],'#ed3434'],
+ ['Green',2,'Only green should light up. Compare its strength with the other primaries.',['Green'],'#21ca56'],
+ ['Blue',3,'Only blue should light up. Adjust blue gain if it overwhelms the other channels.',['Blue'],'#355aff'],
+ ['Gamma',5,'Look for six distinct bands from dim to bright. Lower gamma if the first bands disappear.',['Gamma']],
+ ['Saturation',6,'Aim for a warm peach tone. Increase saturation if it looks washed out, or lower it if it looks too orange.',['Saturation'],'#e49768'],
+ ['HDR reference white',7,'Compare the six HDR levels. Raise reference white if highlights merge, or lower it for brighter midtones.',['Reference']]
+];
+function sendPattern(n){
+ var v=values(),id=n?calibrationSteps()[n-1][1]:0;
+ var body={step:id,values:[v.Red,v.Green,v.Blue,v.Gamma,v.Saturation]};
+ if(body.step===7)body.values.push(v.Reference);
+ patternQueue=patternQueue.then(function(){
+  if(n&&(n!==step||document.hidden||calMethod!=='Manual'))return;
+  return request('calibrate',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
+ }).catch(function(e){el('calNote').textContent=e.message;});
+}
+function queuePattern(){
+ clearTimeout(updatePattern);
+ updatePattern=setTimeout(function(){if(step)showPattern(step);},180);
+}
+function focusCalibration(){
+ var targets=step?calibrationSteps()[step-1][3]:[];
+ setMethod('Manual');
+ inputs.Red.heading.hidden=guiding||step!==0;
+ ['Red','Green','Blue','Gamma','Black','Saturation','Reference'].forEach(function(key){
+  el(key).closest('.row').classList.toggle('inactiveGain',!!step&&targets.indexOf(key)<0);
+ });
+}
+function showPattern(n){
+ if(el("photoCal").open)closePhoto();
+ clearTimeout(expiry);clearTimeout(updatePattern);
+ if(!step){beforeCalibration=values();el('stripModel').value='choose';}
+ step=n;
+ var targets=calibrationSteps(),patch=targets[n-1];
+ el('patternSelect').hidden=false;
+ el('patternSelect').textContent='';
+ targets.forEach(function(p,i){
+  var option=node('option',el('patternSelect'),(i+1)+' · '+p[0]);
+  option.value=String(i+1);
+ });
+ el('patternSelect').value=String(n);
+ el('calNote').textContent=patch[2]+(guiding?'':' Test ends in 15 seconds.');
+ el('calBack').textContent='Previous';
+ el('calNext').textContent=n===targets.length?'Finish':guiding?'Next · '+targets[n][0]:'Next';
+ el('calCancel').hidden=guiding;
+ el('calNext').hidden=guiding&&n===lastStep();
+ if(guiding&&n===lastStep())el('calNote').textContent+=' Save & continue to finish.';
+ el('calBack').hidden=n===1;
+ focusCalibration();guideArt();sendPattern(n);
+ expiry=guiding?setTimeout(refreshCalibration,6000):setTimeout(endPattern,15000);
+}
+function refreshCalibration(){
+ if(!step||!guiding||pending||document.hidden||activeGroup!=='Color'||calMethod!=='Manual')return;
+ sendPattern(step);
+ expiry=setTimeout(refreshCalibration,6000);
+}
+function startPreview(){
+ if(!guiding||pending||document.hidden||el("photoCal").open)return;
+ if(guidePage().check)startEdges();
+ else if(activeGroup==='Color'&&!step)showPattern(Math.min(resumeColor,lastStep()));
+}
+var resumeColor=1;
+function suspendPreview(){
+ endSound();
+ if(document.hidden&&el("photoCal").open)return;
+ closePhoto();
+ if(guiding&&step)resumeColor=step;
+ endPattern();stopEdges();
+}
+function endPattern(){
+ if(!step)return;
+ closePhoto();step=0;focusCalibration();guideArt();clearTimeout(expiry);clearTimeout(updatePattern);sendPattern(0);
+ ['calNext','calCancel','calBack'].forEach(function(id){el(id).hidden=true;});
+ el('patternSelect').hidden=true;
+ el('calNote').textContent=guiding?'Test ended. Save & continue to keep these settings.':'Test ended. Apply settings to save slider changes.';
+}
+function describeOutputs(info){
+ var orders=['GRB','RGB','BRG','RBG','BGR','GBR'];
+ var labels={22:'WS281x',24:'WS2811 400 kHz',30:'SK6812 RGBW'};
+ var buses=(info.outputs||[]).map(function(b){
+  return b.count+' × '+(labels[b.type]||'type '+b.type)+(b.order===null?'':' · '+(orders[b.order&15]||'custom order'));
+ });
+ return [info.name,info.version?'WLED '+info.version:'',info.leds+' pixels',info.rgbw===true?'RGBW':info.rgbw===false?'RGB':'',buses.join(' / ')].filter(Boolean).join(' · ');
+}
+// Decode photographed sRGB to relative light, subtract ambient and fit the
+// response of three known drive levels. Reject clipped or ambiguous exposures.
+function photoEstimate(samples){
+ function linear(x){x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);}
+ var ambient=samples[0].map(linear);
+ var light=samples.slice(1).map(function(s){
+  if(Math.max.apply(null,s)>=248)throw Error('Highlights clipped. Lower camera exposure and retake.');
+  return s.map(function(x,i){return linear(x)-ambient[i];});
+ });
+ var y=light.map(function(s){return .213*s[0]+.715*s[1]+.072*s[2];});
+ if(y[0]<.004||y[2]<.055||y[1]<1.15*y[0]||y[2]<1.15*y[1])throw Error('Use a darker room and retake.');
+ var slope=Math.log(y[2]/y[0])/Math.log(4);
+ if(slope<.55||slope>2||Math.abs(Math.log(y[1]/y[0])-slope*Math.log(108/48))>.22)
+  throw Error('Inconsistent exposure. Retake with HDR and night mode off.');
+ var white=light[2];
+ var gains=white.map(function(x,i){
+  if(x<=.01||light[1][i]<=0||Math.abs(light[1][i]/y[1]-x/y[2])>.25)throw Error('Uneven color. Sample the same wall, away from corners and reflections.');
+  // White balance comes from linear-light channel ratios. Brightness
+  // falloff across the wall must not change the channel correction.
+  return y[2]/x;
+ });
+ var scale=Math.min(100,150/Math.max.apply(null,gains));
+ return {rgb:gains.map(function(g){return Math.round(scale*g);}),gamma:Math.min(250,Math.max(50,Math.round(220/slope)))};
+}
+// Locate the dim / bright / off / medium signature along a horizontal edge.
+// Require broad plateaus and independent scan lines with matching estimates.
+function detectPhoto(data,w,h){
+ // A full display can sit anywhere in either phone orientation. Also check the
+ // side lights if furniture hides the bottom or the upper wall is clipped.
+ try{return scanBands(data,w,h);}catch(first){
+  var rotated=new Uint8ClampedArray(data.length);
+  for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+   var a=(y*w+x)*4,b=(x*h+y)*4;
+   for(var c=0;c<3;c++)rotated[b+c]=data[a+c];
+  }
+  try{return scanBands(rotated,h,w);}catch(second){throw first;}
+ }
+}
+function scanBands(data,w,h){
+ var found=[],clippedRows=0;
+ function median(a){a.sort(function(x,y){return x-y;});return Math.round((a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2);}
+ for(var y=2;y<h-2;y+=Math.max(1,Math.floor(h/180))){
+  var best=null,clipped=false;
+  for(var skew=-3;skew<=3;skew++){
+   var row=[];
+   for(var x=0;x<w;x++){
+    var yy=y+Math.round((x-w/2)*skew*.035);
+    if(yy<1||yy>=h-1){row.push(null);continue;}
+    var k=(yy*w+x)*4;
+    row.push([0,1,2].map(function(c){return (data[k+c-w*4]+data[k+c]+data[k+c+w*4])/3;}));
+   }
+   for(var span=Math.max(44,w*.23);span<=w*1.15;span*=1.085){
+    for(var left=-span*.08;left+span*.92<w;left+=Math.max(2,span*.04)){
+     // Reject flat screen and room regions before measuring all 20 samples.
+     var mid=left+span*.375,one=row[Math.round(mid)],two=row[Math.round(mid+span*.25)];
+     if(!one||!two||Math.abs(one[0]-two[0]+2*(one[1]-two[1])+one[2]-two[2])<150)continue;
+     var outerA=row[Math.round(left+span*.125)],outerB=row[Math.round(left+span*.875)];
+     if(!outerA||!outerB)continue;
+     var low=Math.min(one[1],two[1]),high=Math.max(one[1],two[1]);
+     if(Math.min(outerA[1],outerB[1])<=low||Math.max(outerA[1],outerB[1])>=high)continue;
+     var bands=[],noise=0;
+     for(var i=0;i<4;i++){
+      var center=left+(i+.5)*span/4,avg=[0,0,0],pts=[];
+      for(var j=-2;j<=2;j++){
+       var p=row[Math.round(center+j*span*.011)];
+       if(!p)break;
+       pts.push(p);
+       for(var c=0;c<3;c++)avg[c]+=p[c]/5;
+      }
+      if(pts.length<5)break;
+      for(var a=0;a<5;a++)for(var ch=0;ch<3;ch++)noise=Math.max(noise,Math.abs(pts[a][ch]-avg[ch]));
+      bands.push(avg);
+     }
+     if(bands.length!==4)continue;
+     for(var rev=0;rev<2;rev++){
+      var b=rev?bands.slice().reverse():bands;
+      var lum=b.map(function(p){return (p[0]+2*p[1]+p[2])/4;});
+      var contrast=lum[1]-lum[2];
+      if(contrast<48||lum[0]<lum[2]+10||lum[3]<lum[0]+6||lum[1]<lum[3]+6||noise>contrast*.16)continue;
+      if(Math.max.apply(null,b[1])>=248){clipped=true;continue;}
+      var score=contrast-3*noise+12*span/w;
+      if(best&&best.score>=score)continue;
+      try{best={left:left,span:span,y:y,score:score,value:photoEstimate([b[2],b[0],b[3],b[1]])};}catch(ignore){}
+     }
+    }
+   }
+  }
+  if(best)found.push(best);
+  else if(clipped)clippedRows++;
+ }
+ found.sort(function(a,b){return b.score-a.score;});
+ // Require matching geometry on neighboring scan lines. This avoids pooling
+ // isolated patches of screen content or lights elsewhere in a wide shot.
+ var top=[],strength=0;
+ found.forEach(function(seed){
+  var group=found.filter(function(f){
+   return Math.abs(f.y-seed.y)<Math.max(8,seed.span*.12)&&
+    Math.abs(f.left-seed.left)<seed.span*.12&&Math.abs(f.span-seed.span)<seed.span*.13;
+  }).slice(0,12);
+  group=group.filter(function(f){return f.score>=group[0].score*.55;});
+  var score=group.reduce(function(sum,f){return sum+f.score;},0);
+  if(group.length>=3&&score>strength){top=group;strength=score;}
+ });
+ if(top.length<3)throw Error(clippedRows>=3&&!found.length?'Too bright. Turn off flash and lower exposure.':'Pattern not found. Move closer and keep the display glow in view.');
+ var rgb=[0,1,2].map(function(c){return median(top.map(function(f){return f.value.rgb[c];}));});
+ var gamma=median(top.map(function(f){return f.value.gamma;}));
+ var matches=top.filter(function(f){return rgb.every(function(v,c){return Math.abs(v-f.value.rgb[c])<12;});});
+ if(matches.length<Math.max(3,top.length*.65))throw Error('The colors varied too much. Try again with less room light.');
+ // Wall spill and camera tone mapping can distort brightness more than color.
+ var reliable=gamma>50&&gamma<250&&matches.filter(function(f){
+  return Math.abs(f.value.gamma-gamma)<30;
+ }).length>=Math.max(3,top.length*.75);
+ return {rgb:rgb,gamma:reliable?gamma:null};
+}
+// A phone can change white balance between shots. Only combine a majority
+// of readable estimates that agree on every channel, regardless of file order.
+function combinePhotos(results){
+ var usable=results.filter(function(p){
+  return Math.max.apply(null,p.rgb)/Math.max(1,Math.min.apply(null,p.rgb))<=4;
+ });
+ if(!usable.length)throw Error('Strong color cast. Pause on a dark screen and retake without flash.');
+ function median(a){
+  a.sort(function(x,y){return x-y;});
+  return Math.round((a[Math.floor(a.length/2)]+a[Math.floor((a.length-1)/2)])/2);
+ }
+ function center(list){return [0,1,2].map(function(i){return median(list.map(function(p){return p.rgb[i];}));});}
+ var mid=center(usable);
+ var agreed=usable.filter(function(p){return p.rgb.every(function(v,i){return Math.abs(v-mid[i])<=8;});});
+ if(agreed.length<=usable.length/2)
+  throw Error('Photos disagree. Select one result to preview.');
+ var gammas=agreed.map(function(p){return p.gamma;});
+ var stable=gammas.indexOf(null)<0&&Math.max.apply(null,gammas)-Math.min.apply(null,gammas)<=20;
+ var result={rgb:center(agreed),gamma:stable?median(gammas):null,used:agreed.length};
+ ['brightness','saturation'].forEach(function(key){
+  var a=agreed.map(function(p){return p[key];}).filter(function(n){return typeof n==='number'&&isFinite(n);});
+  if(a.length>agreed.length/2&&Math.max.apply(null,a)-Math.min.apply(null,a)<=20)result[key]=median(a);
+ });
+ return result;
+}
+// Four gray squares define a bilinear map from display coordinates to photo pixels.
+function tvMatch(data,w,h,brightness){
+ // Connected neutral patches on black. Use the wider center patch as the
+ // scale and position reference so wall light cannot pull a marker sideways.
+ var mask=new Uint8Array(w*h),queue=new Int32Array(w*h),patches=[];
+ for(var k=0;k<mask.length;k++){
+  var r=data[k*4],g=data[k*4+1],b=data[k*4+2],hi=Math.max(r,g,b);
+  if(hi>=28&&Math.min(r,g,b)>=hi*.52)mask[k]=1;
+ }
+ function visit(n){if(mask[n]){mask[n]=0;queue[end++]=n;}}
+ for(var start=0;start<mask.length;start++){
+  if(!mask[start])continue;
+  var end=0,left=w,right=0,top=h,bottom=0;
+  visit(start);
+  for(var j=0;j<end;j++){
+   var n=queue[j],x=n%w,y=Math.floor(n/w);
+   left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+   if(x)visit(n-1);
+   if(x+1<w)visit(n+1);
+   if(y)visit(n-w);
+   if(y+1<h)visit(n+w);
+  }
+  var pw=right-left+1,ph=bottom-top+1;
+  if(end>=12&&end>=pw*ph*.55)patches.push({x:(left+right)/2,y:(top+bottom)/2,w:pw,h:ph});
+ }
+ var points=[];
+ patches.sort(function(a,b){return b.w-a.w;}).some(function(p){
+  if(p.w<w*.07||p.w/p.h<1.3||p.w/p.h>2.3)return false;
+  points=[];
+  for(var i=0;i<4;i++){
+   var tx=p.x+(i%2?1:-1)*p.w*7/6,ty=p.y+(i<2?-1:1)*p.h;
+   var best=null,dist=p.w*.31;
+   patches.forEach(function(q){
+    if(q.w<p.w*.15||q.w>p.w*.45||q.h<q.w*.65||q.h>q.w*1.5)return;
+    var d=Math.hypot(q.x-tx,q.y-ty);
+    if(d<dist){dist=d;best=[q.x,q.y];}
+   });
+   if(!best)return false;
+   points.push(best);
+  }
+  return true;
+ });
+ if(points.length!==4)throw Error('Include the center white patch, four gray squares and wall glow in one photo.');
+ var width=points[1][0]-points[0][0],height=points[2][1]-points[0][1];
+ if(height<25||Math.abs(points[3][0]-points[2][0]-width)>width*.18||
+    Math.abs(points[3][1]-points[1][1]-height)>height*.18)throw Error('Face the display directly and include all four squares.');
+ function sample(u,v){
+  u=(u-.15)/.7;v=(v-.2)/.6;
+  function pos(c){return Math.round((1-v)*((1-u)*points[0][c]+u*points[1][c])+v*((1-u)*points[2][c]+u*points[3][c]));}
+  var x=pos(0),y=pos(1);
+  if(x<1||x>=w-1||y<1||y>=h-1)return null;
+  var rgb=[0,0,0];
+  for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++)
+   for(var c=0;c<3;c++)rgb[c]+=data[((y+dy)*w+x+dx)*4+c]/9;
+  if(Math.max.apply(null,rgb)>=248)return null;
+  return rgb.map(function(n){n/=255;return n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4);});
+ }
+ var white=sample(.5,.5),estimates=[];
+ if(!white||Math.min.apply(null,white)<.025)throw Error('Center white is clipped or too dark. Tap the white square to set exposure.');
+ function lum(p){return .213*p[0]+.715*p[1]+.072*p[2];}
+ var gray=[.4,.5,.6].map(function(x){return sample(x,280/1080);});
+ var chart=gray.every(function(p){return p&&lum(p)>.002;})&&lum(gray[0])<lum(gray[1])&&lum(gray[1])<lum(gray[2]);
+ var tones=[],levels=[];
+ for(var side=0;side<4;side++){
+  if(chart&&side%2)continue;
+  for(var offset=0.045;offset<=.16;offset+=.025){
+   function wall(t){
+    var v=side%2?offset*.5625:offset;
+    if(side>=2)v+=1;else v=-v;
+    return side%2?sample(v,t):sample(t,v);
+   }
+   var off=wall(.625),bright=wall(.375),dim=wall(.125),mid=wall(.875);
+   if(!off||!bright||!dim||!mid)continue;
+   function l(p){return .213*p[0]+.715*p[1]+.072*p[2];}
+   if(l(bright)-l(off)<.035||l(mid)<=l(off)||l(dim)>=l(bright)||l(mid)>=l(bright))continue;
+   var light=bright.map(function(n,c){return n-off[c];});
+   if(Math.min.apply(null,light)<.012)continue;
+   var gains=white.map(function(n,c){return 100*n*l(light)/(light[c]*l(white));});
+   if(Math.max.apply(null,gains)>225||Math.min.apply(null,gains)<20)continue;
+   estimates.push(gains);
+   if(chart){
+    // Compare relative slopes, so global phone exposure cancels out.
+    var ratios=[dim,mid].map(function(p){return (lum(p)-lum(off))/lum(light);});
+    var slopes=ratios.map(function(r,i){
+     return Math.log(lum(gray[i])/lum(gray[2]))/Math.log(r);
+    });
+    if(ratios[0]>.012&&ratios[0]<ratios[1]&&ratios[1]<.9&&
+       slopes.every(function(n){return n>=.5&&n<=2.5;})&&Math.abs(slopes[0]-slopes[1])<.35)
+     tones.push(50*(slopes[0]+slopes[1]));
+    if(offset<.1&&brightness>0)levels.push(brightness*Math.sqrt(lum(gray[2])/lum(light)));
+   }
+  }
+ }
+ function center(list){return [0,1,2].map(function(c){
+  var a=list.map(function(p){return p[c];}).sort(function(a,b){return a-b;});
+  return Math.round((a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2);
+ });}
+ var rgb=center(estimates);
+ var agree=estimates.filter(function(p){return p.every(function(n,c){return Math.abs(n-rgb[c])<16;});});
+ if(agree.length<Math.max(2,estimates.length*.5))throw Error('Wall light unclear. Include more wall and turn off flash.');
+ var result={rgb:center(agree),gamma:null};
+ if(!chart)return result;
+ function stable(list,min,maxSpread,lo,hi){
+  if(list.length<min)return null;
+  list.sort(function(a,b){return a-b;});
+  var mid=list[Math.floor(list.length/2)];
+  if(list.filter(function(n){return Math.abs(n-mid)<=maxSpread;}).length<Math.max(min,list.length*.7))return null;
+  return Math.round(Math.max(lo,Math.min(hi,mid)));
+ }
+ // Keep the one-shot gain correction conservative for camera tone mapping.
+ result.rgb=result.rgb.map(function(n){return Math.round(100*Math.pow(n/100,.65));});
+ result.gamma=stable(tones,2,18,50,250);
+ result.brightness=stable(levels,2,15,Math.max(10,brightness-20),Math.min(100,brightness+20));
+ var colors=[];
+ function chroma(p,base,index){
+  var v=p.map(function(n,c){return Math.sqrt(n/base[c]);});
+  var k=index%3,a=v[k],b=(v[(k+1)%3]+v[(k+2)%3])/2;
+  return (index<3?a-b:b-a)/(a+b);
+ }
+ for(var index=0;index<6;index++){
+  var y=(index%3+2)/6;
+  var ref=sample(index<3 ? .25 : .75,y),rat=[];
+  if(!ref)continue;
+  var target=chroma(ref,white,index);
+  if(!(target>.08&&target<.85))continue;
+  for(var j=1;j<=4;j++){
+   var strip=sample(index<3?-j*.016:1+j*.016,(index%3+.5)/3);
+   if(!strip||lum(strip)<.015)continue;
+   var actual=chroma(strip,white.map(function(n,c){return n/rgb[c];}),index);
+   if(actual>.06&&actual<.9)rat.push(100*Math.sqrt(target/actual));
+  }
+  var value=stable(rat,2,18,60,150);
+  if(value!==null)colors.push(value);
+ }
+ result.saturation=stable(colors,4,20,70,135);
+ return result;
+}
+var photoActive=false,closePhoto=function(){};
+function addPhoto(section){
+ var box=node('details',section);box.id='photoCal';box.hidden=true;
+ node('summary',box,'Camera calibration');
+ var example=el('photoExample');box.appendChild(example);example.hidden=false;
+ node('small',box,'Photograph the whole display and the wall glow together. Keep all four gray squares in view. Take one photo or select several from the same pattern. Photos stay on this device.');
+ var bar=node('div',box);bar.className='actions';
+ function button(text,fn){var b=node('button',bar,text);b.type='button';b.onclick=fn;return b;}
+
+ // A direct tap on a native input preserves the mobile browser's user gesture.
+ function picker(text,camera){
+  var label=node('label',bar,text);label.className='photoPick';label.hidden=true;
+  var input=node('input',label);input.type='file';input.accept='image/*';
+  input.setAttribute('aria-label',text);
+  if(camera)input.setAttribute('capture','environment');else input.multiple=true;
+  input.onchange=input.oninput=function(){
+   if(!box.open||!input.files||!input.files.length)return;
+   var files=Array.prototype.slice.call(input.files);
+   input.value='';
+   selected(files);
+  };
+  input.oncancel=function(){note.textContent='No photo selected. Try again or restart the pattern.';};
+  return label;
+ }
+ var take=picker('Take photo',true),multi=picker('Select photos',false);
+ var choices=node('div',box);choices.id='photoResults';
+
+ var note=node('div',box);note.id='photoStatus';note.setAttribute('role','status');box.insertBefore(note,bar);
+ var canvas=node('canvas',box);canvas.hidden=true;
+ var ctx=canvas.getContext('2d'),proposal,timer,revision=0,matched=false;
+
+ var start=button('Restart pattern',function(){begin();});
+ function begin(){
+  if(pending)return;
+  if(saved.Sync===false||saved.Brightness<10){note.textContent='Enable Sync and save brightness of at least 10% first.';return;}
+  clear();photoActive=true;
+  var token=revision;
+  start.hidden=true;take.hidden=multi.hidden=true;note.textContent='Starting the lights…';
+  patternQueue=patternQueue.then(function(){
+   if(token!==revision||!photoActive)return;
+   return guidePost('calibrate',{step:10,reference:true});
+  }).then(function(result){
+   if(token!==revision||!photoActive)return;
+   matched=!!(result&&result.reference);
+   el('referenceMarks').style.display=matched?'':'none';
+   if(!matched){
+    return guidePost('calibrate',{step:9}).then(function(){
+     if(token===revision)ready();
+    });
+   }
+   ready();
+   function ready(){
+   note.textContent=matched?'Include all four markers and the glow within 60 seconds.':'Wall only · Pause on a dark screen. Only white balance and gamma are available.';
+   take.hidden=multi.hidden=false;
+   start.disabled=false;
+   timer=setTimeout(function(){stop();note.textContent='Pattern ended. Choose your photo or restart.';},60000);
+   }
+  }).catch(function(e){if(token===revision){stop();note.textContent=e.message;}});
+ }
+ var use=button('Preview on strip',function(){
+  if(!proposal)return;
+  var v=values();
+  ['Red','Green','Blue'].forEach(function(c,i){v[c]=proposal.rgb[i];});
+  if(option.hidden===false&&gamma.checked){
+   ['Gamma','Brightness','Saturation'].forEach(function(key){
+    var value=proposal[key.toLowerCase()];
+    if(value==null)return;
+    v[key]=value;
+    if(guiding)cameraAdjustments[key]=true;
+   });
+  }
+  closePhoto();fill(v);showPattern(1);
+ });
+ use.hidden=true;
+ var option=node('label',box),gamma=node('input',option);gamma.type='checkbox';
+ option.appendChild(document.createTextNode(' Include measured adjustments'));option.hidden=true;
+ button('Back to manual',function(){showPattern(1);});
+ function stop(){
+  clearTimeout(timer);start.hidden=false;
+  if(photoActive){photoActive=false;sendPattern(0);}
+ }
+ function clear(keepSelection){
+  revision++;stop();choices.textContent="";take.hidden=multi.hidden=keepSelection!==true;
+  proposal=null;canvas.hidden=true;canvas.width=1;canvas.height=1;
+  use.hidden=option.hidden=true;gamma.checked=false;note.textContent='';
+ }
+ function cameraMode(on){
+  ['Red','Green','Blue'].forEach(function(c){el(c).closest('.row').classList.toggle('inactiveGain',on||!!step&&calibrationSteps()[step-1][3].indexOf(c)<0);});
+  el('calNote').hidden=on;
+ }
+ closePhoto=function(){if(!box.open&&!photoActive)return;clear();box.open=false;cameraMode(false);};
+ box.ontoggle=function(){
+  if(box.open){
+   clearTimeout(expiry);clearTimeout(updatePattern);cameraMode(true);
+   start.click();
+  }else if(calMethod==='Camera'&&step){
+   clear();cameraMode(false);
+   if(!document.hidden)showPattern(1);
+  }
+ };
+ // Decode the selected File directly in sandboxed frames. Avoid blob URLs,
+ // which can fail under opaque origins. Keep a FileReader path for WebKit.
+ function decode(file,done){
+  var finished=false,reader,img;
+  var deadline=setTimeout(function(){finish(null,'Photo timed out. Try a smaller JPEG.');},15000);
+  function finish(source,message){
+   if(finished){if(source&&source.close)source.close();return;}
+   finished=true;clearTimeout(deadline);
+   if(img)img.onload=img.onerror=null;
+   if(reader&&reader.readyState===1)reader.abort();
+   try{done(source,message);}finally{if(source&&source.close)source.close();}
+  }
+  function fallback(){
+   if(finished||reader)return;
+   try{
+    reader=new FileReader();
+    reader.onerror=function(){finish(null,'Could not read the photo. Choose a local file.');};
+    reader.onload=function(){
+     if(finished)return;
+     img=new Image();
+     img.onerror=function(){finish(null,'Cannot decode this photo. Try a JPEG or PNG.');};
+     img.onload=function(){finish(img);};
+     img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+   }catch(e){finish(null,'Could not open this photo. Try a JPEG or PNG.');}
+  }
+  try{
+   if(typeof createImageBitmap==='function')createImageBitmap(file).then(function(bitmap){finish(bitmap);},fallback);
+   else fallback();
+  }catch(e){fallback();}
+ }
+ function offer(result,prefix){
+  proposal=result;
+  var details=['RGB '+result.rgb.join(' / ')+'%'];
+  if(result.gamma!=null)details.push('Gamma '+(result.gamma/100).toFixed(2));
+  if(result.brightness!=null)details.push('Brightness '+result.brightness+'%');
+  if(result.saturation!=null)details.push('Saturation '+result.saturation+'%');
+  note.textContent=(prefix||'')+details.join(' · ')+'. Other settings stay unchanged.';
+  option.hidden=details.length===1;gamma.checked=true;
+  take.hidden=multi.hidden=true;use.hidden=false;
+ }
+ function selected(files){
+  clear(true);
+  var token=revision,index=0,complete=false,results=[],reason='';
+  take.hidden=multi.hidden=true;
+  function next(){
+   if(token!==revision)return;
+   if(index===files.length){
+    complete=true;
+    if(!results.length){note.textContent=reason;take.hidden=multi.hidden=false;return;}
+    try{
+     var combined=combinePhotos(results);
+     offer(combined,files.length>1?'Used '+combined.used+' of '+files.length+' · ':'');
+    }catch(e){note.textContent=e.message;}
+    return;
+   }
+   var file=files[index++];
+   note.textContent='Measuring photo '+index+' of '+files.length+'…';
+   decode(file,function(source,message){
+    if(token!==revision)return;
+    try{
+     if(!source)throw Error(message);
+     var scale=Math.min(1,420/Math.max(source.width,source.height));
+     canvas.width=Math.round(source.width*scale);canvas.height=Math.round(source.height*scale);
+     if(Math.min(canvas.width,canvas.height)<32)throw Error('Photo too small.');
+     ctx.drawImage(source,0,0,canvas.width,canvas.height);
+     var result=(matched?tvMatch:detectPhoto)(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,saved.Brightness);
+     combinePhotos([result]);
+     results.push(result);
+     if(files.length>1){
+      var title='Photo '+index+' · ';
+      var choice=node('button',choices,title+result.rgb.join(' / '));
+      choice.type='button';choice.onclick=function(){
+       if(token!==revision)return;
+       if(!complete){revision++;choices.textContent='';}
+       offer(result,title);
+      };
+     }
+    }catch(err){
+     reason=err.message||'Could not measure this photo.';
+     if(files.length>1)node('small',choices,'Photo '+index+' · '+reason);
+    }finally{canvas.width=canvas.height=1;}
+    setTimeout(next,0);
+   });
+  }
+  next();
+ }
+
+}
+
+// FastLED color.h TypicalSMD5050 and Typical8mmPixel, converted to percentages.
+// Protocol and wire order alone cannot tell us the actual LED spectrum.
+var stripModels={
+ choose:'Select your strip…',ws2811:'WS2811 · RGB strip',pixel:'WS2811 · 8 mm pixel string',
+ ws2812b:'WS2812B · RGB strip',ws2813:'WS2813 · RGB strip',ws2815:'WS2815 · RGB strip',
+ sk6812:'SK6812 · RGBW',generic:'Generic RGB · neutral'
+};
+function stripPreset(model){
+ if(model==='choose'||!Object.prototype.hasOwnProperty.call(stripModels,model))return {note:'Select the strip you installed. Presets are starting estimates.'};
+ if(model==='sk6812'||model==='generic')return {rgb:[100,100,100],note:model==='sk6812'?'Neutral RGB. WLED handles the white channel.':'Neutral RGB. No model correction.'};
+ if(model==='pixel')return {rgb:[100,88,55],note:'FastLED 8 mm pixel preset. Use only for through-hole pixel strings.'};
+ return {rgb:[100,69,94],note:'FastLED 5050 preset. This is an estimate.'};
+}
+var calMethod='Manual';
+function setMethod(method){
+ calMethod=method;
+ var active=!!step;
+ el('calMethods').hidden=!active;
+ el('presetCal').hidden=!active||method!=='Presets';
+ el('photoCal').hidden=!active||method!=='Camera';
+ el('manualActions').hidden=el('patternSelect').hidden=el('calNote').hidden=!active||method!=='Manual';
+ Array.prototype.forEach.call(el('calMethods').querySelectorAll('[data-method]'),function(b){
+  b.setAttribute('aria-pressed',String(b.dataset.method===method));
+ });
+ el('groups').classList.toggle('assisted',active&&method!=='Manual');
+}
+function addMethods(section){
+ var bar=node('div',section);bar.id='calMethods';bar.hidden=true;
+ var auto=node('div',section);auto.id='presetCal';auto.hidden=true;
+ var label=node('label',auto,'Strip model');label.htmlFor='stripModel';
+ var model=node('select',auto);model.id='stripModel';
+ Object.keys(stripModels).forEach(function(k){node('option',model,stripModels[k]).value=k;});
+ var note=node('small',auto),preview=node('button',auto,'Preview on strip');
+ preview.type='button';preview.id='presetPreview';
+ function recommend(){
+  var p=stripPreset(model.value);
+  note.textContent=p.note+(p.rgb?' R / G / B · '+p.rgb.join(' / ')+'%. Gamma stays unchanged.':'');
+  preview.disabled=!p.rgb;
+ }
+ model.onchange=recommend;
+ preview.onclick=function(){
+  var p=stripPreset(model.value);
+  if(!p.rgb||pending)return;
+  var v=values();
+  ['Red','Green','Blue'].forEach(function(c,i){v[c]=p.rgb[i];});
+  fill(v);showPattern(1);
+ };
+ ['Camera','Presets','Manual'].forEach(function(method){
+  var b=node('button',bar,method);b.type='button';b.dataset.method=method;
+  b.onclick=function(){
+   if(pending||method===calMethod)return;
+   if(method==='Manual'){showPattern(1);return;}
+   clearTimeout(expiry);clearTimeout(updatePattern);closePhoto();sendPattern(0);
+   step=1;focusCalibration();setMethod(method);
+   if(method==='Camera')el('photoCal').open=true;
+   else recommend();
+  };
+ });
+ var cancel=node('button',auto,'Cancel');cancel.type='button';
+ cancel.onclick=function(){if(guiding)showPattern(1);else el('calCancel').click();};
+}
+function addCalibration(section){
+ addMethods(section);
+ var bar=node('div',section);bar.className='actions';bar.id='manualActions';bar.hidden=true;
+ function button(id,label,fn){
+  var b=node('button',bar,label);b.type='button';b.id=id;b.onclick=fn;b.hidden=true;
+ }
+ el('calStart').onclick=function(){showPattern(1);};
+ button('calBack','Back',function(){showPattern(step-1);});
+ button('calNext','Next',function(){if(step===lastStep())endPattern();else showPattern(step+1);});
+ button('calCancel','Cancel',function(){endPattern();fill(beforeCalibration);el('calNote').textContent='Calibration cancelled.';});
+ var picker=node('select',section);picker.id='patternSelect';picker.hidden=true;
+ picker.setAttribute('aria-label','Calibration target');
+ picker.onchange=function(){showPattern(Number(picker.value));};
+ var note=node('small',section,'Check white and individual channels with the same RGB gains. Each target lasts 15 seconds.');
+ addPhoto(section);
+ note.id='calNote';note.setAttribute('role','status');
+}
+
+// Each reading covers 250 ms. Target a typical loud passage at 65% of
+// the helper's exponential meter, leaving room for stronger transients.
+function soundSettings(samples,v){
+ var audible=samples.filter(function(m){return m.rms>=13;});
+ if(samples.length<20)throw Error('Too few fresh audio readings. Check capture and try again.');
+ if(samples.every(function(m){return m.rms===0;}))throw Error('The Mac audio feed is silent. Play audio on your Mac.');
+ if(audible.length<8)throw Error('Too little audible playback. Try a longer stretch of dialogue or music.');
+ function percentile(a,q){a.sort(function(x,y){return x-y;});return a[Math.floor((a.length-1)*q)];}
+ var levels=audible.map(function(m){return m.rms;});
+ var loud=percentile(levels,.8);
+ var spread=1-percentile(levels,.2)/loud;
+ var attacks=audible.filter(function(m){return m.rise>=35;}).length/audible.length;
+ var gaps=1-audible.length/samples.length;
+ var motion=Math.min(1,.55*spread+.30*attacks+.35*gaps);
+ var result={AudioSensitivity:Math.max(25,Math.min(300,Math.round(-Math.log(.35)*12500/loud))),
+  AudioSmoothing:Math.round(120+245*motion)};
+ if(v.Lighting==='screen-audio')result.AudioBlend=Math.round(65-32*motion);
+ return result;
+}
+var soundRun=null;
+function endSound(message){
+ if(!soundRun)return;
+ clearInterval(soundRun.timer);soundRun=null;
+ el('soundProgress').hidden=true;el('soundStart').textContent='Calibrate sound';
+ el('soundNote').textContent=message||'Play a typical scene or song for 10 seconds to tune sensitivity, smoothing and combined intensity.';
+}
+function soundSample(m){
+ if(!soundRun||!m||soundRun.seen[m.id])return;
+ soundRun.seen[m.id]=true;soundRun.samples.push(m);
+}
+function addSound(section){
+ var box=node('div',section);box.id='soundCal';
+ var start=node('button',box,'Calibrate sound');start.type='button';start.id='soundStart';
+ var note=node('small',box,'Play a typical scene or song for 10 seconds to tune sensitivity, smoothing and combined intensity.');note.id='soundNote';note.setAttribute('role','status');
+ var bar=node('progress',box);bar.id='soundProgress';bar.max=10000;bar.hidden=true;
+ var use=node('button',box,'Use calibration');use.type='button';use.hidden=true;
+ var suggestion;
+ start.onclick=function(){
+  if(soundRun){endSound();return;}
+  use.hidden=true;
+  if(values().Lighting!==saved.Lighting||!audioActive(saved)){
+   note.textContent='Apply Mac audio or raise combined audio intensity and save first.';return;
+  }
+  var run={samples:[],seen:{},since:Date.now()};
+  soundRun=run;start.textContent='Cancel';bar.value=0;bar.hidden=false;
+  note.textContent='Listening to Mac audio…';
+  run.timer=setInterval(function(){
+   if(soundRun!==run)return;
+   bar.value=Date.now()-run.since;
+   if(bar.value<bar.max){
+    if(run.samples.length>=8)note.textContent=run.samples.some(function(m){return m.rms>0;})?'Mac audio detected · Measuring…':'No signal in the Mac audio feed yet…';
+    return;
+   }
+   try{
+    suggestion=soundSettings(run.samples,values());
+    endSound('Suggested sensitivity '+suggestion.AudioSensitivity+'% · smoothing '+suggestion.AudioSmoothing+' ms'+
+     (suggestion.AudioBlend!==undefined?' · intensity '+suggestion.AudioBlend+'%':''));
+    use.hidden=false;
+   }catch(e){endSound(e.message);}
+  },200);
+ };
+ use.onclick=function(){
+  var v=values();
+  if(v.Lighting!==saved.Lighting||!audioActive(v)||(suggestion.AudioBlend!==undefined)!==(v.Lighting==='screen-audio')){
+   use.hidden=true;note.textContent='Calibrate again for this mode.';return;
+  }
+  Object.keys(suggestion).forEach(function(k){v[k]=suggestion[k];});
+  use.hidden=true;fill(v);
+  note.textContent=guiding?'Choose Next to save.':'Apply settings to save. Reset section to discard.';
+ };
+}
+
+var headings={ZonesMode:'Full picture',Hdr:'High dynamic range',Fallback:'display color sampler',Red:'RGB gains',Top:'Edges and LED counts',Protocol:'Streaming',HaButtons:'Home Assistant'};
+function placeOutputInfo(){
+ var host=guiding&&guidePage().check?el('edgeMap'):el('visual');
+ var panel=el('outputInfoPanel');
+ if(panel.parentNode!==host)host.appendChild(panel);
+ panel.hidden=guiding&&!guidePage().review&&!needsCapture&&!el('captureMsg').textContent;
+}
+function draw(data){
+ el('version').textContent=data.version?'v'+data.version:'';
+ fields=data.fields.filter(function(f){return !f.hidden&&f.key!=='Sync';});saved=data.values;var sections={};
+ fields.forEach(function(f){
+  if(f.key==='UiView')return;
+  if(f.key==='Zones')return;
+  if(f.key==='ZonesMode'){
+   var counts=fields.filter(function(x){return x.key==='Zones';})[0].choices;
+   f.choices=['match'].concat(counts);
+   counts.forEach(function(n){f.options[n]=n+' zones';});
+  }
+  var section=sections[f.group];if(!section){section=node('section',el('groups'));sections[f.group]=section;node('h2',section,f.group);
+   var tab=node('button',el('tabs'),f.group);
+   section.hidden=Object.keys(sections).length>1;
+   tab.setAttribute('aria-pressed',String(!section.hidden));
+   tab.onclick=function(){
+    activeGroup=f.group;setView();
+   };}
+  if(f.group==='Strip'&&!section.id){section.id='stripSection';section.appendChild(el('edgeMap'));}
+  if(f.key==='CaptureScale')section.appendChild(el('sourceControls'));
+  if(f.key==='AudioSensitivity')addSound(section);
+  if(f.key==='Saturation')addCalibration(section);
+  if(f.key==='Blend')addProfiles(section);
+  var heading=headings[f.key]?node('div',section,headings[f.key]):null;
+  if(heading)heading.className='subhead';
+  if(f.key==='Top')node('small',section).id='total';
+  var row=node('div',section);row.className='row';var left=node('div',row),label=node('label',left,f.label);label.htmlFor=f.key;
+  if(f.group==='Strip'&&/^(Top|Right|Bottom|Left)/.test(f.key)){
+   if(/Count$/.test(f.key))row.classList.add('countRow');
+   else {
+    row.classList.add('edgeRow');
+    var color=edgeColors[f.key];
+    row.style.setProperty('--edge',color);
+   }
+  }
+  if(f.hint)node('small',left,f.hint);
+  if(f.key==='AutoGameRecovery'){
+   var recover=node('button',left,'Restore native capture');
+   recover.id='gameRecover';recover.type='button';
+   recover.onclick=function(){
+    recover.disabled=true;
+    guidePost('capture-action',{action:'restore'}).then(live,function(e){
+     recover.disabled=false;el('captureMsg').textContent=e.message;placeOutputInfo();
+    });
+   };
+  }
+  var right=node('div',row);right.className='inputs';var i={field:f,heading:heading};inputs[f.key]=i;
+  if(f.type==='count'){i.main=node('input',right);i.main.type='number';i.main.min=f.min;i.main.max=f.max;i.main.required=true;}
+  else if(f.type==='toggle'){i.main=node('input',right);i.main.type='checkbox';}
+  else if(f.type==='color'){i.main=node('input',right);i.main.type='color';}
+  else if(f.type==='ipv4'){i.main=node('input',right);i.main.type='text';i.main.inputMode='decimal';i.main.autocomplete='off';i.main.pattern='(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?:\\.(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])){3}';i.main.required=true;}
+  else if(f.options||f.choices){
+   if(f.key==='Lighting'){
+    row.className='row mode';i.main=node('select',right);i.main.style.display='none';
+    var cards=node('div',right);cards.className='mode-cards';i.cards=cards;
+    (f.choices||Object.keys(f.options)).forEach(function(k){
+     var o=node('option',i.main,f.options?f.options[k]:k);o.value=k;
+     var card=node('button',cards);card.type='button';card.className='mode-card';card.dataset.value=k;
+     node('strong',card,f.options[k]);node('small',card,k==='screen'?'Picture colors':k==='screen-audio'?'Picture + live audio':'Live Mac audio');
+     card.onclick=function(){i.main.value=k;change();cards.querySelectorAll('.mode-card').forEach(function(c){c.setAttribute('aria-pressed',String(c.dataset.value===i.main.value));c.classList.toggle('selected',c.dataset.value===k);});};
+    });
+    cards.querySelectorAll('.mode-card').forEach(function(c){c.setAttribute('aria-pressed',String(c.dataset.value===i.main.value));c.classList.toggle('selected',c.dataset.value===saved.Lighting);});
+   } else {
+    i.main=node('select',right);(f.choices||Object.keys(f.options)).forEach(function(k){var o=node('option',i.main,f.options?f.options[k]:k);o.value=k;});
+   }
+  }
+  else{i.range=node('input',right);i.range.type='range';i.range.setAttribute('aria-label',f.label);i.main=node('input',right);i.main.type='number';i.main.required=true;
+   [i.range,i.main].forEach(function(n){n.min=f.min;n.max=f.max;n.step=1;});i.range.oninput=function(){i.main.value=i.range.value;change();};
+   node('span',right,f.unit).className='unit';
+  }
+  i.main.id=f.key;
+  if(f.key==='Wled'){
+   addDiscovery(right,i.main);
+   i.main.oninput=change;
+  } else {
+   if(i.range)i.main.oninput=function(){i.range.value=i.main.value;change();};
+   else if(f.type==='count')i.main.oninput=change;
+   else i.main.onchange=change;
+  }
+ });
+ document.querySelectorAll('[data-view]').forEach(function(button){
+  button.disabled=false;
+  button.onclick=function(){
+   if(pending||guiding||el('view').value===button.dataset.view)return;
+   var choice=button.dataset.view;
+   el('view').value=choice;
+   change();
+   document.querySelectorAll('[data-view]').forEach(function(b){b.disabled=true;});
+   guidePost('settings',{UiView:choice}).then(function(){
+    saved.UiView=choice;
+   }).catch(function(){
+    el('msg').textContent='Could not save view preference.';
+   }).then(function(){
+    document.querySelectorAll('[data-view]').forEach(function(b){b.disabled=false;});
+   });
+  };
+ });
+ el('view').value=saved.UiView||'simple';
+ // Paused Sync redraws the preview, which needs every input to exist first.
+ fill(saved);updateSync(saved.Sync);el('defaults').disabled=false;
+ if(saved.SetupDone===false)beginGuide();
+ if(saved.Wled!=='127.0.0.1'){
+  var addr=saved.Wled;
+  guidePost('wled-probe',{address:addr}).then(function(info){if(el('Wled').value===addr&&!el('connectionResult').textContent)el('connectionResult').textContent=describeOutputs(info);}).catch(function(){});
+ }
+}
+var cameraAdjustments={}, guiding=false, page=0, guidePages=[], controllerCount=0, edgeTesting=false, edgeExpiry;
+var setupSteps=[
+ {title:'Connect your WLED controller',groups:['Connections'],keys:['Wled','Protocol'],help:'Find WLED or enter its address. Keep DDP unless you use DNRGB. Turn on WLED to start capture.'},
+ {title:'Map your strip',groups:['Strip'],check:true,help:'Match the lights to the front view. The arrow marks LED 1 and strip direction. Count LEDs even on disabled edges.'},
+ {title:'Choose your lighting',groups:['Lighting'],help:'Choose what drives the lights. Try Zen for softer transitions or Custom to tune the sliders.'},
+ {title:'Choose picture capture',groups:['Capture'],keys:['CaptureScale','CaptureFPS','Bars','SampleMode','Depth'],help:'Choose the Mac display or share from Chrome. Select the resolution and frame rate for picture sync.'},
+ {title:'Tune the sound response',groups:['Mac audio'],help:'Play music or a video with sound. Choose a lighting effect and adjust sensitivity. In combined mode, raise audio intensity to make accents more visible.'},
+ {title:'Calibrate the colors',groups:['Color'],help:'Choose Camera, Presets or Manual. Preview the colors on the strip before saving.'},
+ {title:'Review your setup',groups:[],review:true,help:'Check your strip output. Go back to adjust a step or finish to return to settings.'}
+];
+function guidePage(){return guidePages[page];}
+function pagesFor(v){
+ return setupSteps.filter(function(item){
+  return !(item.groups[0]==='Capture'&&v.Lighting==='tv-audio'||item.groups[0]==='Mac audio'&&v.Lighting==='screen');
+ });
+}
+var needsCapture=false,stripFrame='',audioBands=null;
+var previewState='Waiting for output…',captureMode='Connecting…',activeZones=0;
+// Only confirmed display signal changes affect Follow display. Runtime capture can
+// fall back independently of the layout being edited.
+var sourceMode='mac',displayInfo=null,sharedSize=null,actualFPS=null;
+function sourceSize(){
+ return (sourceMode==='chrome'&&sharedSize)||displayInfo||{width:Math.round(screen.width*devicePixelRatio),height:Math.round(screen.height*devicePixelRatio)};
+}
+function ratioText(w,h){
+ function gcd(a,b){return b?gcd(b,a%b):a;}
+ var d=gcd(w,h);
+ return w/d>100?(w/h).toFixed(2)+':1':w/d+':'+h/d;
+}
+function scaledSize(source,percent){
+ function even(n){return Math.max(128,Math.round(n*percent/200)*2);}
+ return {width:even(source.width),height:even(source.height)};
+}
+function updateDimensions(v){
+ if(!inputs.CaptureScale)return;
+ var size=sourceSize(),w=size.width,h=size.height;
+ var description=w+' × '+h+' · '+ratioText(w,h);
+ if(sourceMode==='mac'&&size.hz)description+=' · '+size.hz+' Hz';
+ if(actualFPS!==null&&v.Lighting!=='tv-audio')description+=' · '+actualFPS+' fps measured';
+ el('sourceLabel').textContent=description;
+ for(var option of inputs.CaptureScale.main.options){
+  var dims=scaledSize(size,+option.value);
+  var line=(+option.value===100?'Native':option.value+'%')+' · '+dims.width+' × '+dims.height;
+  if(option.textContent!==line)option.textContent=line;
+ }
+}
+var captureInfo={width:0,height:0,rows:null,columns:null,hdr:null},captureArt;
+function previewSignature(){
+ return [captureInfo.width,captureInfo.height,captureInfo.rows,captureInfo.columns,captureInfo.hdr].join('/');
+}
+function captureLayout(v,leds,tvHdr){
+ var sampler=v.Source==='sampler',hybrid=v.Source==='hybrid';
+ return {sampler:sampler,hybrid:hybrid,
+  hdr:!sampler&&(v.Hdr==='on'||(v.Hdr==='auto'&&tvHdr===true)),
+  zones:v.ZonesMode==='match'?Math.min(538,v.TopCount+v.RightCount+v.BottomCount+v.LeftCount||leds):v.Zones,
+  probes:sampler?v.Fallback:hybrid?4:0};
+}
+function captureSummary(data,text){
+ sourceMode=data.source||'mac';
+ displayInfo=data.display||displayInfo;
+ sharedSize=data.sharedSize||null;
+ actualFPS=(text.match(/capture ([\d.]+)\/s/)||[])[1]||null;
+ if(fields.length)updateDimensions(values());
+ function inset(match){return match?Math.min(.34,parseFloat(match[1].replace(',','.'))/100):null;}
+ var plane=text.match(/(\d+)x(\d+) video plane/);
+ if(typeof data.tvHdr==='boolean')captureInfo.hdr=data.tvHdr;
+ if(plane){captureInfo.width=+plane[1];captureInfo.height=+plane[2];}
+ var rows=inset(text.match(/top\/bottom inset ([\d.,]+)\s*%/)),columns=inset(text.match(/side inset ([\d.,]+)\s*%/));
+ if(rows!==null)captureInfo.rows=rows;
+ if(columns!==null)captureInfo.columns=columns;
+ var regions=text.match(/(\d+) regions/);
+ var inactive={stopped:'Capture stopped',starting:'Starting capture',waiting:'No controller',failed:'Capture failed',checking:'Checking capture',stopping:'Stopping capture','power-wait':'Waiting for power',backoff:'Retrying capture','validation-backoff':'Checking controller','stop-failed':'Stop failed'};
+ var mode=inactive[data.state];
+ if(!mode){
+  if(/output suspended|waiting for picture|trying full-picture recovery/.test(text))mode='Waiting for picture';
+  else if(/Mac audio sync active/.test(text))mode='Mac audio';
+  else if(/display sampled RGB/.test(text))mode='display sampler';
+  else if(/Hybrid active/.test(text))mode='Hybrid';
+  else if(/video plane/.test(text))mode='Full picture';
+  else mode='Waiting for capture';
+ }
+ captureMode=mode;
+ activeZones=regions&&['Full picture','Hybrid','display sampler'].indexOf(mode)>=0?Number(regions[1]):0;
+}
+function showsOutput(){
+ return activeGroup==='Lighting'||(activeGroup==='Color'&&!!step);
+}
+function needsPreview(){
+ return fields.length&&!document.hidden&&(soundRun||showsOutput()||activeGroup==='Mac audio'||
+  (!el('diagnosticsPanel').hidden&&el('diagnosticsPanel').open));
+}
+// Precompute the wall illumination once. Only the 48 source colors and
+// weighted pixels outside the bezel change between preview snapshots.
+var wallLight;
+// SendDdp samples LED floor(slot * total / 48). Choose the nearest
+// transmitted LED, including exact matches on strips shorter than 48.
+function previewSlot(index,total){
+ var next=Math.ceil(index*48/total);
+ if(next>=48)return 47;
+ if(!next)return 0;
+ var before=Math.floor((next-1)*total/48),after=Math.floor(next*total/48);
+ return index-before<=after-index?next-1:next;
+}
+// LED intensities need a display curve on a dark UI. Scale the triplet
+// together before spatial falloff so hue, black and the soft boundary survive.
+function displayStripColors(rgb){
+ for(var i=0;i<rgb.length;i+=3){
+  var peak=Math.max(rgb[i],rgb[i+1],rgb[i+2]);
+  if(!peak||peak===255)continue;
+  var gain=255*Math.pow(peak/255,1/2.2)/peak;
+  for(var k=i;k<i+3;k++)rgb[k]=Math.round(rgb[k]*gain);
+ }
+}
+// Convert LED drive levels into display colors. Saved white is the visual
+// reference while the user edits direct gains. Never modify the helper frame.
+function relativeToWhite(rgb,white){
+ var red=white.Red?100/white.Red:0, green=white.Green?100/white.Green:0, blue=white.Blue?100/white.Blue:0;
+ for(var i=0;i<rgb.length;i+=3){
+  var r=rgb[i]*red,g=rgb[i+1]*green,b=rgb[i+2]*blue;
+  var scale=255/Math.max(255,r,g,b);
+  rgb[i]=Math.round(r*scale);rgb[i+1]=Math.round(g*scale);rgb[i+2]=Math.round(b*scale);
+ }
+ return rgb;
+}
+// The display, wall light and LED tape all share this rectangle. One design
+// unit is the same distance in both directions, regardless of aspect ratio.
+function monitorBounds(size){
+ var scale=Math.min(320/size.width,240/size.height);
+ var w=size.width*scale,h=size.height*scale;
+ return {x:200-w/2,y:40,w:w,h:h,bottom:40+h,canvasHeight:Math.ceil(h+102)};
+}
+function createWallLight(bounds){
+ var layer=document.createElement('canvas');
+ var left=bounds.x-4,right=400-left,top=bounds.y-4,bottom=bounds.bottom+4;
+ var spanX=right-left,spanY=bottom-top;
+ layer.width=160;layer.height=Math.ceil(bounds.canvasHeight*.4);
+ var ctx=layer.getContext('2d'),image=ctx.createImageData(layer.width,layer.height);
+ var pixels=[],sources=[],weights=[],ends=[],offsets=new Uint8Array(48);
+ var lastFrame,lastLayout,lastLive,lastWhite;
+ var lengths=[16,8,16,8];
+ for(var y=0;y<layer.height;y++)for(var x=0;x<layer.width;x++){
+  var px=(x+.5)*400/layer.width,py=(y+.5)*bounds.canvasHeight/layer.height;
+  if(px>left+5&&px<right-5&&py>top+5&&py<bottom-5)continue;
+  // Fade around the bezel, including rounded corners, before the canvas boundary.
+  var gapX=Math.max(left-px,px-right,0),gapY=Math.max(top-py,py-bottom,0);
+  var distance=Math.sqrt(gapX*gapX+gapY*gapY);
+  if(distance>=32)continue;
+  var fade=Math.min(1,(32-distance)/22);
+  fade=fade*fade*(3-2*fade);
+  var first=sources.length,sum=0;
+  for(var side=0;side<4;side++){
+   var n=lengths[side];
+   for(var j=0;j<n;j++){
+    var t=(j+.5)/n;
+    var dx=px-[left+spanX*t,right,right-spanX*t,left][side];
+    var dy=py-[top,top+spanY*t,bottom,bottom-spanY*t][side];
+    if(side%2){var tmp=dx;dx=dy;dy=tmp;}
+    if(Math.abs(dx)>66||Math.abs(dy)>36)continue;
+    var w=.34*Math.exp(-dx*dx/610-dy*dy/130)+.13*Math.exp(-dx*dx/1150-dy*dy/570);
+    if(w<.002)continue;
+    sources.push([0,16,24,40][side]+j);weights.push(w);sum+=w;
+   }
+  }
+  if(sum){
+   for(var k=first;k<weights.length;k++)weights[k]*=fade/Math.max(1,sum/.93);
+   pixels.push(4*(y*layer.width+x));ends.push(sources.length);
+  }
+ }
+ var ids=new Uint8Array(sources),mix=new Float32Array(weights),rgb=new Uint8Array(144);
+ return function(c,frame,v,live){
+  if(!frame)return;
+  var counts=[v.TopCount,v.RightCount,v.BottomCount,v.LeftCount];
+  var layout=counts.concat([v.StartCorner,v.Direction,v.Offset,v.CornerGap]).join('/');
+  if(layout!==lastLayout){
+   var total=counts.reduce(function(a,b){return a+b;},0);
+   if(!total)return;
+   var corner=['top-left','top-right','bottom-right','bottom-left'].indexOf(v.StartCorner);
+   var start=counts.slice(0,corner).reduce(function(a,b){return a+b;},0)+v.Offset;
+   var base=0,pos=0;
+   counts.forEach(function(count,side){
+    var n=lengths[side];
+    for(var j=0;j<n;j++){
+     var gap=v.CornerGap||0,local=Math.floor((j+.5)*(count+2*gap)/n-gap);
+     var logical=base+local;
+     var index=v.Direction==='reverse'?start-1-logical:logical-start;
+     offsets[pos++]=local>=0&&local<count?3*previewSlot((index%total+total)%total,total):255;
+    }
+    base+=count;
+   });
+   lastLayout=layout;lastFrame=null;
+  }
+  var whiteKey=live?[saved.Red,saved.Green,saved.Blue].join('/'):'';
+  if(lastFrame!==frame||lastLive!==live||lastWhite!==whiteKey){
+   lastWhite=whiteKey;
+   for(var channel=0;channel<144;channel++){
+    var offset=offsets[Math.floor(channel/3)];
+    rgb[channel]=offset===255?0:frame.charCodeAt(offset+channel%3);
+   }
+   if(live)displayStripColors(relativeToWhite(rgb,saved));
+   lastLive=live;
+   var data=image.data,k=0;
+   for(var i=0;i<pixels.length;i++){
+    var r=0,g=0,b=0;
+    for(;k<ends[i];k++){
+     var p=3*ids[k],w=mix[k];
+     r+=rgb[p]*w;g+=rgb[p+1]*w;b+=rgb[p+2]*w;
+    }
+    var a=Math.max(r,g,b),out=pixels[i],scale=a?255/a:0;
+    data[out]=r*scale;data[out+1]=g*scale;data[out+2]=b*scale;data[out+3]=a;
+   }
+   ctx.putImageData(image,0,0);lastFrame=frame;
+  }
+  c.save();c.imageSmoothingEnabled=true;c.drawImage(layer,0,0,400,bounds.canvasHeight);c.restore();
+ };
+}
+// Mirror Tuning.Correct for the draft preview without sending settings to WLED.
+function previewRgb(v,r,g,b,primary){
+ var hi=Math.max(r,g,b),lo=Math.min(r,g,b);
+ if(hi<=v.Black)return [0,0,0];
+ var y=(54*r+183*g+19*b)/256,amount=primary?1:v.Saturation/100;
+ if(amount>1&&hi>lo)amount=Math.min(amount,(255-y)/(hi-y),y/(y-lo));
+ function channel(value,gain){
+  var sample=Math.round(y+(value-y)*amount);
+  return 255*Math.pow(sample/255,v.Gamma/100)*v.Brightness*gain/10000;
+ }
+ var gains=[v.Red,v.Green,v.Blue];
+ var rgb=[channel(r,gains[0]),channel(g,gains[1]),channel(b,gains[2])];
+ var peak=Math.max.apply(null,rgb);
+ var scale=peak>220&&Math.max.apply(null,gains)>100?(255-1225/(peak-185))/peak:1;
+ return relativeToWhite(rgb.map(function(x){return x*scale;}),saved);
+}
+function referenceGray(nits,reference){
+ var light=nits/Math.max(1,reference);
+ return Math.round(255*Math.pow(light<=.8?light:1-.04/(light-.6),1/2.4));
+}
+// The example starts as RGB artwork. Convert to limited-range video samples
+// before applying the same four-read rules as Colour.AggregateSamples.
+function previewYuv(rgb){
+ var r=rgb[0],g=rgb[1],b=rgb[2];
+ return [16+Math.round(.183*r+.614*g+.062*b),128+Math.round(-.101*r-.339*g+.44*b),128+Math.round(.44*r-.399*g-.041*b)];
+}
+function chooseSample(list,method,native){
+ function score(a){
+  if(method==='highlight')return native?a[0]:54*a[0]+183*a[1]+19*a[2];
+  return native?(a[1]-128)*(a[1]-128)+(a[2]-128)*(a[2]-128):Math.max.apply(null,a)-Math.min.apply(null,a);
+ }
+ return list.reduce(function(a,b){return score(b)>score(a)?b:a;});
+}
+function zoneSum(list,method){
+ var pick=method==='inner'?list[3]:method==='accent'||method==='highlight'?chooseSample(list,method,true):null;
+ if(pick)return pick.map(function(x){return 4*x;});
+ var sum=[0,0,0];
+ list.forEach(function(a){for(var k=0;k<3;k++)sum[k]+=a[k];});
+ if(method==='average'){
+  for(var i=0;i<4;i++){
+   var odd=list[i],u=4*odd[1]-sum[1],v=4*odd[2]-sum[2];
+   if(u*u+v*v<9*32*32)continue;
+   var a=list[(i+1)%4],b=list[(i+2)%4],c=list[(i+3)%4];
+   if(Math.max(a[1],b[1],c[1])-Math.min(a[1],b[1],c[1])>12||
+      Math.max(a[2],b[2],c[2])-Math.min(a[2],b[2],c[2])>12)continue;
+   return sum.map(function(x,k){return Math.floor((4*(x-odd[k])+1)/3);});
+  }
+ }
+ if(method!=='weighted'&&method!=='median')return sum;
+ return sum.map(function(x,k){
+  var a=list[0][k],b=list[1][k],c=list[2][k],d=list[3][k];
+  if(method==='weighted')return 4*Math.floor((4*a+3*b+2*c+d+5)/10);
+  return 4*Math.floor((x-Math.min(a,b,c,d)-Math.max(a,b,c,d)+1)/2);
+ });
+}
+// Match EdgeProjection in the helper, using the illustrative frame.
+function projectEdge(rows,pos,v){
+ var length=rows[0].length,d=v.ExtensionDistance,best=Infinity,shift=0,base=0;
+ function clamp(i){return Math.max(0,Math.min(length-1,i));}
+ function diff(a,b){return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);}
+ if(d)for(var s=-6;s<=6;s+=2){
+  var cost=6*Math.abs(s);
+  for(var j=-d-4;j<=d+4;j+=2){
+   var x=pos+j;
+   if(x<0||x>=length)continue;
+   cost+=diff(rows[0][x],rows[1][clamp(x+s)])+diff(rows[0][x],rows[2][clamp(x+2*s)]);
+  }
+  if(!s)base=cost;
+  if(cost<best){best=cost;shift=s;}
+ }
+ var confidence=base<48?0:Math.min(1,2*(base-best)/base);
+ var center=clamp(pos+Math.round(shift*d*confidence/6)),a=rows[0][center];
+ function signal(p){return p[0]-16+Math.abs(p[1]-128)+Math.abs(p[2]-128);}
+ if(v.Footprint&&signal(a)>24){
+  var limit=2*v.Footprint+7,left=limit,right=limit;
+  for(var i=1;i<limit;i++){
+   if(left===limit&&signal(rows[0][clamp(center-i)])<=14)left=i;
+   if(right===limit&&signal(rows[0][clamp(center+i)])<=14)right=i;
+  }
+  var trim=Math.min(v.Footprint,Math.floor((left+right-7)/2));
+  if(Math.min(left,right)<=trim&&center>=3&&center<length-3)return {center:center,shift:shift*confidence,sum:[64,512,512]};
+ }
+ var radius=Math.round(v.LightDiffusion*.18),sum=[0,0,0],total=0;
+ for(var k=-radius;k<=radius;k++){
+  var b=rows[0][clamp(center+k)];
+  var weight=(radius+1-Math.abs(k))*(1-v.EdgeDefinition*.01*Math.min(1,diff(a,b)/96));
+  for(var c=0;c<3;c++)sum[c]+=weight*b[c];
+  total+=weight;
+ }
+ return {center:center,shift:shift*confidence,sum:sum.map(function(value){return 4*Math.round(value/total);})};
+}
+function zoneRgb(sum){
+ var l=298*(sum[0]-64),u=sum[1]-512,v=sum[2]-512;
+ return [l+459*v,l-55*u-136*v,l+541*u].map(function(x){return Math.max(0,Math.min(255,(x+512)>>10));});
+}
+function samplerEdge(spots,n,blend){
+ var result=[];
+ for(var i=0;i<n;i++){
+  var pos=blend?Math.max(0,Math.min(spots.length-1,(i+.5)*spots.length/n-.5)):Math.floor(i*spots.length/n);
+  var j=Math.floor(pos),t=pos-j;
+  if(!t){result.push(spots[j]);continue;}
+  result.push(spots[j].map(function(x,k){
+   var value=x*(1-t)+spots[j+1][k]*t,low=Math.floor(value);
+   return value-low===.5&&low%2===0?low:Math.round(value);
+  }));
+ }
+ return result;
+}
+function edgeColor(colors,method,sampler){
+ if(method==='side')return [0,1,2].map(function(k){
+  return Math.round(colors.reduce(function(sum,rgb){return sum+rgb[k];},0)/colors.length);
+ });
+ if(sampler&&(method==='accent'||method==='highlight'))return chooseSample(colors,method,false);
+ return null;
+}
+var zoneLayout='';
+el('zoneIndex').oninput=function(){guideArt();};
+el('zoneInspect').ontoggle=function(){if(activeGroup==='Capture')guideArt();};
+function guideArt(){
+ if(!fields.length)return;
+ var group=guiding?guidePage().groups[0]:activeGroup;
+ el('zoneInspect').hidden=group!=='Capture'||guiding;
+ el('calStart').hidden=guiding||group!=='Color'||!!step;
+ var review=showsOutput(),v=review&&!step?saved:values();
+ function swatch(r,g,b,primary){return 'rgb('+previewRgb(v,r,g,b,primary).join(',')+')';}
+ el('guideArt').setAttribute('aria-label','Setup illustration');
+ var c=el('guideArt').getContext('2d'),caption='',detail='';
+ var size=sourceSize(),bounds=monitorBounds(size);
+ var X=bounds.x,Y=bounds.y,W=bounds.w,H=bounds.h,B=bounds.bottom,C=Y+H/2;
+ var density=Math.max(3,Math.ceil(devicePixelRatio));
+ if(c.canvas.width!==400*density)c.canvas.width=400*density;
+ if(c.canvas.height!==bounds.canvasHeight*density)c.canvas.height=bounds.canvasHeight*density;
+ c.setTransform(density,0,0,density,0,0);
+ c.clearRect(0,0,400,bounds.canvasHeight);
+ el('calStart').style.top=el('edgeCalibrate').style.top=(100*C/bounds.canvasHeight)+'%';
+ function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+ function gradient(colors){
+  var g=c.createLinearGradient(X,Y,X+W,B);
+  colors.forEach(function(color,i){g.addColorStop(i/(colors.length-1),color);});return g;
+ }
+ function label(text,x,y,points,color,maxWidth){
+  c.save();c.textAlign='center';c.textBaseline='middle';c.fillStyle=color||'#f8f5ff';
+  var limit=maxWidth||W-14;
+  c.font='600 '+points+'px system-ui';
+  var measured=c.measureText(text).width;
+  if(measured>limit)c.font='600 '+(points*limit/measured)+'px system-ui';
+  c.fillText(text,x,y);c.restore();
+ }
+ function dot(x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();}
+ var spectrum=['#41d6cc','#589cfa','#b481ff','#ff7897','#ffbd6d'];
+ var screen=gradient(['#393450','#151523','#262440']);
+ var lighting=group==='Lighting',capture=group==='Capture',audio=group==='Mac audio',color=group==='Color';
+ // Sample an illustrated sunset once per settings change, never the display framebuffer.
+ var scene=capture?captureExample(v):null;
+ function captureExample(v){
+  var model=captureLayout(v,saved.Leds,captureInfo.hdr);
+  var sampler=model.sampler,hybrid=model.hybrid,hdr=model.hdr,zones=model.zones,probes=model.probes;
+  var count=sampler?probes:zones,selector=el('zoneIndex');
+  var layout=[sampler,hybrid,count].join('/');
+  if(layout!==zoneLayout){
+   selector.max=String(count+(hybrid?4:0));selector.value='1';zoneLayout=layout;
+  }
+  var inspecting=!guiding&&el('zoneInspect').open;
+  var selected=Number(selector.value)-1,focus=[],selectedEdge=0,selectedColor;
+  var probeSelected=hybrid&&selected>=count;
+  var dims=scaledSize(sourceSize(),v.CaptureScale);
+  var pw=dims.width,ph=dims.height;
+  var cropX=/both|columns/.test(v.Bars)?captureInfo.columns||0:0;
+  var cropY=/both|rows/.test(v.Bars)?captureInfo.rows||0:0;
+  var left=Math.round(pw*Math.min(.25,cropX)),top=Math.round(ph*Math.min(.25,cropY));
+  var dx=W*(sampler?cropX:left/pw),dy=H*(sampler?cropY:top/ph);
+  var w=W-2*dx,h=H-2*dy;
+  var artKey=[W,H,density,hdr].join('/');
+  if(!captureArt||captureArt.key!==artKey)captureArt=paintScene();
+  var art=captureArt.canvas,pixels=captureArt.pixels;
+  function paintScene(){
+   // Compose the landscape at the source aspect. Wider panels reveal more
+   // ridgeline, with a circular sun and reflections sized to the horizon.
+   var art=document.createElement('canvas');
+   art.width=Math.ceil(W*density);art.height=Math.ceil(H*density);
+   var g=art.getContext('2d');g.scale(density,density);
+   var horizon=H*.72,unit=Math.min(H,W*.63),sunX=W*.68,sunY=horizon-unit*.32,radius=unit*.112;
+   var sky=g.createLinearGradient(0,0,0,horizon);
+   ['#122650','#514eac','#bc669f','#ff956b','#ffd287'].forEach(function(col,i){sky.addColorStop(i/4,col);});
+   g.fillStyle=sky;g.fillRect(0,0,W,H);
+   var light=g.createRadialGradient(sunX,sunY,0,sunX,sunY,unit*.56);
+   light.addColorStop(0,'#fff0a6');light.addColorStop(.38,'#ffb56b91');light.addColorStop(1,'#fc696200');
+   g.fillStyle=light;g.fillRect(0,0,W,horizon);
+   g.fillStyle='#ffffffa0';
+   for(var star=0;star<W*H/1300;star++)g.fillRect((star*79.7+9)%W,4+(star*31)%(H*.28),.85,.85);
+   g.fillStyle=hdr?'#fffef2':'#fff1b6';g.beginPath();g.arc(sunX,sunY,radius,0,Math.PI*2);g.fill();
+   ['#a45180','#714080','#493575','#222453'].forEach(function(col,i){
+    g.beginPath();g.moveTo(0,horizon);
+    for(var x=0;x<=W+1;x+=.65){
+     var t=(x-sunX)/unit,phase=t*7+i*2.3;
+     var ridge=.12+.065*Math.cos(t*3.2+i*2.1)+.036*Math.sin(phase*.82)+
+      .025*Math.sin(phase*1.73)+.012*Math.cos(phase*4.31)+.005*Math.cos(phase*12.7);
+     var valley=Math.min(1,Math.abs(t)*2.7);
+     g.lineTo(x,horizon-unit*((3-i)*.046+ridge*(.2+valley)));
+    }
+    g.lineTo(W,horizon);g.closePath();g.fillStyle=col;g.fill();
+   });
+   var water=g.createLinearGradient(0,horizon,0,H);
+   water.addColorStop(0,'#d76e93');water.addColorStop(.32,'#804ca2');water.addColorStop(1,'#242e65');
+   g.fillStyle=water;g.fillRect(0,horizon,W,H-horizon);
+   for(var r=0;r<H-horizon;r+=.8){
+    g.fillStyle=r%3>1?'#ffcf8eae':'#fff5d564';
+    var length=radius*(1.1+Math.cos(r*8)*.58)+r*.38;
+    g.fillRect(sunX-length/2+Math.sin(r*13)*(r*.39+3),horizon+r,length,.55);
+    g.fillStyle='#ffd6fc44';g.fillRect((r*139)%W,horizon+r,4+r*.43,.45);
+   }
+   g.fillStyle='#141832';g.beginPath();g.moveTo(0,horizon-unit*.12);
+   g.lineTo(W*.14,horizon+unit*.035);g.lineTo(W*.26,horizon+unit*.06);
+   g.lineTo(W*.44,H);g.lineTo(0,H);g.fill();
+   return {canvas:art,key:artKey,pixels:g.getImageData(0,0,art.width,art.height).data};
+  }
+  var frame='',nativeColors=[],markers=[],edges=[];
+  var lengths=[172,97,172,97],starts=[0,172,269,441],mode=v.SampleMode;
+  function xy(side,t,d){return [[w*t,d],[w-d,h*t],[w*(1-t),h-d],[d,h*(1-t)]][side];}
+  function sample(point){
+   var pt=[dx+point[0],dy+point[1]];
+   var p=4*(Math.min(art.height-1,Math.floor(pt[1]*density))*art.width+Math.min(art.width-1,Math.floor(pt[0]*density)));
+   return [pixels[p],pixels[p+1],pixels[p+2]];
+  }
+  // Mirror Colour.cs: integer plane coordinates, then four inward reads per zone.
+  var depth=Math.max(0,Math.min(48,v.Depth)),width=pw-2*left,height=ph-2*top;
+  var edgeRows=[],extension=mode==='extension'&&!sampler;
+  function edgePoint(side,i,d){
+   var x=[i,width-1-d,width-1-i,d][side],y=[d,i,height-1-d,height-1-i][side];
+   return [(x+.5)*W/pw,(y+.5)*H/ph];
+  }
+  if(!sampler)for(var z=0;z<zones;z++){
+   var id=Math.floor(z*538/zones),edge=id<172?0:id<269?1:id<441?2:3;
+   var along=Math.floor((id-starts[edge]+.5)*(edge%2?height:width)/lengths[edge]);
+   if(extension){
+    var length=edge%2?height:width;
+    if(!edgeRows[edge])edgeRows[edge]=[1,7,13].map(function(distance){
+     var row=[];
+     for(var i=0;i<length;i++)row.push(previewYuv(sample(edgePoint(edge,i,distance))));
+     return row;
+    });
+    var projected=projectEdge(edgeRows[edge],along,v);
+    nativeColors.push(zoneRgb(projected.sum));
+    if(inspecting&&z===selected){
+     selectedEdge=edge;
+     focus.push(edgePoint(edge,projected.center,1));
+     focus.push(edgePoint(edge,Math.max(0,Math.min(length-1,projected.center+2*projected.shift)),13));
+    }
+    continue;
+   }
+   var reads=[];
+   for(var k=0;k<4;k++){
+    var d=1+Math.floor(k*depth/4);
+    var x=[along,width-1-d,width-1-along,d][edge];
+    var y=[d,along,height-1-d,height-1-along][edge];
+    var point=[(x+.5)*W/pw,(y+.5)*H/ph];
+    if(inspecting&&z===selected&&(mode!=='inner'||k===3)){
+     selectedEdge=edge;
+     focus.push(point);
+    }
+    reads.push(previewYuv(sample(point)));
+   }
+   nativeColors.push(zoneRgb(zoneSum(reads,mode)));
+  }
+  [16,8,16,8].forEach(function(size,side){
+   var colors=[],spots=probes===16?(side%2?[.15,.5,.85]:[.1,.3,.5,.7,.9]):probes===8?(side%2?[.15,.85]:[.3,.7]):[.5];
+   if(probes)spots.forEach(function(t){
+    var pt=xy(side,t,.02*(side%2?w:h));
+    if(inspecting&&(sampler||probeSelected)&&markers.length===(probeSelected?selected-count:selected)){
+     selectedEdge=side;focus.push(pt);selectedColor=sample(pt);
+    }
+    markers.push(pt);
+    if(sampler)colors.push(sample(pt));
+   });
+   if(!sampler)for(var j=0;j<lengths[side];j++){
+    colors.push(nativeColors[Math.floor((starts[side]+j)*zones/538)]);
+   }
+   if(sampler)colors=samplerEdge(colors,lengths[side],v.InterpolateSampler);
+   var uniform=edgeColor(colors,mode,sampler);
+   if(inspecting&&!probeSelected&&selectedEdge===side&&focus.length)selectedColor=uniform||(sampler?selectedColor:nativeColors[selected]);
+   edges.push(uniform?[uniform]:colors);
+   for(var i=0;i<size;i++){
+    // Integrate the complete edge into the lower-resolution glow. No zone is skipped.
+    var start=i*colors.length/size,end=(i+1)*colors.length/size,ink=[0,0,0];
+    for(var slot=Math.floor(start);slot<end;slot++){
+     var weight=(Math.min(slot+1,end)-Math.max(slot,start))/(end-start);
+     for(var channel=0;channel<3;channel++)ink[channel]+=(uniform||colors[slot])[channel]*weight;
+    }
+    frame+=String.fromCharCode.apply(null,ink.map(Math.round));
+   }
+  });
+  if(inspecting&&selectedColor){
+   var edgeName=['Top','Right','Bottom','Left'][selectedEdge];
+   el('zoneReadout').textContent=(probeSelected?'Probe '+(selected-count+1)+' of 4':'Zone '+(selected+1)+' of '+count)+' · '+edgeName+' · RGB '+selectedColor.join(' ');
+   el('zoneSwatch').style.backgroundColor='rgb('+selectedColor.join(',')+')';
+   el('zoneHint').textContent=probeSelected?'Hybrid motion reference · Illustrated color':sampler?(mode==='side'||mode==='accent'||mode==='highlight'?'Selected edge color':'Sample before blending'):
+    (mode==='side'?'Edge average':'Zone color')+' · '+(extension?'Projected edge':mode==='inner'||depth===0?'One position':'Four reads')+' · '+pw+' × '+ph;
+  }
+  return {frame:frame,draw:function(){
+   c.translate(X,Y);c.drawImage(art,0,0,art.width/density,art.height/density);
+   // Only shade margins actually detected on the display. Never shrink the artwork.
+   if(dx||dy){
+    c.beginPath();c.rect(0,0,W,H);c.rect(dx,dy,w,h);
+    c.fillStyle='#0b081b99';c.fill('evenodd');
+   }
+   c.translate(dx,dy);
+   c.beginPath();c.rect(0,0,w,h);c.clip();
+   if(!sampler){
+    // Show the footprint up to the deepest of the four native reads.
+    var reach=extension?13.5:1.5+Math.floor(3*depth/4);
+    var u=reach*W/pw,b=reach*H/ph;
+    if(mode!=='inner'){
+     c.beginPath();c.rect(0,0,w,h);c.rect(u,b,w-2*u,h-2*b);
+     c.fillStyle='#bdedff32';c.fill('evenodd');
+    }
+    c.lineWidth=1;c.strokeStyle=mode==='inner'?'#e0fbffdf':'#e0fbff91';
+    c.strokeRect(u,b,w-2*u,h-2*b);
+   }
+   // A continuous rim shows the same selected colors that feed the wall glow.
+   edges.forEach(function(colors,side){
+    var from=xy(side,0,0),to=xy(side,1,0);
+    var rim=c.createLinearGradient(from[0],from[1],to[0],to[1]);
+    // Keep hard transitions where the helper repeats one measured color.
+    for(var i=0;i<colors.length;){
+     var start=i,ink=colors[i++];
+     while(i<colors.length&&colors[i]===ink)i++;
+     var css='rgb('+ink.join(',')+')';
+     rim.addColorStop(start/colors.length,css);
+     rim.addColorStop(i/colors.length,css);
+    }
+    c.beginPath();c.moveTo(from[0],from[1]);c.lineTo(to[0],to[1]);
+    c.lineWidth=4;c.strokeStyle=rim;c.stroke();
+   });
+   // Separate actual output runs at every zone boundary, even for equal colors.
+   c.lineWidth=.5;c.strokeStyle='#100d2299';c.beginPath();
+   for(var e=0;e<4;e++){
+    var len=lengths[e],n=sampler?(probes===16?(e%2?3:5):probes/4):0;
+    for(var j=1;j<len;j++){
+     var split=sampler?Math.floor(j*n/len)!==Math.floor((j-1)*n/len):
+      Math.floor((starts[e]+j)*zones/538)!==Math.floor((starts[e]+j-1)*zones/538);
+     if(!split)continue;
+     var outer=xy(e,j/len,0),inside=xy(e,j/len,2);
+     c.moveTo(outer[0],outer[1]);c.lineTo(inside[0],inside[1]);
+    }
+   }
+   c.stroke();
+   var order=v.InterleaveSampler||hybrid?(probes===16?[2,10,6,14,0,8,4,12,5,13,1,9,7,15,3,11]:probes===8?[0,4,2,6,1,5,3,7]:[0,2,1,3]):null;
+   markers.forEach(function(pt,i){
+    var x=pt[0],y=pt[1];
+    var first=(order?order.indexOf(i):i)<2;
+    dot(x,y,first?6:5,'#ffffff32');
+    dot(x,y,first?4.5:3.5,'#ffffffeb');
+    var px=4*(Math.floor(density*(dy+y))*art.width+Math.floor(density*(dx+x)));
+    dot(x,y,first?3:2.2,'rgb('+pixels[px]+','+pixels[px+1]+','+pixels[px+2]+')');
+   });
+   if(inspecting&&focus.length){
+    var p=focus[0],q=focus[focus.length-1];
+    c.lineCap='round';
+    c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);
+    c.strokeStyle='#110d20';c.lineWidth=6;c.stroke();
+    c.strokeStyle='#fff';c.lineWidth=3;c.stroke();
+    dot(q[0],q[1],3,'#fff');dot(q[0],q[1],1.8,'#271c39');
+   }
+  },caption:sampler?'display sampler':hybrid?'Hybrid':'Full picture',
+  detail:(sampler?probes+' zones · '+(v.InterleaveSampler?'Interleaved':'Clockwise')+' · '+(v.InterpolateSampler&&probes>4?'Blended':'Discrete')+' · '+inputs.SamplerSpeed.field.options[v.SamplerSpeed]:
+    zones+' zones · '+(extension?v.ExtensionDistance+' px extension':v.Depth+' px')+' · '+(hdr?'HDR10':v.Hdr==='auto'&&captureInfo.hdr===null?'Follow display':'SDR')+(hybrid?' · 4 probes':''))+
+    ' · '+(sampler?(probes===4?'One zone per side':mode==='accent'?'Most colorful per side':mode==='highlight'?'Brightest per side':mode==='side'?'One color per side':'Per zone'):inputs.SampleMode.main.selectedOptions[0].textContent)+' · '+(v.Bars==='off'?'Bars off':'Detect bars · '+inputs.Bars.field.options[v.Bars])};
+ }
+ function meters(combined){
+  var bottom=B-24,top=Y+(combined?29:10),count=Math.max(4,Math.min(14,Math.floor((bottom-top)/6)));
+  var pitch=(bottom-top)/count,spacing=Math.min(84,W*.30),bar=spacing*.58;
+  ['Bass','Mid','Treble'].forEach(function(name,i){
+   var level=audioBands?Math.round(audioBands[i]*count/255):0,x=200+(i-1)*spacing;
+   for(var j=0;j<count;j++)box(x-bar/2,bottom-(j+1)*pitch,bar,Math.max(1,pitch-2),j<level?spectrum[i*2]:'#48435e');
+   label(name,x,B-13,12,null,spacing-4);
+  });
+ }
+ function illustratedScreen(){
+  c.save();c.beginPath();c.rect(X,Y,W,H);c.clip();
+  if(group==='Connections'){
+   var lineY=C-9,space=Math.min(95,W*.31),chip=Math.min(72,space*.85);
+   label('Mac',200-space,lineY,17,null,chip);
+   label(v.Protocol.toUpperCase(),200,lineY-8,11,'#c7b0fe',space-4);
+   for(var i=0;i<6;i++)dot(200+(i-2.5)*space/7,lineY+6,1.75,'#72d9e1');
+   box(200+space-chip/2,lineY-14,chip,28,'#736593');
+   box(201+space-chip/2,lineY-13,chip-2,26,'#242038');
+   label('WLED',200+space,lineY,13,null,chip-6);
+   label(v.Wled||'WLED controller',200,C+20,13,'#e5dbfa');
+  }else if(color){
+   var samples=[[216,54,72],[57,198,114],[60,110,226],[180,180,180],[185,118,80]];
+   samples.forEach(function(rgb,i){box(X+W*i/5,Y,W/5+.3,H*.8,swatch.apply(null,rgb));});
+   for(var shade=0;shade<158;shade++){
+    var level=shade<60?Math.round(shade*.8):Math.round(49+(shade-60)*206/97);
+    box(X+W*shade/158,Y+H*.8,W/158+.3,H*.2,swatch(level,level,level));
+   }
+   if(hdrAvailable(v))[25,50,100,203,400,1000].forEach(function(nits,i){
+    var gray=referenceGray(nits,v.Reference);
+    box(X+W*i/6,Y,W/6+.3,H*.12,swatch(gray,gray,gray));
+   });
+  }else if(scene)scene.draw();
+  c.restore();
+ }
+ if(group!=='Strip'&&(!review||stripFrame)){
+  var geometry=W+'/'+H;
+  if(!wallLight||wallLight.geometry!==geometry){
+   wallLight=createWallLight(bounds);wallLight.geometry=geometry;
+  }
+  if(review)wallLight(c,stripFrame,v,true);
+  else {
+   var palette=scene?[]:color?['ff6879','6de2aa','639dff','f3ad84']:['9584dd','72d9e1','9584dd','72d9e1'];
+   var example=scene?scene.frame:'';
+   palette.forEach(function(hex,i){
+    var rgb=parseInt(hex,16);
+    if(color){
+     var adjusted=previewRgb(v,rgb>>16,(rgb>>8)&255,rgb&255);
+     rgb=adjusted[0]*65536+adjusted[1]*256+adjusted[2];
+    }
+    for(var j=0;j<(i%2?8:16);j++)example+=String.fromCharCode(rgb>>16,(rgb>>8)&255,rgb&255);
+   });
+   wallLight(c,example,{TopCount:16,RightCount:8,BottomCount:16,LeftCount:8,StartCorner:'top-left',Offset:0});
+  }
+ }
+ // Physical details stay the same thickness on every monitor.
+ var base=Math.min(98,W*.48),neck=c.createLinearGradient(188,0,212,0);
+ neck.addColorStop(0,'#55586b');neck.addColorStop(.45,'#9094a7');neck.addColorStop(1,'#545769');
+ box(188,B,24,24,neck);
+ c.beginPath();c.roundRect(200-base/2,B+23,base,5,2.5);c.fillStyle='#9699ac';c.fill();
+ c.beginPath();c.roundRect(X-4,Y-4,W+8,H+9,5);
+ c.fillStyle='#0a0b12';c.fill();c.lineWidth=.8;c.strokeStyle='#656575';c.stroke();
+ box(X,Y,W,H,screen);
+ dot(X+W-8,B+2.5,.85,'#c6cadd');
+ if(review){
+  var selected=lighting?el('Lighting').value:saved.Lighting;
+  var outputMode=lighting||!group;
+  var zoneText=activeZones+' active zone'+(activeZones===1?'':'s');
+  var modeText=captureMode+(activeZones&&saved.Lighting==='screen-audio'&&audioActive(saved)?' + audio':'');
+  var summary=modeText+(activeZones?' · '+zoneText:'');
+  caption=stripFrame?'Live strip preview':'Strip preview';
+  detail=stripFrame?'Live edges · illustrated screen':previewState;
+  if(color&&step){
+   var patch=calibrationSteps()[step-1];
+   label(patch[0],200,Y+12,13);
+   if(patch[4]||patch[1]===4){
+    var testRgb=[[160,0,0],[0,160,0],[0,0,160],[160,160,160],null,[160,104,72]][patch[1]-1];
+    box(X+12,Y+23,W-24,H-45,swatch(testRgb[0],testRgb[1],testRgb[2],patch[1]<=3));
+   }else{
+    var ticks=patch[1]===7?[25,50,100,203,400,1000]:[1,2,3,4,5,6];
+    [64,96,128,160,200,248].forEach(function(y,i){
+     if(patch[1]===7)y=referenceGray(ticks[i],v.Reference);
+     box(X+8+i*(W-16)/6,Y+22,(W-16)/6-2,H-56,swatch(y,y,y));
+     label(String(ticks[i]),X+8+(i+.5)*(W-16)/6,B-25,10,'white',(W-16)/6-2);
+    });
+   }
+   label(patch[1]===7?'Simulated HDR10 · nits':patch[1]===5?'Dim to bright':patch[1]===6?'Warm peach':patch[1]===4?'Neutral white':patch[0]+' channel only',200,B-10,11,'#dad4e8');
+   caption=patch[0]+' · '+step+' of '+lastStep();
+   detail=summary+' · '+(stripFrame?'Live strip':previewState);
+  }else if(audio||(outputMode&&(selected==='tv-audio'||(selected==='screen-audio'&&Number(inputs.AudioBlend.main.value)>0)))){
+   var combined=selected==='screen-audio';
+   if(combined){
+    c.font='600 16px system-ui';c.textAlign='center';c.fillStyle='#ede6ff';
+    label(summary,200,Y+14,13);
+   }
+   meters(combined);
+   detail=selected!==saved.Lighting?'Apply this mode to update audio capture':!audioBands?'Waiting for audio levels':stripFrame?'Live audio levels and strip colors':previewState;
+  }else if(outputMode){
+   label(modeText,200,activeZones?C-13:C,16,'#d8c9fa');
+   if(activeZones)label(zoneText,200,C+13,20);
+   detail=stripFrame?'48 strip samples · refreshed every second':previewState;
+  }
+  el('guideArt').setAttribute('aria-label',summary+' · '+caption);
+ }else if(audio){
+  meters(v.Lighting==='screen-audio');
+  caption=!audioActive(v)?'Audio off':audioBands?'Live Mac audio':'Waiting for audio';
+  detail=v.Lighting==='screen-audio'&&!v.AudioBlend?'Raise audio intensity to enable accents.':el('audioLevel').textContent;
+ }else{
+  if(group==='Strip'){
+   detail=drawTape(c,v,bounds);
+   caption='Strip layout';
+  }else{
+   illustratedScreen();
+   if(capture){
+    caption=scene.caption+' preview';
+    detail=scene.detail;
+   }else if(color){
+    caption='Color preview';
+    detail=hdrAvailable(v)?'HDR highlights above · Shadow detail below':'Shadow detail below';
+   }else{
+    caption='Controller connection';
+    detail='Use the same network as your Mac.';
+   }
+  }
+  el('guideArt').setAttribute('aria-label',caption+' illustration');
+ }
+ if(capture&&!review)detail=pwLabel()+' · '+detail;
+ function pwLabel(){
+  var target=scaledSize(size,v.CaptureScale);
+  return target.width+' × '+target.height+' · '+ratioText(size.width,size.height)+' · '+v.CaptureFPS+' fps target';
+ }
+ el('guideArt').setAttribute('aria-description',size.width+' × '+size.height+' · '+ratioText(size.width,size.height));
+ el('artTitle').textContent=caption;el('artDetail').textContent=detail;
+}
+
+function renderGuide(v){
+ guidePages=pagesFor(v);
+ var item=guidePage();
+ activeGroup=item.groups[0]||'Lighting';
+ el('guideCount').textContent='Step '+(page+1)+' of '+guidePages.length;
+ el('guideProgress').max=guidePages.length;el('guideProgress').value=page+1;
+ el('guideTitle').textContent=item.title;
+ el('guideHelp').textContent=item.groups[0]==='Lighting'&&v.Lighting==='tv-audio'?'Set the brightness, then choose how the lights respond to sound.':item.help;
+ document.body.classList.toggle('mapping',!!item.check);
+ el('edgeMap').hidden=!item.check;
+ var host=item.check?el('edgeMap'):el('walk');
+ if(el('visual').parentNode!==host)host.appendChild(el('visual'));
+ el('visual').hidden=false;
+ var summary=el('guideReview');
+ summary.hidden=!item.review;
+ if(item.review){
+  summary.textContent='';
+  function entry(name,value){
+   var row=node('div',summary);
+   node('span',row,name);node('strong',row,value);
+  }
+  entry('Controller',v.Wled+' · '+v.Protocol.toUpperCase());
+  entry('Wiring',inputs.Direction.field.options[v.Direction]);
+  entry('Lighting',inputs.Lighting.field.options[v.Lighting]);
+  entry('Brightness',v.Brightness+'%');
+  if(v.Lighting!=='tv-audio')entry('Capture',sourceMode==='chrome'?'Chrome share':'Mac display');
+  if(audioActive(v))entry('Audio sensitivity',v.AudioSensitivity+'%');
+ }
+ guideArt();
+ document.querySelector('.capture').hidden=!needsCapture||page===0;
+ document.querySelector('.metrics').hidden=!item.review&&item.groups[0]!=='Mac audio';
+}
+function guidePost(path,body){
+ return request(path,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
+}
+function toggleGuide(on){
+ guiding=on;
+ if(on){
+  el('walk').appendChild(el('visual'));
+  el('stripSection').appendChild(el('edgeMap'));
+ }
+ document.body.classList.toggle('setup',on);
+ if(!on){
+  document.body.classList.remove('mapping');
+  el('edgeMap').hidden=true;
+  el('guideReview').hidden=true;
+  el('guideReview').textContent='';
+  el('guideHelp').textContent='';
+  el('captureMsg').textContent='';
+ }
+ el('guide').hidden=el('guideActions').hidden=!on;
+ el('setup').hidden=el('apply').hidden=document.querySelector('.view-switch').hidden=on;
+ document.querySelector('.capture').hidden=false;
+}
+function beginGuide(){
+ if(pending)return;
+ endPattern();stopEdges();resumeColor=1;el('edgeCalibrate').hidden=true;page=0;toggleGuide(true);fill(saved);
+ el('guideTitle').focus();
+}
+var edgeColors={Top:'#ff5259',Right:'#48ed8a',Bottom:'#498aff',Left:'#ffda47'};
+function drawTape(c,v,bounds){
+ var x0=bounds.x-7,x1=400-x0,y0=bounds.y-7,y1=bounds.bottom+7;
+ function orient(i){
+  c.save();c.translate([x0,x1,x1,x0][i],[y0,y0,y1,y1][i]);c.rotate(i*Math.PI/2);
+ }
+ var sides=['Top','Right','Bottom','Left'],total=0,start=0;
+ var corner=['top-left','top-right','bottom-right','bottom-left'].indexOf(v.StartCorner);
+ var gap=Math.max(0,Math.min(100,v.CornerGap||0));
+ var counts=sides.map(function(k,i){
+  var n=Math.max(0,Math.min(4096,Math.floor(v[k+'Count']||0)));
+  if(i<corner)start+=n;
+  total+=n;return n;
+ });
+ var reverse=v.Direction==='reverse',pos=((start+v.Offset-(reverse?1:0))%total+total)%total;
+ var marker;
+ sides.forEach(function(k,i){
+  var n=counts[i],length=i%2?y1-y0:x1-x0;
+  if(!n)return;
+  var inset=6+(length-12)*gap/(n+2*gap),span=length-2*inset;
+  var pitch=span/n;
+  orient(i);
+  c.translate(inset,0);
+  c.fillStyle='#171825';c.fillRect(0,-6,span,12);
+  c.fillStyle='#66667b';c.fillRect(0,-5,span,10);
+  c.fillStyle='#272837';c.fillRect(0,-4,span,8);
+  // Keep one emitter per physical LED. Dense strips share a single halo.
+  if(pitch<8){
+   var ink=v[k]?edgeColors[k]:'#625f72';
+   if(v[k]){
+    c.shadowColor=ink;c.shadowBlur=12;c.globalAlpha=.48;
+    c.fillStyle=ink;c.fillRect(0,-3,span,6);
+    c.shadowBlur=0;c.globalAlpha=1;
+   }
+   for(var led=0;led<n;led++){
+    var center=(led+.5)*pitch;
+    c.fillStyle=ink;c.fillRect(center-pitch*.36,-3,pitch*.72,6);
+    if(v[k]){
+     c.fillStyle='#ffffffa0';c.fillRect(center-pitch*.22,-1,pitch*.44,2);
+    }
+   }
+   c.restore();
+  }else{
+   var stride=pitch;
+   for(var j=0;j<n;j++){
+    c.save();c.translate((j+.5)*stride,0);
+    var emitter=Math.min(1,pitch/11);c.scale(emitter,emitter);
+    c.fillStyle='#ba895e';
+    for(var a=-3;a<=3;a+=3)c.fillRect(-5.3,a-.7,1.4,1.4);
+    c.fillStyle='#cdcad7';c.fillRect(-3.5,-3.5,7,7);
+    c.fillStyle=v[k]?edgeColors[k]:'#494757';
+    if(v[k]){c.shadowColor=edgeColors[k];c.shadowBlur=13;}
+    c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fill();c.shadowBlur=0;
+    if(v[k]){c.fillStyle='#ffffffa0';c.fillRect(-1,-1,2,2);}
+    c.restore();
+   }
+   c.restore();
+  }
+  if(!marker&&pos<n)marker=[i,inset+span*(pos+.5)/n];
+  pos-=n;
+ });
+ if(marker){
+  var i=marker[0];
+  orient(i);
+  c.translate(marker[1],0);if(reverse)c.rotate(Math.PI);
+  c.fillStyle='white';c.strokeStyle='#141320';c.lineWidth=1.6;
+  c.beginPath();c.arc(0,0,5,0,Math.PI*2);c.fill();c.stroke();
+  c.beginPath();c.moveTo(7,-7);c.lineTo(21,0);c.lineTo(7,7);c.closePath();c.fill();c.stroke();c.restore();
+ }
+ return total+' / '+(guiding?controllerCount:saved.Leds)+' LEDs · Arrow marks LED 1';
+}
+var edgeUpdate,edgeRevision=0,edgeProbe=false;
+el('edgeCalibrate').onclick=function(){
+ if(edgeTesting||edgeProbe){stopEdges();return;}
+ if(guiding||pending||activeGroup!=='Strip')return;
+ var revision=++edgeRevision;
+ edgeProbe=true;
+ el('edgeCalibrate').textContent='Cancel';
+ el('edgeStatus').textContent='Checking controller…';
+ guidePost('wled-probe',{address:saved.Wled}).then(function(info){
+  if(revision!==edgeRevision)return;
+  edgeProbe=false;controllerCount=info.leds;edgeTesting=true;
+  el('edgeCalibrate').textContent='Stop test';
+  el('edgeStatus').textContent='Starting edge test…';
+  queueEdges();
+ }).catch(function(error){
+  if(revision!==edgeRevision)return;
+  stopEdges();el('edgeStatus').textContent=error.message;
+ });
+};
+function queueEdges(){
+ clearTimeout(edgeUpdate);clearTimeout(edgeExpiry);
+ var revision=++edgeRevision;
+ edgeUpdate=setTimeout(function(){
+  if(!edgeTesting||revision!==edgeRevision)return;
+  var v=values(),keys=['Top','Right','Bottom','Left'],mask=0;
+  var counts=keys.map(function(k,i){if(v[k])mask|=1<<i;return v[k+'Count'];});
+  var total=counts.reduce(function(sum,n){return sum+n;},0);
+  if(total<1||total>Math.min(4096,controllerCount)||!keys.some(function(k,i){return v[k]&&counts[i]>0;})||
+     !keys.concat(['Offset']).every(function(k){return inputs[k==='Offset'?k:k+'Count'].main.checkValidity();})){
+   sendPattern(0);el('edgeStatus').textContent='Check the counts and enable at least one installed LED to preview.';
+   return;
+  }
+  var corner=['top-left','top-right','bottom-right','bottom-left'].indexOf(v.StartCorner);
+  var layout=counts.concat([mask,corner,v.Direction==='reverse'?1:0,v.Offset]);
+  patternQueue=patternQueue.then(function(){
+   if(!edgeTesting||revision!==edgeRevision)return;
+   return guidePost('calibrate',{step:8,values:[100,100,100,100,100],layout:layout});
+  }).then(function(){
+   if(revision!==edgeRevision)return;
+   if(!guiding)guideArt();
+   el('edgeStatus').textContent=guiding?'Live edge test · stops when you leave this step':'Top red · Right green · Bottom blue · Left yellow';
+   if(guiding)document.querySelector('.capture').hidden=true;
+   edgeExpiry=setTimeout(queueEdges,6000);
+  }).catch(function(e){
+   if(revision!==edgeRevision)return;
+   if(!guiding){stopEdges();el('edgeStatus').textContent=e.message;return;}
+   el('edgeStatus').textContent=e.message;
+   document.querySelector('.capture').hidden=false;
+   edgeExpiry=setTimeout(queueEdges,6000);
+  });
+ },150);
+}
+function stopEdges(){
+ edgeProbe=false;el('edgeCalibrate').textContent='Calibrate';
+ edgeRevision++;clearTimeout(edgeUpdate);
+ clearTimeout(edgeExpiry);
+ if(edgeTesting){edgeTesting=false;sendPattern(0);if(!guiding&&activeGroup==='Strip')guideArt();}
+ el('edgeStatus').textContent='';
+}
+function leaveStep(){
+ cameraAdjustments={};
+ closePhoto();
+ endPattern();stopEdges();
+}
+function moveGuide(direction){
+ leaveStep();page+=direction;resumeColor=1;fill(saved);startPreview();
+ el('guideTitle').focus();
+ window.scrollTo(0,0);
+}
+function closeGuide(){
+ leaveStep();toggleGuide(false);el('calNote').textContent='Each strip test lasts 15 seconds.';activeGroup='Lighting';fill(saved);window.scrollTo(0,0);
+}
+el('setup').onclick=beginGuide;
+el('guideBack').onclick=function(){if(!pending&&page)moveGuide(-1);};
+function startEdges(){
+ if(!guiding||!guidePage().check||document.hidden||pending||edgeTesting)return;
+ edgeTesting=true;el('edgeStatus').textContent='Starting edge test…';
+ queueEdges();
+}
+window.addEventListener('pagehide',function(){closePhoto();suspendPreview();});
+window.addEventListener('pageshow',startPreview);
+document.addEventListener('visibilitychange',function(){if(document.hidden)suspendPreview();else startPreview();});
+function advanceGuide(exit){
+ if(pending)return;
+ var item=guidePage(),v=values(),patch={},done=exit||item.review;
+ if(done)patch.SetupDone=true;
+ else {
+  for(var key in inputs){
+   var input=inputs[key];
+   if(!input.visible&&!(cameraAdjustments[key]&&item.groups[0]==='Color'))continue;
+   if(!input.main.checkValidity()){input.main.reportValidity();return;}
+   if(v[key]!==saved[key])patch[key]=v[key];
+  }
+  if(page===0&&(!v.Wled||v.Wled==='127.0.0.1')){el('msg').textContent='Choose a WLED controller first.';return;}
+  if(page===1){
+   var count=0,lit=0;
+   ['Top','Right','Bottom','Left'].forEach(function(k){count+=v[k+'Count'];if(v[k])lit+=v[k+'Count'];});
+   if(!lit||count>controllerCount||count>4096){el('msg').textContent='Enable at least one installed LED and keep the total within the controller count.';return;}
+  }
+ }
+ suspendPreview();pending=true;el('groups').style.pointerEvents='none';renderGuide(v);
+ var probe=!done&&page===0?guidePost('wled-probe',{address:v.Wled}).then(function(info){
+  controllerCount=info.leds;el('connectionResult').textContent=describeOutputs(info);
+ }):Promise.resolve();
+ probe.then(function(){
+  return Object.keys(patch).length?guidePost('settings',patch):{values:saved};
+ }).then(function(data){
+  saved=data.values;pending=false;
+  if(done)closeGuide();else moveGuide(1);
+ }).catch(function(e){pending=false;renderGuide(v);startPreview();el('msg').textContent=e.message;})
+ .then(function(){el('groups').style.pointerEvents='';});
+}
+el('guideNext').onclick=function(){advanceGuide(false);};
+el('exitGuide').onclick=function(){advanceGuide(true);};
+function addDiscovery(parent,input){
+ var search=node('button',parent,'Find WLED'),test=node('button',parent,'Test connection');
+ var result=node('div',parent),results=node('div',parent);
+ test.id='testConnection';
+ result.id='connectionResult';result.setAttribute('role','status');
+ test.type='button';
+ input.addEventListener('input',function(){result.textContent='';});
+ test.onclick=function(){
+  if(pending||test.disabled)return;
+  if(!input.checkValidity()){input.reportValidity();return;}
+  var address=input.value;
+  test.disabled=true;result.textContent='Checking '+address+'…';
+  guidePost('wled-probe',{address:address}).then(function(info){
+   result.textContent=input.value===address?'Connected · '+describeOutputs(info):'';
+  }).catch(function(error){
+   result.textContent=input.value===address?error.message:'';
+  }).then(function(){test.disabled=false;});
+ };
+ search.type='button'; results.setAttribute('aria-live','polite');
+ function connect(device){
+  var detected;
+  if(pending)return;
+  var before=saved,draft=values();
+  pending=true;input.value=device.address;search.disabled=true;
+  el('groups').style.pointerEvents='none';el('defaults').disabled=true;change();
+  results.textContent='Connecting to '+device.address+'…';
+  request('wled-probe',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({address:device.address})}).then(function(info){
+   detected=describeOutputs(info);
+   return request('settings',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({Wled:device.address})});
+  }).then(function(data){
+   saved=data.values;
+   var next={};fields.forEach(function(f){
+    var layout=/^(Top|Right|Bottom|Left)Count$/.test(f.key);
+    next[f.key]=f.key!=='Wled'&&!(layout&&before.Wled!==saved.Wled)&&draft[f.key]!==before[f.key]?draft[f.key]:saved[f.key];
+   });
+   fill(next);results.textContent='Connected · '+detected;
+  }).catch(function(e){input.value=before.Wled;results.textContent=e.message;}).then(function(){
+   pending=false;search.disabled=false;el('groups').style.pointerEvents='';el('defaults').disabled=false;change();
+  });
+ }
+ search.onclick=function(){
+  search.disabled=true;results.textContent='Searching the local network…';
+  request('discover',{method:'POST'}).then(function(data){
+   results.textContent=data.devices.length?'':'No controllers advertised. Enter an IPv4 address manually.';
+   data.devices.forEach(function(device){
+    var pick=node('button',results,device.name+' · '+device.address);pick.type='button';
+    pick.onclick=function(){
+     result.textContent='';
+     if(guiding){input.value=device.address;change();results.textContent='Selected '+device.name;return;}
+     connect(device);
+    };
+   });
+  }).catch(function(error){results.textContent=error.message;}).then(function(){search.disabled=false;});
+ };
+}
+el('defaults').onclick=function(){
+ closePhoto();
+ endPattern();stopEdges();
+ if(!guiding&&(activeGroup==='Strip'||activeGroup==='Connections')){
+  var draft=values();
+  fields.forEach(function(f){if(f.group===activeGroup&&f.key!=='HaButtons')draft[f.key]=saved[f.key];});
+  el('connectionResult').textContent='';
+  fill(draft);return;
+ }
+ if(activeGroup==='Lighting'||el('view').value==='simple')customProfile=false;
+ var d=values(), simple=d.UiView==='simple';
+ fields.forEach(function(f){
+  if(!inputs[f.key]||f.group==='Connections'||f.group==='Strip')return;
+  if(simple?inputs[f.key].visible:f.group===activeGroup)d[f.key]=f.default;
+ });
+ fill(d);
+};
+el('form').onsubmit=function(e){e.preventDefault();el(guiding?'guideNext':'apply').click();};
+el('apply').onclick=function(){
+ closePhoto();
+ endPattern();stopEdges();
+ if(pending)return;
+ var v=values(),patch={};
+ for(var j=0;j<fields.length;j++){
+  var f=fields[j],item=inputs[f.key];
+  if(item&&!item.visible&&!item.main.checkValidity())continue;
+  if(item&&!item.main.checkValidity()){
+   el('msg').textContent='Check '+f.label+' in '+f.group;
+   activeGroup=f.group;setView();item.main.reportValidity();
+   return;
+  }
+  if(f.key!=='UiView'&&v[f.key]!==saved[f.key])patch[f.key]=v[f.key];
+ }
+ pending=true;el('apply').disabled=true;el('groups').style.pointerEvents='none';el('defaults').disabled=true;
+ request('settings',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(patch)}).then(function(d){pending=false;liveSequence++;saved=d.values;fill(saved);el('msg').textContent='Settings saved';}).catch(function(e){pending=false;change();el('msg').textContent=e.message;}).then(function(){el('groups').style.pointerEvents='';el('defaults').disabled=false;});};
+var lastRecovery="",captureBusy=false, liveSequence=0;
+function captureState(state){
+ var toggle=el('captureToggle');
+ var stopped=['stopped','failed','validation-backoff','waiting'].indexOf(state)>=0;
+ toggle.dataset.action=stopped?'start':'stop';
+ toggle.textContent=state==='stopping'?'Stopping…':state==='unknown'?'Checking…':stopped?'Start':'Stop';
+ toggle.disabled=captureBusy||state==='stopping'||state==='unknown'||state==='waiting';
+ el('restartCapture').disabled=toggle.disabled||stopped;
+}
+document.querySelectorAll('[data-action]').forEach(function(button){button.onclick=function(){
+ if(captureBusy||button.disabled||pending)return;
+ var action=button.dataset.action;
+ captureBusy=true;liveSequence++;
+ suspendPreview();
+ el('captureToggle').disabled=el('restartCapture').disabled=true;
+ el('captureToggle').textContent=action==='stop'?'Stopping…':action==='start'?'Starting…':'Restarting…';
+ el('captureMsg').textContent='';
+ el('status').textContent=el('captureToggle').textContent;
+ guidePost('capture-action',{action:action}).then(function(result){
+  if(!result.ok)throw Error('Capture action did not complete. Check capture diagnostics.');
+  captureBusy=false;
+  captureState(result.state);
+  if(action!=='stop')startPreview();
+  live();
+ }).catch(function(e){
+  captureBusy=false;
+  el('captureMsg').textContent=e.message;placeOutputInfo();
+  live();
+ });
+};});
+function metric(text,pattern,id){var match=text.match(pattern);el(id).textContent=match?match[1]:'—';}
+function updateSync(on){
+ saved.Sync=on;
+ if(!on){
+  stripFrame='';previewState='Sync output paused';
+  if(showsOutput())guideArt();
+  el('clipping').textContent='';
+ }
+ var button=el('syncOutput');
+ button.textContent=on?'Pause output':'Resume output';
+ button.disabled=syncBusy;
+}
+el('syncOutput').onclick=function(){
+ if(syncBusy||pending)return;
+ suspendPreview();
+ syncBusy=true;syncEpoch++;
+ var button=el('syncOutput');
+ button.disabled=true;
+ el('captureMsg').textContent='';
+ guidePost('settings',{Sync:!saved.Sync}).then(function(data){
+  syncBusy=false;updateSync(data.values.Sync);if(saved.Sync)startPreview();
+  live();
+ }).catch(function(error){
+  syncBusy=false;updateSync(saved.Sync);startPreview();el('captureMsg').textContent=error.message;placeOutputInfo();
+ });
+};
+el('historyLog').ontoggle=function(){
+ if(this.open)request('interruptions').then(function(d){
+  el('events').textContent=d.events.join('\n')||'No events yet';
+ },function(){el('events').textContent='History unavailable';});
+};
+function live(){
+ if(captureBusy)return;
+ var epoch=syncEpoch,sequence=++liveSequence;
+ request('live').then(function(data){
+  if(epoch!==syncEpoch||syncBusy||sequence!==liveSequence)return;
+  window.dispatchEvent(new CustomEvent('studio-source',{detail:data}));
+  captureState(data.state);
+  if(data.gameBusy)el('restartCapture').disabled=true;
+  var recover=el('gameRecover');
+  if(recover){
+   recover.disabled=!!data.gameBusy||el('restartCapture').disabled;
+   recover.textContent=data.gameBusy?'Recovering…':'Restore native capture';
+  }
+  if(data.gameRecovery!==lastRecovery){
+   lastRecovery=data.gameRecovery;
+   el('captureMsg').textContent=lastRecovery||'';
+   placeOutputInfo();
+  }
+  if(fields.length&&data.controls&&typeof data.controls.Sync==='boolean'&&saved.Sync!==data.controls.Sync)updateSync(data.controls.Sync);
+  var text=data.stdout||'';
+  var previousCapture=previewSignature();
+  captureSummary(data,text);
+  // Merge broker changes without overwriting edits currently being made.
+  if(fields.length&&data.controls&&!pending&&!step&&!guiding){
+   var draft=values(),updated=false;
+   Object.keys(data.controls).forEach(function(k){
+    if(!inputs[k]||saved[k]===data.controls[k])return;
+    if(draft[k]===saved[k])draft[k]=data.controls[k];
+    saved[k]=data.controls[k];updated=true;
+   });
+   if(updated)fill(draft);
+  }
+
+  el('diagnostics').textContent=(text||'Waiting for capture…')+(data.powerStatus?'\n'+data.powerStatus:'')+(saved.HaButtons||data.mqtt==='Waiting to remove MQTT buttons'?'\nHome Assistant MQTT · '+(data.mqtt||'Checking'):'');
+  metric(text,/(\d+) regions/,'zones');metric(text,/capture ([\d.]+)\/s/,'fps');metric(text,/changed ([\d.]+)\/s/,'changes');
+  var audio=text.match(/audio level (\d+)/)||text.match(/audio rms (\d+)/)||text.match(/audio (\d+)/);
+  if(audio)el('audioLevel').textContent=audio[1]+'/255';
+  else if(audioActive(saved))el('audioLevel').textContent='Listening';
+  else el('audioLevel').textContent='—';
+  var bands=text.match(/audio bands (\d+)\/(\d+)\/(\d+)/);
+
+  needsCapture=data.state==='stop-failed'||data.state==='backoff'||data.state==='stopped'||data.state==='failed'||data.state==='validation-backoff'||saved.Sync===false;
+  if(guiding){
+   if(!guidePage().check)document.querySelector('.capture').hidden=!needsCapture||page===0;
+  }
+  if(fields.length)placeOutputInfo();
+  if(fields.length)guideArt();
+  el('audioBands').textContent=bands?bands[1]+' / '+bands[2]+' / '+bands[3]:'—';
+  if(bands){el('bassBar').style.width=Math.min(100,Number(bands[1])/2.55)+'%';el('midBar').style.width=Math.min(100,Number(bands[2])/2.55)+'%';el('trebleBar').style.width=Math.min(100,Number(bands[3])/2.55)+'%';}
+  else{el('bassBar').style.width='0%';el('midBar').style.width='0%';el('trebleBar').style.width='0%';}
+  var bytes=text.match(/audio bytes (\d+)/);
+  if(bytes){var mb=Number(bytes[1])/1048576;el('audioBytes').textContent=(mb<1?'<1':mb.toFixed(1))+' MB';}
+  else el('audioBytes').textContent='—';
+  var samplerFailure=text.match(/display color sampler (?:failed|unavailable): [^,]+/);
+  var issue=['power-wait','backoff','stop-failed','restore-pending','failed','validation-backoff'].indexOf(data.state)>=0;
+  el('status').textContent=issue?(text||'Capture unavailable'):data.state==='stopped'?'Capture stopped':data.state==='waiting'?'Choose a WLED controller':data.state==='starting'?'Capture starting':data.state==='checking'||data.state==='stopping'?(text||'Checking capture…'):
+   data.controls&&data.controls.Sync===false?'Sync output paused':samplerFailure?samplerFailure[0]+' · output suspended':
+   /audio input (refused|waiting|reconnecting)/.test(text)?'Mac audio input unavailable':
+   activeZones&&/HDR10 PQ/.test(text)?'HDR10 · BT.2020':activeZones&&/SDR BT.709/.test(text)?'SDR · BT.709':'';
+ }).catch(function(){
+  if(sequence!==liveSequence||epoch!==syncEpoch)return;
+  captureState('unknown');activeZones=0;captureMode='Status unavailable';guideArt();needsCapture=true;el('status').textContent='Capture status unavailable';placeOutputInfo();
+ });
+}
+function preview(){
+ if(!needsPreview()){
+  stripFrame='';audioBands=null;previewState='Waiting for output…';
+  el('clipping').textContent='';
+  setTimeout(preview,300);
+  return;
+ }
+ request('preview').then(function(data){
+  soundSample(data.meter);
+  audioBands=audioActive(saved)?data.bands||null:null;
+  var rgb=atob(data.rgb||'');
+  el('clipping').textContent='';
+  stripFrame=rgb.length===144&&saved.Sync!==false?rgb:'';
+  if(!stripFrame){previewState=saved.Sync===false?'Sync output paused':'No recent strip output';return;}
+  var peaks=[0,0,0],near=0;
+  for(var j=0;j<rgb.length;j++)if(rgb.charCodeAt(j)===255)peaks[j%3]++;
+  for(var k=0;k<144;k+=3)if(Math.max(rgb.charCodeAt(k),rgb.charCodeAt(k+1),rgb.charCodeAt(k+2))>=245)near++;
+  el('clipping').textContent='Clipping check · samples at 255 out of 48 · Red '+peaks[0]+' · Green '+peaks[1]+' · Blue '+peaks[2]+' · Near maximum (245+) '+near+'/48';
+  previewState='48 samples · updated every second';
+ }).catch(function(){el('clipping').textContent='';stripFrame='';audioBands=null;previewState='Preview unavailable';}).then(function(){
+  if(showsOutput()||activeGroup==='Mac audio')guideArt();
+  var audioMode=audioActive(saved);
+  setTimeout(preview,audioMode&&!document.hidden?250:1000);
+ });
+}
+preview();
+request('settings').then(draw).catch(function(e){el('msg').textContent=e.message;});live();setInterval(live,5000);
+</script><script src="chrome.js"></script></html>

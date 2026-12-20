@@ -1,0 +1,7 @@
+{
+  "name": "Ambilight Studio",
+  "version": "0.9.138-beta.1",
+  "author": "KalelAlx",
+  "description": "Desktop screen and audio synchronization for WLED.",
+  "main": "index.js"
+}
