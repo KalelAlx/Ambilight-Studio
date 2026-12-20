@@ -21,16 +21,16 @@ require('readline').createInterface({input:process.stdin}).on('line',line=>{
  if(job&&!browser){stop();retry=0;void check()}
 })
 let state='waiting',message='',enabled=true,job,checking=false,retry=0
-const shouldRun=()=>!!job
+const shouldRun=()=>!!job?.output
 const buttons=require('./ha-buttons')(captureAction,null,path.join(runtimeDir,'mqtt-cleanup.json'),{
  read:()=>settingsRoute.values(),write:p=>settingsRoute.remote(p)
 })
 const settingsRoute=require('./settings')(ctx,()=>({state,stdout:job?read('rate.txt')||'Starting capture':message,
- powerStatus,source:browser?'chrome':'mac',display,sharedSize:browser?.sourceSize,controls:buttons.values(),mqtt:buttons.status(),tvHdr:false}), (v,old)=>{
+ powerStatus,canTryOutput:!!job&&!job.off&&!job.output&&misses>0&&settingsRoute.values().Sync,unconfirmed:!!job?.manual,source:browser?'chrome':'mac',display,sharedSize:browser?.sourceSize,controls:buttons.values(),mqtt:buttons.status(),tvHdr:false}), (v,old)=>{
  buttons.enable(v.HaButtons===true)
  buttons.publishState(v)
  if(!v.Sync||v.Wled!==old.Wled)fs.rmSync(calibration,{force:true})
- if(browser?.readyState===1)browser.send(JSON.stringify({scale:v.CaptureScale,fps:v.CaptureFPS}))
+ if(browser?.readyState===1)browser.send(JSON.stringify(edgeConfig(v)))
  if(key(v)!==key(old)){stop();retry=0;void check()}
 })
 let browser=null,misses=0,generation=0,powerStatus=''
@@ -40,13 +40,20 @@ function record(text){
  lines.push(new Date().toISOString()+' '+text)
  fs.writeFileSync(path.join(runtimeDir,file),lines.join('\n')+'\n')
 }
-function key(v){return [v.Wled,v.Lighting,v.AudioBlend>0,v.CaptureScale,v.CaptureFPS].join('/')}
+function edgeConfig(v){
+ const mask=['Top','Right','Bottom','Left'].reduce((bits,k,i)=>v[k]&&v[k+'Count']>0?bits|(1<<i):bits,0)
+ // Send the logical crop width. Only the NV12 buffers round up to even dimensions.
+ const band=v.SampleMode==='extension'?14:Math.max(1,v.Depth)
+ return {scale:v.CaptureScale,fps:v.CaptureFPS,band,mask:v.Lighting==='tv-audio'?0:mask,
+         audio:v.Lighting==='tv-audio'||(v.Lighting==='screen-audio'&&v.AudioBlend>0)}
+}
+function key(v){return [edgeConfig(v).mask,edgeConfig(v).band,v.Wled,v.Lighting,v.AudioBlend>0,v.CaptureScale,v.CaptureFPS].join('/')}
 function stop(){
  generation++
  const last=job
  job=null;misses=0;powerStatus=''
  if(last){last.capture?.kill();last.engine.kill()}
- for(const f of ['capture-heartbeat','preview.b64','rate.txt','calibration'])fs.rmSync(path.join(runtimeDir,f),{force:true})
+ for(const f of ['output-target','capture-heartbeat','preview.b64','rate.txt','calibration'])fs.rmSync(path.join(runtimeDir,f),{force:true})
  state='stopped';message='Capture stopped'
 }
 function releaseBrowser(){
@@ -58,7 +65,7 @@ function attach(client){
  releaseBrowser()
  browser=client
  const prefs=settingsRoute.values()
- client.send(JSON.stringify({scale:prefs.CaptureScale,fps:prefs.CaptureFPS}))
+ client.send(JSON.stringify(edgeConfig(prefs)))
  client.on('close',()=>{
   if(browser!==client)return
   browser=null;enabled=false;stop()
@@ -67,7 +74,7 @@ function attach(client){
  enabled=true;stop();retry=0;void check()
  return data=>{
   if(browser!==client)return
-  if(data.readUInt16LE(0)!==0)client.picture=data
+  if(data.readUInt16LE(0)&&(!job||data.readUInt16LE(4)!==job.edges.band||data.readUInt16LE(6)!==job.edges.mask))return
   if(!job||job.capture||job.engine.stdin.writableLength>=(data.readUInt16LE(0)?800000:56000000))return
   const v=job.config
   if(data.readUInt16LE(0)===0?!job.audio:v.Lighting==='tv-audio')return
@@ -75,6 +82,14 @@ function attach(client){
  }
 }
 async function captureAction(action){
+ if(action==='try-output'){
+  if(!job||job.off||job.output||!misses||!settingsRoute.values().Sync)throw Error('The controller state changed. Check its status.')
+  fs.writeFileSync(path.join(runtimeDir,'output-target'),job.config.Wled)
+  job.output=true;job.manual=true;state='running'
+  powerStatus='Sending directly · WLED power unconfirmed'
+  record('Manual output requested while WLED status was unavailable')
+  return {ok:true,state}
+ }
  if(!['start','stop','restart','mac'].includes(action))throw Error('Unknown action')
  enabled=action!=='stop'
  if(!enabled||action==='mac')releaseBrowser()
@@ -85,45 +100,16 @@ async function captureAction(action){
 function heartbeat(){
  fs.writeFileSync(path.join(runtimeDir,'capture-heartbeat'),'1')
 }
-async function check(){
- if(checking||!enabled||Date.now()<retry)return
- const v=settingsRoute.values()
- if(!require('./target')(v.Wled)){state='waiting';return}
- checking=true
- const epoch=generation
- try {
-  if(!job&&state!=='power-wait')state='checking'
-  const started=Date.now()
-  const power=await settingsRoute.readPower()
-  if(epoch!==generation)return
-  const latency=Date.now()-started
-  if(power.on===false){
-   if(job)record('WLED reported power off · Output suspended')
-   stop();state='power-wait';message='WLED off';return
-  }
-  if(power.on!==true){
-   // Only an already-running job has confirmed power for this target.
-   // Closing that job on HTTP timeouts also cuts off healthy DDP/DNRGB.
-   if(!job){
-    state='power-wait';message='Waiting for WLED power confirmation · '+power.reason
-    return
-   }
-   misses++
-   powerStatus='WLED status unavailable · '+power.reason+' · '+misses+' missed · Output continues'
-   if(misses===1)record('WLED status check failed after '+latency+' ms ('+power.reason+'). Output continues.')
-   return
-  }
-  if(misses)record('WLED responded after '+misses+' missed power check(s). Output continued.')
-  misses=0
-  powerStatus='WLED power confirmed · HTTP '+latency+' ms'
-  if(job)return
+function startPreview(v){
   heartbeat()
-  const engine=spawn(path.join(__dirname,'runtime/dotnet/dotnet'),[path.join(__dirname,'Engine.dll'),'--status-dir',runtimeDir,'--target',v.Wled],{stdio:['pipe','ignore','pipe']})
-  // Pass the engine's input descriptor directly to ScreenCaptureKit. At
-  // 5120x1440 a single NV12 frame is 11 MB, so avoid a JS copy per frame.
-  const capture=browser?null:spawn(process.argv[2],['--capture',v.Lighting,String(v.AudioBlend),String(v.CaptureScale),String(v.CaptureFPS)],{stdio:['ignore',engine.stdin,'pipe']})
-  job={capture,engine,config:v,audio:v.Lighting==='tv-audio'||(v.Lighting==='screen-audio'&&v.AudioBlend>0)}
-  state='running'
+  const engine=spawn(path.join(__dirname,'runtime/dotnet/dotnet'),[path.join(__dirname,'Engine.dll'),'--status-dir',runtimeDir,'--target',v.Wled],{stdio:['pipe','pipe','pipe']})
+  const edges=edgeConfig(v)
+  const capture=browser?null:spawn(process.argv[2],['--capture',v.Lighting,String(v.AudioBlend),String(v.CaptureScale),String(v.CaptureFPS),String(edges.band),String(edges.mask)],{stdio:['ignore',engine.stdin,'pipe']})
+  job={capture,engine,output:false,config:v,edges,audio:edges.audio}
+  require('readline').createInterface({input:engine.stdout}).on('line',line=>{
+   if(job?.engine===engine&&line.startsWith('{'))job.thumbnail=line
+  })
+  state='preview';powerStatus='Checking WLED at '+v.Wled+' · Preview only'
   let diagnostic=''
   function failed(reason){
    if(job?.engine!==engine)return
@@ -138,8 +124,45 @@ async function check(){
    p.on('exit',(code,signal)=>failed(name+' stopped ('+(signal||code)+')'))
   }
   engine.stdin.on('error',e=>failed(e.message))
-  if(browser?.readyState===1)browser.send(JSON.stringify({scale:v.CaptureScale,fps:v.CaptureFPS}))
-  if(browser?.picture&&v.Lighting!=='tv-audio')engine.stdin.write(browser.picture)
+  if(browser?.readyState===1)browser.send(JSON.stringify(edgeConfig(v)))
+}
+async function check(){
+ if(checking||!enabled||Date.now()<retry)return
+ const v=settingsRoute.values()
+ if(!require('./target')(v.Wled)){state='waiting';return}
+ checking=true
+ const epoch=generation
+ try {
+  // The source and preview are local. A WLED response gates UDP only.
+  if(!job)startPreview(v)
+  const started=Date.now()
+  const power=await settingsRoute.readPower()
+  if(epoch!==generation||!job)return
+  const latency=Date.now()-started
+  if(power.on===false){
+   if(job.output)record('WLED reported power off · Local capture continues')
+   fs.rmSync(path.join(runtimeDir,'output-target'),{force:true})
+   fs.rmSync(calibration,{force:true})
+   job.off=true;job.output=false;job.manual=false
+   misses=0;state='preview';powerStatus='WLED is off · Preview only'
+   return
+  }
+  if(power.on!==true){
+   misses++
+   const action=job.manual?'Sending directly · Power unconfirmed':job.output?'Output continues':'Preview only · Retrying automatically'
+   powerStatus='WLED '+v.Wled+' unavailable · '+power.reason+' · '+misses+' missed · '+action
+   if(misses===1)record('WLED status check failed after '+latency+' ms ('+power.reason+'). '+action)
+   return
+  }
+  if(misses)record('WLED responded after '+misses+' missed power check(s). '+(job.output?'Output continued.':'Output enabled.'))
+  misses=0
+  if(!job.output){
+   fs.writeFileSync(path.join(runtimeDir,'output-target'),v.Wled)
+   job.output=true
+  }
+  state='running'
+  job.off=false;job.manual=false
+  powerStatus='WLED power confirmed · HTTP '+latency+' ms'
  }finally{
   checking=false
   if(epoch!==generation&&enabled&&!job&&state==='stopped')void check()
@@ -181,7 +204,7 @@ function referenceWindow(res){console.log('chart');json(res,{ok:true,reference:t
                     if(data.step===0){
                         if(fs.existsSync(calibration))fs.unlinkSync(calibration);
                     }else{
-                        if(!shouldRun())throw Error('Start capture before calibration');
+                        if(!shouldRun())throw Error('Connect and turn on WLED before calibration');
                         if(settings().Sync===false)throw Error('Enable Sync output before calibration');
                         var gainMax=data.step===8?150:225;
                         var limits=[10,gainMax,gainMax,gainMax,250,200], draft=data.values;
@@ -223,6 +246,10 @@ const server=require('http').createServer((req,res)=>{
  if(req.headers.host!==host||!req.url.startsWith(prefix)||
     (req.headers.origin&&req.headers.origin!=='http://'+host))return res.writeHead(403).end()
  const sub=req.url.slice(prefix.length)
+ if(sub==='edge-preview'){
+  res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Cross-Origin-Resource-Policy':'same-origin'})
+  return res.end(job?.thumbnail||'null')
+ }
  if(sub==='favicon.png'){
   res.writeHead(200,{'Content-Type':'image/png'})
   return res.end(fs.readFileSync(path.join(__dirname,sub)))

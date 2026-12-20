@@ -126,7 +126,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
                 if body != nil {self.refresh();return}
                 let state=result["state"] as? String ?? "unknown"
                 let sync=(result["controls"] as? [String:Any])?["Sync"] as? Bool ?? true
-                let title=["running":sync ? "Syncing":"Paused","waiting":"Choose WLED","share-needed":"Select a share in Capture","power-wait":"Waiting for WLED","failed":"Capture failed"][state] ?? state.capitalized
+                let title=["running":sync ? "Syncing":"Paused","waiting":"Choose WLED","share-needed":"Select a share in Capture","preview":"Preview only","failed":"Capture failed"][state] ?? state.capitalized
                 let source=result["source"] as? String == "chrome" ? "Chrome · " : ""
                 self.render(source+title,state:state,sync:sync)
             }

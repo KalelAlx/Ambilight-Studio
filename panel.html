@@ -265,6 +265,9 @@ input,select{font-size:1rem;line-height:1.25}
 #groups .row:has(input[type=checkbox]) label{display:flex;align-items:center;min-height:var(--control);cursor:pointer}
 #groups .inputs input[type=checkbox]{cursor:pointer;width:22px;height:22px}
 #groups .inputs:has(#Wled){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#openWled{grid-column:1/-1;display:block;padding:9px 12px;border-radius:10px;border:1px solid #63547f;background:#302742;color:#ecdeff;text-decoration:none;text-align:center;font-weight:600}
+#openWled[href]:hover{background:#44345d;border-color:#b79aeb}
+#openWled[aria-disabled=true]{opacity:.5;cursor:not-allowed}
 #Wled,#groups .inputs:has(#Wled)>div{grid-column:1/-1;width:100%;overflow-wrap:anywhere}
 #groups .inputs:has(#Wled)>div:empty{display:none}
 #groups .inputs:has(#Wled)>div button{width:100%;margin-top:6px;overflow-wrap:anywhere}
@@ -409,12 +412,20 @@ input,select{font-size:1rem;line-height:1.25}
 <form id="form" novalidate><div id="walk"><div><div id="groups"></div><div id="guideReview" hidden></div></div>
 <div id="visual" hidden><div id="tvFrame"><canvas id="guideArt" width="800" height="548" aria-describedby="artTitle artDetail"></canvas><button id="calStart" type="button" hidden>Calibrate</button><button id="edgeCalibrate" type="button" hidden>Calibrate</button></div>
 <strong id="artTitle"></strong><small id="artDetail"></small>
+<div id="liveControls" hidden>
+<button id="liveEdges" type="button" aria-pressed="false" style="margin:12px auto 4px">Show live edges</button>
+<small id="edgePrivacy"></small>
+</div>
 <details id="zoneInspect" hidden><summary>Inspect zones</summary>
 <span id="zoneSwatch"></span><output id="zoneReadout" for="zoneIndex"></output>
 <input type="range" id="zoneIndex" aria-label="Inspect sampling zone" min="1" max="1" value="1">
 <small id="zoneHint"></small></details>
 <div id="outputInfoPanel">
 <p id="status" role="status">Connecting…</p>
+<div id="directHelp" hidden>
+<small>Try the lighting stream without waiting for a status reply. This may turn on the strip. Applies until capture stops or WLED reports its power state.</small>
+<button type="button" id="tryOutput">Send without power confirmation</button>
+</div>
 <div id="captureMsg" role="status"></div>
 <details id="diagnosticsPanel" hidden><summary>Capture diagnostics</summary><div class="metrics"><div><small>Active zones</small><strong id="zones">—</strong></div><div><small>Scans / sec</small><strong id="fps">—</strong></div><div><small>Changes / sec</small><strong id="changes">—</strong></div><div><small>Audio level</small><strong id="audioLevel">—</strong></div><div><small>Bass / mid / treble</small><strong id="audioBands">—</strong><div class="audio-bars"><div><i id="bassBar"></i></div><div><i id="midBar"></i></div><div><i id="trebleBar"></i></div></div></div><div><small>Audio received</small><strong id="audioBytes">—</strong></div></div>
 <small id="clipping" aria-live="off"></small><pre id="diagnostics">Waiting for capture…</pre><details id="historyLog"><summary>Interruption history · UTC</summary><pre id="events" style="max-height:260px;overflow:auto;white-space:pre-wrap"></pre></details></details>
@@ -542,6 +553,7 @@ function setView(v){
  el('controllerInfo').textContent=saved.Wled&&saved.Wled!=='127.0.0.1'?'WLED · '+saved.Wled:'WLED not configured';
  el('outputInfo').textContent=String(saved.Protocol||'').toUpperCase()+' · '+saved.Leds+' LEDs';
  v=v||values();
+ updateWledLink(v.Wled);
  var simple=!guiding&&v.UiView==='simple',available={};
  document.querySelectorAll('[data-view]').forEach(function(button){
   button.setAttribute('aria-pressed',String(v.UiView===button.dataset.view));
@@ -1491,7 +1503,7 @@ function pagesFor(v){
  });
 }
 var needsCapture=false,stripFrame='',audioBands=null;
-var previewState='Waiting for output…',captureMode='Connecting…',activeZones=0;
+var previewOnly=false,previewState='Waiting for output…',captureMode='Connecting…',activeZones=0;
 // Only confirmed display signal changes affect Follow display. Runtime capture can
 // fall back independently of the layout being edited.
 var sourceMode='mac',displayInfo=null,sharedSize=null,actualFPS=null;
@@ -1545,7 +1557,7 @@ function captureSummary(data,text){
  if(rows!==null)captureInfo.rows=rows;
  if(columns!==null)captureInfo.columns=columns;
  var regions=text.match(/(\d+) regions/);
- var inactive={stopped:'Capture stopped',starting:'Starting capture',waiting:'No controller',failed:'Capture failed',checking:'Checking capture',stopping:'Stopping capture','power-wait':'Waiting for power',backoff:'Retrying capture','validation-backoff':'Checking controller','stop-failed':'Stop failed'};
+ var inactive={stopped:'Capture stopped',starting:'Starting capture',waiting:'No controller',failed:'Capture failed',checking:'Checking capture',stopping:'Stopping capture',backoff:'Retrying capture','validation-backoff':'Checking controller','stop-failed':'Stop failed'};
  var mode=inactive[data.state];
  if(!mode){
   if(/output suspended|waiting for picture|trying full-picture recovery/.test(text))mode='Waiting for picture';
@@ -1805,18 +1817,69 @@ function edgeColor(colors,method,sampler){
  return null;
 }
 var zoneLayout='';
+var edgeSession=null,edgeImage=null;
+function closeEdges(){
+ if(edgeSession)edgeSession.abort();
+ edgeSession=edgeImage=null;
+}
+function edgePreviewRects(frame,bounds){
+ var {x,y,w,h}=bounds;
+ var d=frame.band*w/frame.width;
+ return [[x,y,w,d],[x+w-d,y,d,h],[x,y+h-d,w,d],[x,y,d,h]];
+}
+function decodeEdge(data,i,frame){
+ if(!data)return null;
+ var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ canvas.width=i%2?frame.thumbBand:frame.thumbWidth;
+ canvas.height=i%2?frame.thumbHeight:frame.thumbBand;
+ var image=ctx.createImageData(canvas.width,canvas.height),rgb=atob(data);
+ for(var j=0,k=0;j<rgb.length;){
+  image.data[k++]=rgb.charCodeAt(j++);image.data[k++]=rgb.charCodeAt(j++);
+  image.data[k++]=rgb.charCodeAt(j++);image.data[k++]=255;
+ }
+ ctx.putImageData(image,0,0);return canvas;
+}
+async function pollEdges(session){
+ if(session!==edgeSession)return;
+ var frame=null;
+ try{
+  frame=await request('edge-preview',{signal:session.signal,cache:'no-store'});
+  if(frame)frame.edges=frame.edges.map(function(data,i){return decodeEdge(data,i,frame);});
+ }catch(e){frame=null;}
+ if(session!==edgeSession)return;
+ edgeImage=frame;guideArt();
+ if(session===edgeSession)setTimeout(function(){pollEdges(session);},125);
+}
+el('liveEdges').onclick=function(){
+ if(edgeSession)closeEdges();
+ else {edgeSession=new AbortController();pollEdges(edgeSession);}
+ guideArt();
+};
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden&&edgeSession){closeEdges();guideArt();}
+});
 el('zoneIndex').oninput=function(){guideArt();};
 el('zoneInspect').ontoggle=function(){if(activeGroup==='Capture')guideArt();};
 function guideArt(){
  if(!fields.length)return;
  var group=guiding?guidePage().groups[0]:activeGroup;
- el('zoneInspect').hidden=group!=='Capture'||guiding;
+ var canPreview=group==='Capture'&&!guiding;
+ if(!canPreview&&edgeSession)closeEdges();
+ el('liveControls').hidden=!canPreview;
+ el('zoneInspect').hidden=!canPreview||!!edgeSession;
+ if(canPreview){
+  el('liveEdges').textContent=edgeSession?'Show illustration':'Show live edges';
+  el('liveEdges').setAttribute('aria-pressed',String(!!edgeSession));
+  el('edgePrivacy').textContent=(sourceMode==='chrome'?
+   'Chrome shares the selected surface. Only enabled edges are sent to Studio.':
+   'macOS sends only enabled edges to Studio.')+' Black-bar detection stays within those edges.';
+ }
  el('calStart').hidden=guiding||group!=='Color'||!!step;
  var review=showsOutput(),v=review&&!step?saved:values();
  function swatch(r,g,b,primary){return 'rgb('+previewRgb(v,r,g,b,primary).join(',')+')';}
  el('guideArt').setAttribute('aria-label','Setup illustration');
  var c=el('guideArt').getContext('2d'),caption='',detail='';
- var size=sourceSize(),bounds=monitorBounds(size);
+ var size=edgeImage||sourceSize(),bounds=monitorBounds(size);
  var X=bounds.x,Y=bounds.y,W=bounds.w,H=bounds.h,B=bounds.bottom,C=Y+H/2;
  var density=Math.max(3,Math.ceil(devicePixelRatio));
  if(c.canvas.width!==400*density)c.canvas.width=400*density;
@@ -1842,7 +1905,7 @@ function guideArt(){
  var screen=gradient(['#393450','#151523','#262440']);
  var lighting=group==='Lighting',capture=group==='Capture',audio=group==='Mac audio',color=group==='Color';
  // Sample an illustrated sunset once per settings change, never the display framebuffer.
- var scene=capture?captureExample(v):null;
+ var scene=capture&&!edgeSession?captureExample(v):null;
  function captureExample(v){
   var model=captureLayout(v,saved.Leds,captureInfo.hdr);
   var sampler=model.sampler,hybrid=model.hybrid,hdr=model.hdr,zones=model.zones,probes=model.probes;
@@ -1941,7 +2004,8 @@ function guideArt(){
    }
    var reads=[];
    for(var k=0;k<4;k++){
-    var d=1+Math.floor(k*depth/4);
+    var available=Math.max(1,depth-(edge%2?left:top));
+    var d=Math.round(k*(available-1)/3);
     var x=[along,width-1-d,width-1-along,d][edge];
     var y=[d,along,height-1-d,height-1-along][edge];
     var point=[(x+.5)*W/pw,(y+.5)*H/ph];
@@ -1998,8 +2062,8 @@ function guideArt(){
    c.beginPath();c.rect(0,0,w,h);c.clip();
    if(!sampler){
     // Show the footprint up to the deepest of the four native reads.
-    var reach=extension?13.5:1.5+Math.floor(3*depth/4);
-    var u=reach*W/pw,b=reach*H/ph;
+    var reach=extension?14:Math.max(1,depth);
+    var u=Math.max(1,reach-left)*W/pw,b=Math.max(1,reach-top)*H/ph;
     if(mode!=='inner'){
      c.beginPath();c.rect(0,0,w,h);c.rect(u,b,w-2*u,h-2*b);
      c.fillStyle='#bdedff32';c.fill('evenodd');
@@ -2091,7 +2155,7 @@ function guideArt(){
   }else if(scene)scene.draw();
   c.restore();
  }
- if(group!=='Strip'&&(!review||stripFrame)){
+ if(!edgeSession&&group!=='Strip'&&(!review||stripFrame)){
   var geometry=W+'/'+H;
   if(!wallLight||wallLight.geometry!==geometry){
    wallLight=createWallLight(bounds);wallLight.geometry=geometry;
@@ -2126,7 +2190,7 @@ function guideArt(){
   var zoneText=activeZones+' active zone'+(activeZones===1?'':'s');
   var modeText=captureMode+(activeZones&&saved.Lighting==='screen-audio'&&audioActive(saved)?' + audio':'');
   var summary=modeText+(activeZones?' · '+zoneText:'');
-  caption=stripFrame?'Live strip preview':'Strip preview';
+  caption=previewOnly?'Local preview':stripFrame?'Live strip preview':'Strip preview';
   detail=stripFrame?'Live edges · illustrated screen':previewState;
   if(color&&step){
    var patch=calibrationSteps()[step-1];
@@ -2152,11 +2216,11 @@ function guideArt(){
     label(summary,200,Y+14,13);
    }
    meters(combined);
-   detail=selected!==saved.Lighting?'Apply this mode to update audio capture':!audioBands?'Waiting for audio levels':stripFrame?'Live audio levels and strip colors':previewState;
+   detail=selected!==saved.Lighting?'Apply this mode to update audio capture':!audioBands?'Waiting for audio levels':stripFrame?(previewOnly?'Local audio and color preview':'Live audio levels and strip colors'):previewState;
   }else if(outputMode){
    label(modeText,200,activeZones?C-13:C,16,'#d8c9fa');
    if(activeZones)label(zoneText,200,C+13,20);
-   detail=stripFrame?'48 strip samples · refreshed every second':previewState;
+   detail=stripFrame?(previewOnly?'Local colors · No frames sent to WLED':'48 strip samples · refreshed every second'):previewState;
   }
   el('guideArt').setAttribute('aria-label',summary+' · '+caption);
  }else if(audio){
@@ -2168,10 +2232,23 @@ function guideArt(){
    detail=drawTape(c,v,bounds);
    caption='Strip layout';
   }else{
-   illustratedScreen();
-   if(capture){
+   if(edgeSession){
+    box(X,Y,W,H,'#10101b');
+    caption='Live screen edges';
+    detail='Start screen capture to see enabled edges.';
+    if(edgeImage){
+     var rects=edgePreviewRects(edgeImage,bounds);
+     edgeImage.edges.forEach(function(strip,i){if(strip)c.drawImage(strip,...rects[i]);});
+     detail=edgeImage.width+' × '+edgeImage.height+' · '+edgeImage.band+' px strips · To scale';
+     if(saved.SampleMode!=='extension'&&Math.max(1,v.Depth)!==edgeImage.band)detail+=' · Apply to preview '+Math.max(1,v.Depth)+' px';
+    }
+    label(edgeImage?'Center excluded':saved.Lighting==='tv-audio'?'Audio only':'Waiting for capture',200,C,12,'#c7b0fe',W-34);
+   }else illustratedScreen();
+   if(capture&&!edgeSession){
     caption=scene.caption+' preview';
     detail=scene.detail;
+   }else if(edgeSession){
+    el('guideArt').setAttribute('aria-label',caption);
    }else if(color){
     caption='Color preview';
     detail=hdrAvailable(v)?'HDR highlights above · Shadow detail below':'Shadow detail below';
@@ -2180,9 +2257,9 @@ function guideArt(){
     detail='Use the same network as your Mac.';
    }
   }
-  el('guideArt').setAttribute('aria-label',caption+' illustration');
+  if(!edgeSession)el('guideArt').setAttribute('aria-label',caption+' illustration');
  }
- if(capture&&!review)detail=pwLabel()+' · '+detail;
+ if(capture&&!review&&!edgeSession)detail=pwLabel()+' · '+detail;
  function pwLabel(){
   var target=scaledSize(size,v.CaptureScale);
   return target.width+' × '+target.height+' · '+ratioText(size.width,size.height)+' · '+v.CaptureFPS+' fps target';
@@ -2435,8 +2512,25 @@ function advanceGuide(exit){
 }
 el('guideNext').onclick=function(){advanceGuide(false);};
 el('exitGuide').onclick=function(){advanceGuide(true);};
+function wledSettingsUrl(address){
+ if(typeof address!=='string')return '';
+ var parts=address.split('.');
+ if(parts.length!==4||!parts.every(function(p){return /^(0|[1-9][0-9]{0,2})$/.test(p)&&Number(p)<=255;}))return '';
+ var a=Number(parts[0]),b=Number(parts[1]);
+ if(!(a===10||a===172&&b>=16&&b<=31||a===192&&b===168))return '';
+ return 'http://'+address+'/settings';
+}
+function updateWledLink(address){
+ var link=el('openWled'),url=wledSettingsUrl(address);
+ if(url)link.href=url;else link.removeAttribute('href');
+ link.setAttribute('aria-disabled',String(!url));
+ link.title=url||'Enter a private IPv4 controller address first';
+}
 function addDiscovery(parent,input){
  var search=node('button',parent,'Find WLED'),test=node('button',parent,'Test connection');
+ var link=node('a',parent,'Open WLED settings ↗');
+ link.id='openWled';link.target='_blank';link.rel='noopener noreferrer';
+ link.setAttribute('aria-label','Open WLED settings in a new tab');
  var result=node('div',parent),results=node('div',parent);
  test.id='testConnection';
  result.id='connectionResult';result.setAttribute('role','status');
@@ -2526,6 +2620,12 @@ el('apply').onclick=function(){
  pending=true;el('apply').disabled=true;el('groups').style.pointerEvents='none';el('defaults').disabled=true;
  request('settings',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(patch)}).then(function(d){pending=false;liveSequence++;saved=d.values;fill(saved);el('msg').textContent='Settings saved';}).catch(function(e){pending=false;change();el('msg').textContent=e.message;}).then(function(){el('groups').style.pointerEvents='';el('defaults').disabled=false;});};
 var lastRecovery="",captureBusy=false, liveSequence=0;
+el('tryOutput').onclick=async function(){
+ this.disabled=true;
+ try{await guidePost('capture-action',{action:'try-output'});live();}
+ catch(error){el('captureMsg').textContent=error.message;}
+ finally{this.disabled=false;}
+};
 function captureState(state){
  var toggle=el('captureToggle');
  var stopped=['stopped','failed','validation-backoff','waiting'].indexOf(state)>=0;
@@ -2592,6 +2692,8 @@ function live(){
  request('live').then(function(data){
   if(epoch!==syncEpoch||syncBusy||sequence!==liveSequence)return;
   window.dispatchEvent(new CustomEvent('studio-source',{detail:data}));
+  previewOnly=data.state==='preview';
+  el('directHelp').hidden=!data.canTryOutput;
   captureState(data.state);
   if(data.gameBusy)el('restartCapture').disabled=true;
   var recover=el('gameRecover');
@@ -2627,7 +2729,7 @@ function live(){
   else el('audioLevel').textContent='—';
   var bands=text.match(/audio bands (\d+)\/(\d+)\/(\d+)/);
 
-  needsCapture=data.state==='stop-failed'||data.state==='backoff'||data.state==='stopped'||data.state==='failed'||data.state==='validation-backoff'||saved.Sync===false;
+  needsCapture=previewOnly||data.state==='stop-failed'||data.state==='backoff'||data.state==='stopped'||data.state==='failed'||data.state==='validation-backoff'||saved.Sync===false;
   if(guiding){
    if(!guidePage().check)document.querySelector('.capture').hidden=!needsCapture||page===0;
   }
@@ -2641,7 +2743,7 @@ function live(){
   else el('audioBytes').textContent='—';
   var samplerFailure=text.match(/display color sampler (?:failed|unavailable): [^,]+/);
   var issue=['power-wait','backoff','stop-failed','restore-pending','failed','validation-backoff'].indexOf(data.state)>=0;
-  el('status').textContent=issue?(text||'Capture unavailable'):data.state==='stopped'?'Capture stopped':data.state==='waiting'?'Choose a WLED controller':data.state==='starting'?'Capture starting':data.state==='checking'||data.state==='stopping'?(text||'Checking capture…'):
+  el('status').textContent=previewOnly||data.unconfirmed?data.powerStatus:issue?(text||'Capture unavailable'):data.state==='stopped'?'Capture stopped':data.state==='waiting'?'Choose a WLED controller':data.state==='starting'?'Capture starting':data.state==='checking'||data.state==='stopping'?(text||'Checking capture…'):
    data.controls&&data.controls.Sync===false?'Sync output paused':samplerFailure?samplerFailure[0]+' · output suspended':
    /audio input (refused|waiting|reconnecting)/.test(text)?'Mac audio input unavailable':
    activeZones&&/HDR10 PQ/.test(text)?'HDR10 · BT.2020':activeZones&&/SDR BT.709/.test(text)?'SDR · BT.709':'';

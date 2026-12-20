@@ -1,20 +1,21 @@
-## Ambilight Studio · Beta 1
+## Ambilight Studio · Beta 2
 
-Bring screen colors and sound to your WLED strip. This first desktop beta is available for **macOS 14+ on Apple Silicon (arm64)**. Windows support is planned.
+Bring screen colors and sound to your WLED strip. This desktop beta is available for **macOS 14+ on Apple Silicon (arm64)**. Windows support is planned.
 
 ### Install
 
-Download **Ambilight-Studio-v0.9.138-beta.1-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls. Node.js and .NET are bundled.
+Download **Ambilight-Studio-v0.9.138-beta.2-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls. Node.js and .NET are bundled.
 
-The included SHA-256 file lets you check the ZIP. The app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v0.9.138-beta.1#development) are available.
+The included SHA-256 file lets you check the ZIP. The app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v0.9.138-beta.2#development) are available.
 
-### Included
+### What changed
 
-- Native screen and audio sync, plus Chrome tab, window and screen sharing
-- Guided WLED setup, strip mapping, calibration and live preview
-- Ultrawide layouts, adjustable resolution and frame-rate targets
-- DDP and DNRGB streaming, optional Home Assistant controls
-- Continued lighting through missed controller status checks
+- Mac display capture requests only enabled edge strips. The sampling depth sets their width at the selected resolution. Screen Extension uses a fixed 14-pixel strip.
+- Choose **Capture → Show live edges** to see the strips at the correct proportions, including on ultrawide screens. The center stays blank.
+- Chrome receives the shared surface and sends only the enabled edge strips to the local lighting engine.
+- Preview can run while WLED power is unconfirmed. Connections now links directly to the controller’s configuration page.
+
+Black-bar detection stays inside the sampled strips. Wider bars can leave an edge dark.
 
 ### Beta notes
 

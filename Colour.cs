@@ -41,12 +41,12 @@ internal static partial class WledAmbiPpi
             return -1;
         }
 
-        public unsafe void Scan(byte* luma, int stride, int length, int across, bool rows)
+        public unsafe void Scan(byte* luma, int stride, int length, int across, bool rows,int band)
         {
             int step = rows ? stride : 1, pitch = rows ? 1 : stride;
             int nearY, farY;
-            Near = Boundary(luma, step, across, pitch, length, out nearY);
-            Far = Boundary(luma + (length - 1) * step, -step, across, pitch, length, out farY);
+            Near = Boundary(luma, step, across, pitch, Math.Min(length,4*band), out nearY);
+            Far = Boundary(luma + (length - 1) * step, -step, across, pitch, Math.Min(length,4*band), out farY);
             EdgeY = Math.Max(nearY, farY);
             int observed = Math.Min(Near, Far);
             if (Near <= 1 && Near >= 0 || Far <= 1 && Far >= 0) observed = 0;
@@ -80,13 +80,13 @@ internal static partial class WledAmbiPpi
         Color[] rows = Array.Empty<Color>();
         int length;
         internal unsafe void Load(byte* y,byte* uv,int stride,int chromaStride,
-                                  int left,int top,int width,int height,int side)
+                                  int left,int top,int width,int height,int side,int available)
         {
             length = side%2==0 ? width : height;
             if(rows.Length<length*3)rows=new Color[length*3];
             for(int row=0;row<3;row++)
             {
-                int depth=1+6*row;
+                int depth=Math.Min(available-1,1+6*row);
                 for(int i=0;i<length;i++)
                 {
                     int x=left+(side==0?i:side==1?width-1-depth:side==2?width-1-i:depth);
@@ -160,15 +160,16 @@ internal static partial class WledAmbiPpi
     static readonly int[] sampleY=new int[4],sampleU=new int[4],sampleV=new int[4];
     static string planeLabel;
 
-    static unsafe void Frame(byte[] data,int pictureWidth,int pictureHeight){
+    static unsafe void Frame(byte[] data,int pictureWidth,int pictureHeight,int band,int mask){
         var config=tuning;
         fixed(byte* luma=data){
         byte* chroma=luma+pictureWidth*pictureHeight;
         bool cropRows = config.Bars == "both" || config.Bars == "rows";
         bool cropColumns = config.Bars == "both" || config.Bars == "columns";
-        if (cropRows) PictureRows.Scan(luma, pictureWidth, pictureHeight, pictureWidth, true);
+        cropRows &= (mask&5)==5; cropColumns &= (mask&10)==10;
+        if (cropRows) PictureRows.Scan(luma, pictureWidth, pictureHeight, pictureWidth, true,band);
         else PictureRows.Reset();
-        if (cropColumns) PictureColumns.Scan(luma, pictureWidth, pictureWidth, pictureHeight, false);
+        if (cropColumns) PictureColumns.Scan(luma, pictureWidth, pictureWidth, pictureHeight, false,band);
         else PictureColumns.Reset();
         int left = cropColumns ? Math.Min(PictureColumns.Inset, pictureWidth / 4) : 0;
         int top = cropRows ? Math.Min(PictureRows.Inset, pictureHeight / 4) : 0;
@@ -193,7 +194,7 @@ internal static partial class WledAmbiPpi
                 int side=horizontal?(dy>0?0:2):(dx<0?1:3);
                 if(loadedSide!=side)
                 {
-                    projection.Load(luma,chroma,pictureWidth,pictureWidth,left,top,width,height,side);
+                    projection.Load(luma,chroma,pictureWidth,pictureWidth,left,top,width,height,side,band-(horizontal?top:left));
                     loadedSide=side;
                 }
                 int pos=side==0?x-left:side==1?y-top:side==2?left+width-1-x:top+height-1-y;
@@ -204,7 +205,9 @@ internal static partial class WledAmbiPpi
             {
                 for (int sample=0; sample<4; sample++)
                 {
-                    int depth = sample*config.Depth/4;
+                    // x/y start one pixel in. Include both endpoints of the cropped plane.
+                    int last = band-1-(horizontal?top:left);
+                    int depth = (sample*last+1)/3-1;
                     int px=Math.Max(0,Math.Min(pictureWidth-1,x+dx*depth));
                     int py=Math.Max(0,Math.Min(pictureHeight-1,y+dy*depth));
                     int uv=(py/2)*pictureWidth+(px & ~1);
@@ -648,6 +651,8 @@ internal static partial class WledAmbiPpi
         double next = 0;
         double nextConfigRead = 0;
         double nextHeartbeatCheck = 0;
+        bool outputEnabled=false;
+        var outputFile=Path.Combine(statusDir,"output-target");
         double nextAudioStatus = 0;
         double transitionStart = -1000;
         string lastLighting = null, lastReaction = null;
@@ -675,6 +680,10 @@ internal static partial class WledAmbiPpi
                 }
                 if (now >= nextConfigRead)
                 {
+                    try { outputEnabled=destination!=null && File.Exists(outputFile) && File.ReadAllText(outputFile)==destination; }
+                    catch(IOException){outputEnabled=false;}
+                    catch(UnauthorizedAccessException){outputEnabled=false;}
+                    if(!outputEnabled)lastSend=-1;
                     tuning = Tuning.Read(tuning);
                     pattern=ReadPattern(patternFile,tuning,tuning==mappedConfig?layout:MapStrip(tuning));
                     nextConfigRead = now + 200;
@@ -824,15 +833,18 @@ internal static partial class WledAmbiPpi
                     bool previewDue = now >= nextPreview;
                     byte[] preview = previewDue ? previewBuffer : null;
                     bool pictureReadyForOutput = config.Sync && (pattern!=null || !WantsPicture(config) || pictureFrameReady);
-                    if (pictureReadyForOutput && CanSendTo(config,destination))
+                    var outgoing=pattern??pixels;
+                    if(previewDue && pictureReadyForOutput)
+                        for(int i=0;i<preview.Length/3;i++)
+                            Buffer.BlockCopy(outgoing,(i*outgoing.Length/preview.Length)*3,preview,i*3,3);
+                    if (outputEnabled && pictureReadyForOutput && CanSendTo(config,destination))
                     {
                         if (endpoint == null || endpoint.Port != port)
                         {
                             endpoint = new System.Net.IPEndPoint(System.Net.IPAddress.Parse(destination),port);
                         }
                         // Keep the actual capture and smoothing buffers warm during calibration.
-                        var outgoing=pattern??pixels;
-                        SendDdp(udp, endpoint, outgoing, config, preview, packet);
+                        SendDdp(udp, endpoint, outgoing, config, packet);
                         if(sendError)RecordLifecycle("UDP sending resumed");
                         sendError=false;
                         if(lastSend>=0 && now-lastSend>500)RecordLifecycle("UDP send gap "+(int)(now-lastSend)+" ms");
@@ -1292,7 +1304,7 @@ internal static partial class WledAmbiPpi
     private static byte sequence = 1;
 
     internal const int ChannelsPerPacket = 1440;
-    internal static void SendDdp(UdpClient udp, System.Net.IPEndPoint endpoint, byte[] rgb, Tuning config, byte[] preview, byte[] packet)
+    internal static void SendDdp(UdpClient udp, System.Net.IPEndPoint endpoint, byte[] rgb, Tuning config, byte[] packet)
     {
         for (int offset = 0; offset < rgb.Length; offset += ChannelsPerPacket)
         {
@@ -1319,12 +1331,7 @@ internal static partial class WledAmbiPpi
             }
             Buffer.BlockCopy(rgb, offset, packet, header, count);
             udp.Send(packet, header + count, endpoint);
-            if (preview != null) {
-                for (int i = 0; i < preview.Length / 3; i++) {
-                    int index = (i * rgb.Length / preview.Length) * 3 - offset;
-                    if (index >= 0 && index < count) Buffer.BlockCopy(packet, header + index, preview, i * 3, 3);
-                }
-            }
+
         }
     }
 

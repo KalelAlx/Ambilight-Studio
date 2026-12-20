@@ -254,7 +254,7 @@ module.exports = function(ctx, status, onModeChange) {
             persist(current);
             return Object.keys(savedWledStates).reduce(function(chain,address){
                 return address===current.Wled?chain:chain.then(function(){return restoreWled(address).catch(function(){});});
-            },Promise.resolve()).then(function(){if(!stopped)return enterWled(current.Wled);});
+            },Promise.resolve());
         });
     };
     route.pause=function(){stopped=true;};

@@ -1,0 +1,38 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {edgePacket}=require('../chrome')
+const source=require('node:fs').readFileSync(require.resolve('../index'),'utf8')
+const edgeConfig=new Function(source.slice(source.indexOf('function edgeConfig('),source.indexOf('function key('))+'return edgeConfig')()
+const defaults=Object.fromEntries(require('../controls.json').map(f=>[f.key,f.default]))
+
+test('each depth crops exactly the requested scaled pixels on all four edges',()=>{
+ for(let Depth=0;Depth<=48;Depth++){
+  const {band,mask}=edgeConfig({...defaults,Depth,Lighting:'screen',SampleMode:'average'})
+  const d=Math.max(1,Depth),even=d+(d&1)
+  assert.equal(band,d)
+  const crops=[]
+  const contexts=Array.from({length:4},()=>({canvas:{},drawImage(frame,...args){crops.push(args.slice(0,4))},
+   getImageData(x,y,w,h){return {data:new Uint8Array(w*h*4)}}}))
+  const packet=edgePacket({displayWidth:640,displayHeight:360},contexts,320,180,band,mask)
+  assert.deepEqual(crops,[[0,0,640,2*d],[640-2*d,0,2*d,360],[0,360-2*d,640,2*d],[0,0,2*d,360]])
+  assert.equal(packet.byteLength,8+2*(320+180)*even*3/2)
+  assert.equal(new Uint16Array(packet)[2],d)
+ }
+ assert.equal(edgeConfig({...defaults,Depth:48,SampleMode:'extension'}).band,14)
+})
+
+test('preview scales strip thickness and length equally on every edge',()=>{
+ const html=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+ const geometry=new Function(html.slice(html.indexOf('function monitorBounds('),html.indexOf('function createWallLight('))+
+  html.slice(html.indexOf('function edgePreviewRects('),html.indexOf('function decodeEdge('))+
+  'return frame=>edgePreviewRects(frame,monitorBounds(frame))')()
+ for(const [width,height] of [[5120,1440],[1920,1080],[1080,1920]]){
+  for(const band of [1,14,16,31,48]){
+   const rects=geometry({width,height,band})
+   rects.forEach(([, ,w,h],i)=>{
+    assert.ok(Math.abs(w/(i%2?band:width)-h/(i%2?height:band))<1e-10)
+   })
+  }
+ }
+ assert.deepEqual(geometry({width:5120,height:1440,band:16}),[[40,40,320,1],[359,40,1,90],[40,129,320,1],[40,40,1,90]])
+})
