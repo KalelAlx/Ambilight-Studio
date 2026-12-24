@@ -3,7 +3,7 @@
 <key>CFBundleExecutable</key><string>Studio</string>
 <key>CFBundleIdentifier</key><string>com.kalelalx.ambilightstudio</string>
 <key>CFBundleName</key><string>Ambilight Studio</string>
-<key>CFBundleVersion</key><string>138.2</string>
+<key>CFBundleVersion</key><string>138.3</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>CFBundleIconFile</key><string>Studio.icns</string>
 <key>CFBundleShortVersionString</key><string>0.9.138</string>

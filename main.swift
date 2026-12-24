@@ -11,6 +11,11 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     var panelURL:URL?
     var requestID=0
     var busy=false
+    var updateStatus:String?
+    var installing=false
+    func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
+        installing ? .terminateCancel : .terminateNow
+    }
     var pending=""
     var chart:NSWindow?
     let root=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Ambilight Studio")
@@ -91,6 +96,8 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
             }
             menu.addItem(.separator())
         }
+        item(updateStatus ?? "Check for Updates…",updateStatus == nil ? #selector(checkForUpdates) : nil)
+        menu.addItem(.separator())
         item("Quit Ambilight Studio",#selector(quit))
     }
     @objc func quit(){NSApp.terminate(nil)}
@@ -169,6 +176,57 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ app:NSApplication)->Bool{false}
     func applicationWillTerminate(_ notification:Notification){if server.isRunning{server.terminate()}}
 }
+
+extension Studio {
+    @MainActor func notice(_ title:String,_ message:String,install:Bool=false) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle:install ? "Install and Restart" : "OK")
+        if install { alert.addButton(withTitle:"Later") }
+        NSApp.activate(ignoringOtherApps:true)
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    @MainActor @objc func checkForUpdates() {
+        guard updateStatus == nil else {return}
+        updateStatus = "Checking GitHub…"
+        refresh()
+        Task { @MainActor in
+            defer { updateStatus=nil;refresh() }
+            do {
+                let current = try Updates.version(Updates.app)
+                guard let update = try await Updates.check(current:current) else {
+                    _ = notice("Studio is up to date","Version \(current) is the latest compatible release.")
+                    return
+                }
+                guard notice("Install Ambilight Studio \(update.tag)?","You have \(current). Studio will verify the download and signing identity, then restart. Lighting will pause briefly. Chrome shares must be selected again.",install:true) else {return}
+                updateStatus = "Downloading and verifying…"
+                refresh()
+                let staged = try await Updates.stage(update,installed:Updates.app)
+                installing=true
+                defer { installing=false }
+                do { try staged.swap() } catch { staged.clean();throw error }
+                do {
+                    if server.isRunning {server.terminate();server.waitUntilExit()}
+                    let config = NSWorkspace.OpenConfiguration()
+                    config.createsNewApplicationInstance = true
+                    _ = try await NSWorkspace.shared.openApplication(at:Updates.app,configuration:config)
+                    staged.clean()
+                    installing=false
+                    NSApp.terminate(nil)
+                } catch {
+                    do {try staged.swap()} catch {
+                        throw UpdateError("Restart failed. The previous app remains at \(staged.replacement.path).")
+                    }
+                    staged.clean()
+                    throw UpdateError("Restart failed. Your previous version was restored. Quit and reopen Studio.")
+                }
+            } catch { _ = notice("Update failed",error.localizedDescription) }
+        }
+    }
+}
+
 if CommandLine.arguments.contains("--capture"){
     let activity=ProcessInfo.processInfo.beginActivity(options:.userInitiatedAllowingIdleSystemSleep,reason:"Live display and audio capture")
     let reader=Capture()

@@ -4,7 +4,7 @@
 
 Sync WLED lights with your desktop, system audio, or both. Map a strip around your display, tune its color and motion, and preview the output in a local web app.
 
-[Download the beta](https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v0.9.138-beta.2) · [Report an issue](https://github.com/KalelAlx/Ambilight-Studio/issues)
+[Download the beta](https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v0.9.138-beta.3) · [Report an issue](https://github.com/KalelAlx/Ambilight-Studio/issues)
 
 | Platform | Availability |
 | --- | --- |
@@ -70,7 +70,9 @@ The script compiles and tests the engine, signs the staged app using the existin
 
 ### Keeping macOS capture permission across updates
 
-Always update using `./build.sh`. Keep the bundle ID, login Keychain identity named `Ambilight Studio Local Code Signing`, and the public fingerprint in `~/Library/Application Support/Ambilight Studio/signing.sha1`. Never re-sign the app ad hoc. On a new Mac only, run `./setup-signing.sh` once before building. It creates a non-exportable signing key in your login Keychain. This local signature is for this Mac and is not a Developer ID distribution signature.
+Choose **Check for Updates…** in the Studio menu bar. Checks run only when requested and include GitHub prereleases. Choose **Install and Restart** to download the ARM64 ZIP. Studio checks GitHub’s SHA-256 digest, the signed version, and the existing macOS signing identity before exchanging the app bundles in place. The app must be in a writable folder. Settings remain in Application Support. Chrome shares need to be selected again after restarting.
+
+The same signing identity helps macOS recognize Studio across updates. macOS can still request permission again. A locally built copy signed with a different certificate will reject published builds. For source builds, update using `./build.sh`. Keep the bundle ID, login Keychain identity named `Ambilight Studio Local Code Signing`, and the public fingerprint in `~/Library/Application Support/Ambilight Studio/signing.sha1`. Never re-sign the app ad hoc. On a new Mac only, run `./setup-signing.sh` once before building. It creates a non-exportable signing key in your login Keychain. This local signature is for this Mac and is not a Developer ID distribution signature.
 
 If the fingerprint file alone is lost, recover the certificate fingerprint with `security find-certificate -c "Ambilight Studio Local Code Signing" -Z` and compare its SHA-1 value with the certificate shown by `codesign -d -r- "Ambilight Studio.app"` before restoring the file. A lost private key requires a new identity and a fresh permission grant.
 
