@@ -48,12 +48,14 @@ The diagram follows your display’s aspect ratio. Changing capture resolution p
 
 ## Inside the app
 
+The output monitor shows the source resolution, measured capture rate and LED count alongside the preview. A fixed gradient keeps the controls steady as the strip colors change. Switching between screen, audio and combined modes preserves active WLED output if the controller’s status check times out.
+
 | Screen capture | LED strip mapping |
 | --- | --- |
 | [![Capture settings for a 5120 × 1440 display with native resolution and a 60 fps target](docs/images/capture.png)](docs/images/capture.png) | [![Strip layout with color-coded edges, LED counts and the first LED marked at the bottom left](docs/images/mapping.png)](docs/images/mapping.png) |
 | Choose a display or Chrome share. Adjust resolution, frame rate and sampling depth for standard or ultrawide monitors. | Match the diagram to your wiring, including the start offset, gaps at corners and unlit edges. |
 | **Audio-reactive lighting** | **Color calibration** |
-| [![System audio settings with bass, midrange and treble meters](docs/images/audio.png)](docs/images/audio.png) | [![RGB test pattern and controls for saturation, black cutoff, gamma and channel gains](docs/images/color.png)](docs/images/color.png) |
+| [![Windows audio settings with bass, midrange and treble meters](docs/images/audio.png)](docs/images/audio.png) | [![RGB test pattern and controls for saturation, black cutoff, gamma and channel gains](docs/images/color.png)](docs/images/color.png) |
 | Calibrate sensitivity with a familiar song or scene. Let sound drive the lights or add accents to the screen colors. | Use test patterns to balance white, tune shadows and match the strip to your display. |
 
 *Screenshots show the Mac and Windows web panels with sample data. Select an image to see the controls at full size.*

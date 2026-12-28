@@ -31,7 +31,7 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
   if(url==='/json/info')return cb(null,200,'{"brand":"WLED","ver":"16","leds":{"count":495}}')
   assert.equal(url,'/json/state')
   assert.equal(timeout,4000)
-  if(reply==='pending'){release=()=>cb(null,200,'{"on":true}');return}
+  if(reply==='pending'){release=(on=true)=>cb(null,200,JSON.stringify({on}));return}
   if(reply instanceof Error)return cb(reply)
   cb(null,200,JSON.stringify({on:reply}))
  }}
@@ -154,5 +154,46 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
  await tick()
  assert.equal(children.at(-1).args.at(-3),'sdr')
  await call('capture-action',{action:'stop'})
+ // An active controller must survive a source change during a slow HTTP read.
+ reply=true
+ await call('capture-action',{action:'start'})
+ const target=()=>fs.existsSync('runtime/output-target')&&fs.readFileSync('runtime/output-target','utf8')
+ assert.equal(target(),'192.168.1.20')
+ reply='pending'
+ const slow=poll()
+ const before=children.length
+ await call('settings',{Lighting:'screen-audio'})
+ assert.equal(target(),'192.168.1.20')
+ assert.equal(children.length,before+2)
+ assert.equal(children.at(-1).args[1],'screen-audio')
+ release();await slow
+ reply=new Error('WLED timed out')
+ for(const Lighting of ['tv-audio','screen','screen-audio']){
+  await call('settings',{Lighting})
+  await poll()
+  assert.equal(children.at(-1).args[1],Lighting)
+  assert.equal(target(),'192.168.1.20')
+  assert.equal((await call('live')).state,'running')
+ }
+ reply='pending'
+ const off=poll()
+ await call('settings',{Lighting:'screen'})
+ release(false);await off
+ assert.equal(target(),false)
+ reply=new Error('WLED timed out')
+ await call('settings',{Lighting:'tv-audio'})
+ await poll()
+ assert.equal(target(),false)
+ assert.equal((await call('live')).canTryOutput,false)
+ await call('capture-action',{action:'restart'})
+ await call('capture-action',{action:'try-output'})
+ await call('settings',{Lighting:'screen'})
+ assert.equal(target(),'192.168.1.20')
+ assert.equal((await call('live')).unconfirmed,true)
+ await call('settings',{Wled:'192.168.1.21'})
+ assert.equal(target(),false)
+ assert.equal((await call('live')).unconfirmed,false)
+ await call('capture-action',{action:'stop'})
+ assert.equal(target(),false)
  proc.stdin.destroy()
 })

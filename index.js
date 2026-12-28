@@ -21,7 +21,7 @@ require('readline').createInterface({input:process.stdin}).on('line',line=>{
  const next=displayMode(line)
  if(!next||JSON.stringify(next)===JSON.stringify(display))return
  display=next;hdrFailed=false
- if(job&&!browser){stop();retry=0;void check()}
+ if(job&&!browser)restartSource(settingsRoute.values())
 })
 let state='waiting',message='',enabled=true,job,checking=false,retry=0
 const shouldRun=()=>!!job?.output
@@ -34,7 +34,7 @@ const settingsRoute=require('./settings')(ctx,()=>({state,stdout:job?read('rate.
  buttons.publishState(v)
  if(!v.Sync||v.Wled!==old.Wled)fs.rmSync(calibration,{force:true})
  if(browser?.readyState===1)browser.send(JSON.stringify(edgeConfig(v)))
- if(key(v)!==key(old)){hdrFailed=false;stop();retry=0;void check()}
+ if(key(v)!==key(old)){hdrFailed=false;restartSource(v)}
 })
 let browser=null,misses=0,generation=0,powerStatus=''
 function record(text){
@@ -69,15 +69,31 @@ function sendPreview(line,clients){
   if(!res.destroyed&&(!res.writableNeedDrain||line==='null'))res.write('data: '+line+'\n\n')
  }
 }
-function stop(){
+function closeSource(){
  sendPreview('null',viewers)
  sendPreview('null',stripViewers)
- generation++
  const last=job
- job=null;misses=0;powerStatus=''
+ job=null
  if(last){clearTimeout(last.hdrTimer);last.capture?.kill();last.engine.kill()}
- for(const f of ['strip-fps','preview-fps','output-target','capture-heartbeat','preview.b64','rate.txt','calibration'])fs.rmSync(path.join(runtimeDir,f),{force:true})
+ for(const f of ['strip-fps','preview-fps','preview.b64','rate.txt','calibration'])fs.rmSync(path.join(runtimeDir,f),{force:true})
+}
+function stop(){
+ generation++
+ closeSource()
+ misses=0;powerStatus=''
+ for(const f of ['output-target','capture-heartbeat'])fs.rmSync(path.join(runtimeDir,f),{force:true})
  state='stopped';message='Capture stopped'
+}
+function restartSource(v){
+ retry=0
+ if(!enabled||!job||job.config.Wled!==v.Wled){
+  stop();void check();return
+ }
+ // Power belongs to the controller, not the capture process. Keep the
+ // current UDP gate and let any outstanding on/off response finish.
+ const {output,manual,off}=job
+ closeSource()
+ startPreview(v,{output,manual,off})
 }
 function releaseBrowser(){
  const previous=browser
@@ -94,7 +110,7 @@ function attach(client){
   browser=null;enabled=false;stop()
   record('Chrome sharing ended')
  })
- enabled=true;stop();retry=0;void check()
+ enabled=true;restartSource(prefs)
  return data=>{
   if(browser!==client)return
   if(data.readUInt16LE(0)&&(!job||data.readUInt16LE(4)!==job.edges.band||data.readUInt16LE(6)!==job.edges.mask))return
@@ -117,6 +133,7 @@ async function captureAction(action){
  hdrFailed=false
  enabled=action!=='stop'
  if(!enabled||action==='mac')releaseBrowser()
+ if(action==='mac'&&job){restartSource(settingsRoute.values());return {ok:true,state}}
  stop();retry=0
  await check()
  return {ok:true,state}
@@ -124,28 +141,28 @@ async function captureAction(action){
 function heartbeat(){
  fs.writeFileSync(path.join(runtimeDir,'capture-heartbeat'),'1')
 }
-function startPreview(v){
+function startPreview(v,power){
   heartbeat()
   const engine=spawn(windows?process.argv[2]:path.join(__dirname,'runtime/dotnet/dotnet'),[windows?'--engine':path.join(__dirname,'Engine.dll'),'--status-dir',runtimeDir,'--target',v.Wled],{stdio:['pipe','pipe','pipe']})
   const edges=edgeConfig(v)
   const hdr=wantsHDR(v)&&!hdrFailed
   const capture=browser?null:spawn(process.argv[2],['--capture',v.Lighting,String(v.AudioBlend),String(v.CaptureScale),String(v.SendHz),String(edges.band),String(edges.mask),hdr?"hdr":"sdr",String(v.Reference),v.HdrCurve],{stdio:['ignore',windows?'pipe':engine.stdin,'pipe']})
   if(windows&&capture)capture.stdout.pipe(engine.stdin)
-  job={capture,engine,fallback:hdrFailed&&wantsHDR(v),output:false,config:v,edges,audio:edges.audio}
+  job={capture,engine,fallback:hdrFailed&&wantsHDR(v),output:false,...power,config:v,edges,audio:edges.audio}
   updatePreviewRate(v)
   require('readline').createInterface({input:engine.stdout}).on('line',line=>{
    if(job?.engine!==engine)return
    if(line.startsWith('S{'))sendPreview(line.slice(1),stripViewers)
    else if(viewers.size&&line.startsWith('{')){job.thumbnail=line;sendPreview(line,viewers)}
   })
-  state='preview';powerStatus='Checking WLED at '+v.Wled+' · Preview only'
+  if(!power){state='preview';powerStatus='Checking WLED at '+v.Wled+' · Preview only'}
   let diagnostic=''
   function failed(reason){
    if(job?.engine!==engine)return
    if(hdr&&!/declined TCC|permission denied|not authorized/i.test(diagnostic+reason)){
     hdrFailed=true
     record('HDR unavailable, switching to SDR. '+(diagnostic.trim()||reason).replace(/\s+/g,' '))
-    stop();retry=0;void check();return
+    restartSource(settingsRoute.values());return
    }
    stop();state='failed';message=diagnostic.trim()||reason
    record(message.replace(/\s+/g,' '))
