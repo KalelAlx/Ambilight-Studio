@@ -8,9 +8,9 @@
 Sync your monitor, desk and speaker lights with screen colors and system audio.</p>
 
 <p align="center">
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.32/Ambilight-Studio-2026.12.0-beta.32-win-x64.zip"><strong>Download Windows x64</strong></a> ·
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.32/Ambilight-Studio-v2026.12.0-beta.32-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.32">2026.12.0-beta.32 · Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.39/Ambilight-Studio-2026.12.0-beta.39-win-x64.zip"><strong>Download Windows x64</strong></a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.39/Ambilight-Studio-v2026.12.0-beta.39-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.39">2026.12.0-beta.39 · Release notes &amp; checksums</a> ·
   <a href="docs/setup.md">Setup guide</a>
 </p>
 
