@@ -8,9 +8,9 @@
 Map the LEDs behind your monitor, match colors to each edge, and tune how the lights react to sound.</p>
 
 <p align="center">
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.14/Ambilight-Studio-2026.12.0-beta.14-win-x64.zip"><strong>Download Windows x64</strong></a> ·
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.14/Ambilight-Studio-v2026.12.0-beta.14-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.14">2026.12.0-beta.14 · Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.32/Ambilight-Studio-2026.12.0-beta.32-win-x64.zip"><strong>Download Windows x64</strong></a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.32/Ambilight-Studio-v2026.12.0-beta.32-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.32">2026.12.0-beta.32 · Release notes &amp; checksums</a> ·
   <a href="docs/setup.md">Setup guide</a>
 </p>
 
@@ -44,7 +44,7 @@ The diagram follows your display’s aspect ratio. Changing capture resolution p
 | :---: | :---: | :---: |
 | [![Windows capture on a 16:9 QHD monitor](docs/images/display-2560.png)](docs/images/windows.png) | [![Ultrawide 3440 × 1440 capture on Mac](docs/images/display-3440.png)](docs/images/wide.png) | [![Super ultrawide 5120 × 1440 capture on Mac](docs/images/display-5120.png)](docs/images/capture.png) |
 
-**Capture → Sync frame rate** sets a common target for capture, live previews and WLED streaming. Studio reads the controller’s maximum when available. Actual rates depend on the display, network and LED hardware.
+**Capture → Sync frame rate** sets a common target for capture, live previews and WLED streaming. Studio caps the target at 60 fps or the controller’s reported maximum, whichever is lower. Actual rates depend on the display, network and LED hardware.
 
 ## Inside the app
 
