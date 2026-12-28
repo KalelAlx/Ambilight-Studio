@@ -9,6 +9,8 @@ with tempfile.TemporaryDirectory() as directory:
     path = pathlib.Path(directory)
     (path/'config.json').write_text(json.dumps(config))
     (path/'capture-heartbeat').touch()
+    (path/'preview-fps').write_text('30')
+    (path/'strip-fps').write_text('30')
     with (path/'synthetic').open('wb') as samples, subprocess.Popen(['dotnet',root/'bin/Release/net8.0/Engine.dll','--status-dir',path],
                           cwd=path,stdin=subprocess.PIPE,stdout=samples) as engine:
         for i in range(160):
@@ -21,7 +23,10 @@ with tempfile.TemporaryDirectory() as directory:
         print(status)
         assert '5120x1440' in status and 'audio input receiving' in status and 'audio rms 0,' not in status
 
-    frames=[json.loads(line) for line in (path/'synthetic').read_bytes().splitlines()]
+    lines=(path/'synthetic').read_bytes().splitlines()
+    strips=[json.loads(line[1:]) for line in lines if line.startswith(b'S')]
+    assert len(strips)>15 and any(len(base64.b64decode(s['rgb']))==144 and s['bands'] for s in strips)
+    frames=[json.loads(line) for line in lines if not line.startswith(b'S')]
     assert len(frames)>1
     for frame in frames:
         assert frame['band']==14 and len(frame['edges'])==4

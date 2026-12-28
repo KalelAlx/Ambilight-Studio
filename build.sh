@@ -12,6 +12,7 @@ identity=$(cat "$pin")
 requirement="identifier \"com.kalelalx.ambilightstudio\" and certificate leaf = H\"$identity\""
 target="Ambilight Studio.app"
 mkdir -p .cache
+node scripts/version.cjs build
 stage=$(mktemp -d "$PWD/.cache/build.XXXXXXXX")
 app="$stage/$target"
 res="$app/Contents/Resources"
@@ -21,8 +22,9 @@ cp package.json package-lock.json "$res/"
 npm ci --prefix "$res" --ignore-scripts --omit=dev --no-audit --no-fund
 dotnet build -c Release -p:UseSharedCompilation=false -v:q
 dotnet bin/Release/net8.0/Engine.dll --check-output
-swiftc -target arm64-apple-macos14.0 -O -module-cache-path .cache main.swift Capture.swift Updates.swift -o "$app/Contents/MacOS/Studio"
+swiftc -target arm64-apple-macos14.0 -O -module-cache-path .cache main.swift Capture.swift HDR.swift Updates.swift -o "$app/Contents/MacOS/Studio"
 cp Info.plist "$app/Contents/"
+cp .cache/source.sha256 "$res/"
 cp *.js panel.html controls.json manifest.json bin/Release/net8.0/Engine.{dll,runtimeconfig.json,deps.json} "$res/"
 cp assets/Studio.icns assets/favicon.png LICENSE "$res/"
 ditto .cache/runtime "$res/runtime"

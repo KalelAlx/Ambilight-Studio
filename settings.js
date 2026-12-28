@@ -39,9 +39,39 @@ module.exports = function(ctx, status, onModeChange) {
             values[side+'Count']=Math.round(total*ends[i+1]/538)-Math.round(total*ends[i]/538);
         });
     }
+    // WLED exposes the configured limit in the LED settings form. leds.fps
+    // in /json/info is a measurement and can drop to zero on a static scene.
+    const rateField=fields.find(f=>f.key==='SendHz');
+    const limits=new Map();
+    const initial=ctx.config.get()||{};
+    if(valid(rateField,initial.WledMaxFPS))limits.set(initial.Wled,initial.WledMaxFPS);
+    const ceiling=address=>limits.get(address)||62;
+    let nextProbe=0;
+    function probeLimit(address){
+        if(Date.now()<nextProbe||!isPrivateIpv4(address))return;
+        nextProbe=Date.now()+60000;
+        request(address,'/settings/leds',4000,null,(error,code,text)=>{
+            if(error||code!==200||current.Wled!==address)return;
+            const field=(text.match(/<input\b[^>]*>/gi)||[]).find(tag=>/\sname\s*=\s*["']?FR["']?(?=\s|\/?>)/i.test(tag));
+            const max=Number(field?.match(/\smax\s*=\s*["']?(\d+)/i)?.[1]);
+            if(!valid(rateField,max))return;
+            nextProbe=Infinity;
+            serial(async()=>{
+                if(stopped||current.Wled!==address)return;
+                const previous=current;
+                limits.set(address,max);
+                current={...previous,SendHz:Math.min(previous.SendHz,max)};
+                persist(current);
+                if(previous.SendHz!==current.SendHz)await onModeChange(current,previous);
+            }).catch(()=>{nextProbe=0;});
+        });
+    }
     function load() {
         var old = ctx.config.get() || {}, values = {};
         fields.forEach(function(f){ values[f.key] = valid(f,old[f.key]) ? old[f.key] : f.default; });
+        // Preserve the former capture target without increasing the previous send rate.
+        if(integer(old.CaptureFPS))values.SendHz=Math.min(values.SendHz,Math.max(5,old.CaptureFPS));
+        values.SendHz=Math.min(values.SendHz,ceiling(values.Wled));
         // Flatten legacy baseline and trim once. persist() writes only current fields.
         ['Red','Green','Blue'].forEach(function(c){
             var trim=old['Trim'+c];
@@ -79,6 +109,7 @@ module.exports = function(ctx, status, onModeChange) {
     function persist(values){
         var data={};
         Object.keys(values).forEach(function(k){data[k]=values[k];});
+        data.WledMaxFPS=limits.get(values.Wled);
         data.savedWledStates=savedWledStates;
         ctx.config.set(data);
     }
@@ -125,7 +156,7 @@ module.exports = function(ctx, status, onModeChange) {
     async function readPower(){
         try {
             var value=await wledRequest(current.Wled,'/json/state',null,4000);
-            if(value && typeof value.on==='boolean')return {on:value.on};
+            if(value && typeof value.on==='boolean'){probeLimit(current.Wled);return {on:value.on};}
             return {on:null,reason:'Missing power state'};
         }catch(error){
             return {on:null,reason:error.code||error.message};
@@ -141,7 +172,7 @@ module.exports = function(ctx, status, onModeChange) {
             res.end(fs.readFileSync(path.join(__dirname,'panel.html')));return true;
         }
         if (sub === 'settings' && req.method === 'GET') {
-            json(res,{fields:fields,values:load(),version:require("./manifest.json").version});return true;
+            json(res,{fields:fields.map(f=>f===rateField?{...f,max:ceiling(current.Wled)}:f),values:load(),version:require("./manifest.json").version});return true;
         }
         if (sub === 'discover' && req.method === 'POST') {
             if (!discovery) discovery = require('./discover')().then(function(devices) {
@@ -229,6 +260,8 @@ module.exports = function(ctx, status, onModeChange) {
             return (switching?enterWled(next.Wled):Promise.resolve()).then(function(info){
                 if(stopped)throw Error('Shard stopped');
                 if(info && !explicitCounts && info.leds.count<=4096)adjustCounts(next,info.leds.count);
+                if(switching)nextProbe=0;
+                next.SendHz=Math.min(next.SendHz,ceiling(next.Wled));
                 persist(next);
                 current=next;
             }).catch(function(error){
@@ -246,6 +279,7 @@ module.exports = function(ctx, status, onModeChange) {
         });
     }
     route.remote=function(patch){return update(JSON.stringify(patch),true);};
+    route.maxFPS=()=>ceiling(current.Wled);
     route.values=load;
     route.readPower=readPower;
     route.start=function(){

@@ -20,7 +20,7 @@ internal sealed class Tuning
     [DataMember] public int Glow;
     [DataMember] public string GlowColor = "neutral";
     [DataMember(IsRequired=true)] public int Smooth = 125;
-    [DataMember(IsRequired=true)] public int SendHz = 62;
+    [DataMember(IsRequired=true)] public int SendHz = 60;
     [DataMember(IsRequired=true)] public string Source = "auto";
     [DataMember] public string SamplerSpeed = "adaptive";
     internal int SamplerDelay(int reported)
@@ -120,7 +120,7 @@ internal sealed class Tuning
                     var serializer=new DataContractJsonSerializer(typeof(Tuning));
                     var t=(Tuning)serializer.ReadObject(stream);
                     System.Net.IPAddress parsedIp;
-                    if (t.SendHz<5 || t.SendHz>62 || t.Depth<0 || t.Depth>48 ||
+                    if (t.SendHz<5 || t.SendHz>250 || t.Depth<0 || t.Depth>48 ||
                         t.ExtensionDistance<0 || t.ExtensionDistance>32 || t.EdgeDefinition<0 || t.EdgeDefinition>100 ||
                         t.Footprint<0 || t.Footprint>16 || t.LightDiffusion<0 || t.LightDiffusion>100 ||
                         t.Blend<0 || t.Blend>100 || t.Glow<0 || t.Glow>100 ||

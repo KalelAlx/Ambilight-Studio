@@ -22,7 +22,12 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
 
     func displayMode()->String {
         guard let m=CGDisplayCopyDisplayMode(CGMainDisplayID()) else{return "0,0,0"}
-        return "\(m.pixelWidth),\(m.pixelHeight),\(m.refreshRate)"
+        let main=NSScreen.screens.first { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == CGMainDisplayID() }
+        var hdr="unsupported"
+        if #available(macOS 15.0,*) {
+            hdr=(main?.maximumExtendedDynamicRangeColorComponentValue ?? 1)>1 ? "edr" : "sdr"
+        }
+        return "\(m.pixelWidth),\(m.pixelHeight),\(m.refreshRate),\(hdr)"
     }
     @objc func displayChanged(){
         if server.isRunning {try? input.fileHandleForWriting.write(contentsOf:Data((displayMode()+"\n").utf8))}

@@ -2,17 +2,30 @@
 
 [Back to Ambilight Studio](../README.md)
 
-The web app listens on a random loopback port. Native capture continues when you close the tab. The macOS host uses ScreenCaptureKit with SDR BT.709 video and 48 kHz stereo audio. Settings and diagnostics are stored under `~/Library/Application Support/Ambilight Studio`. The runtime folder contains the strip preview, capture rates and interruption history.
+The web app listens on a random loopback port. Native capture continues when you close the tab. The macOS host uses ScreenCaptureKit with SDR or HDR edge capture and 48 kHz stereo audio. Settings and diagnostics are stored under `~/Library/Application Support/Ambilight Studio`. The runtime folder contains the strip preview, capture rates and interruption history.
+
+On **Windows x64**, extract the entire download and run **Ambilight Studio.exe**. Double-click the tray icon to open the panel or right-click for capture controls and Quit. Settings and diagnostics are in `%LOCALAPPDATA%\Ambilight Studio`. Choose **Windows display** for primary-display SDR edge capture. Windows audio uses WASAPI loopback on the default playback device. Restart capture after switching playback devices. Chrome sharing is also available. Windows updates are manual.
 
 ## Capture settings
 
-Choose **Capture** to switch between Mac display and Chrome sharing. Source buttons act immediately. Apply settings to save the resolution and FPS target. Native uses the source pixel dimensions. At 5120 × 1440, the 75%, 50% and 25% options give 3840 × 1080, 2560 × 720 and 1280 × 360. The preview follows the source aspect ratio and the strip layout retains your saved LED counts. The engine accepts even dimensions up to 8192 pixels per side and 8192 × 4320 pixels total.
+Choose **Capture** to switch between native display capture and Chrome sharing. Source buttons act immediately. Apply settings to save the resolution and FPS target. Native uses the source pixel dimensions. At 5120 × 1440, the 75%, 50% and 25% options give 3840 × 1080, 2560 × 720 and 1280 × 360. The preview follows the source aspect ratio and the strip layout retains your saved LED counts. The engine accepts even dimensions up to 8192 pixels per side and 8192 × 4320 pixels total.
 
 Select **Capture → Show live edges** for a local preview of the sampled area before lighting effects. The center stays blank. The preview scales strip thickness and length together, so shallow strips can appear very thin. Leaving Capture or hiding the tab returns to the illustration. Studio holds the latest edge thumbnail in memory for the active capture session. The disk strip preview contains LED colors only.
 
-For the narrowest capture scope use **Mac display**. Studio requests a separate ScreenCaptureKit crop for each enabled edge with LEDs. The sampling mode and depth determine the strip thickness (1–48 pixels at the chosen resolution, with 0 selecting the outermost pixel). Four samples span the selected strip from the outermost pixel to the innermost. Odd widths are scaled into even NV12 buffers without widening the source crop. Screen Extension uses 14 pixels. Black-bar detection stays inside these strips, so a wider border can leave the LEDs dark. Audio-only mode registers no screen output.
+**Capture → Sync frame rate** sets one target for native or Chrome capture, both live previews and the outgoing WLED stream. The default is 60 fps. Existing setups use the lower of the previous capture and streaming targets. Studio reads the maximum from the connected WLED LED settings page and remembers it for that controller. Until the limit is known, Studio uses 62 fps as a fallback. This does not change the controller’s saved effects settings.
 
-Capture targets 60 fps by default, adjustable from 5 to 240. The display refresh rate, measured capture rate and WLED send rate are independent. Static screens, browser limits and processing load may reduce measured FPS. Reduce the capture resolution to prioritize frame rate.
+The preview counter shows actual redraws. Static edges may produce no new frames, and a browser cannot display more than its refresh rate. High targets can overload the controller or network. Reduce the target if lights stutter.
+
+On macOS, choose **Mac display** for native edge capture. Studio requests a separate ScreenCaptureKit crop for each enabled edge with LEDs. The sampling mode and depth determine the strip thickness (1–48 pixels at the chosen resolution, with 0 selecting the outermost pixel). Four samples span the selected strip from the outermost pixel to the innermost. Odd widths are scaled into even NV12 buffers without widening the source crop. Screen Extension uses 14 pixels. Black-bar detection stays inside these strips, so a wider border can leave the LEDs dark. Audio-only mode registers no screen output.
+
+
+## HDR capture
+
+In **Advanced → Capture → HDR capture**, choose **Auto** to follow the main display’s available brightness headroom, **HDR** to request HDR even when no extra headroom is reported, or **SDR** to keep the previous behavior. SDR is the default. Native HDR requires Apple Silicon and macOS 15 or later. Chrome sharing and macOS 14 use SDR.
+
+**HDR · Tone mapped** means Studio received a floating-point HDR capture stream. An SDR window can still appear inside that stream. If HDR capture fails, Studio retries in SDR. Restart capture to request HDR again.
+
+Studio maps extended linear sRGB edge colors into the LED strip’s 8-bit output range. Under **Highlight mapping**, start with **Balanced**. Choose **Preserve highlights** for more separation between bright areas or **Bright** to clip at reference white. In **Color → HDR reference white**, increase the reference to reduce brightness and keep more highlight detail. The scale treats relative white as 203 nits. This is a mapping convention, not a measurement of your display. The calibration preview simulates six brightness levels.
 
 ## Chrome capture
 

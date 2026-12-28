@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 app="Ambilight Studio.app"
+node scripts/version.cjs release
 version=$(node -p 'require("./manifest.json").version')
 file="Ambilight-Studio-v$version-macOS-arm64.zip"
 mkdir -p dist .cache

@@ -4,7 +4,7 @@
 
 <h1 align="center">Ambilight Studio</h1>
 
-<p align="center"><strong>Sync WLED backlighting with your screen and system audio.</strong><br>
+<p align="center"><strong>WLED screen and audio sync for macOS and Windows</strong><br>
 Map the LEDs behind your monitor, match colors to each edge, and tune how the lights react to sound.</p>
 
 <p align="center">
@@ -15,18 +15,35 @@ Map the LEDs behind your monitor, match colors to each edge, and tune how the li
 
 ![Ambilight Studio showing WLED screen sync, system audio meters and a live LED strip preview around an ultrawide monitor](docs/images/lighting.png)
 
-Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Use the menu bar to pause or resume sync, and open the local web app to adjust brightness, smoothing and color. Studio streams LED colors over your network using DDP or DNRGB.
+Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Use the Mac menu bar or Windows system tray to control capture, and open the local web app to adjust brightness, smoothing and color. Studio streams LED colors over your network using DDP or DNRGB.
 
-**Available now** · macOS 14 or later on Apple Silicon (ARM64). Windows support is planned. There is no Intel Mac build.
+## Choose your build
+
+| Platform | Native capture | Installation |
+| --- | --- | --- |
+| **macOS 14+ · Apple Silicon** | ScreenCaptureKit and system audio. Optional HDR on macOS 15+. | Extract the ZIP and move **Ambilight Studio.app** to Applications. Open it and allow capture permissions. |
+| **Windows x64 · Experimental** | Primary display in SDR and WASAPI system audio. | Extract the entire ZIP to a folder and run **Ambilight Studio.exe**. Double-click the tray icon to reopen Studio. |
+
+Both packages include Node.js and .NET. The Mac app is locally signed and unnotarized. The Windows app is unsigned. Your OS may warn or block launch. The Windows build was cross-compiled and its web panel checked on macOS. Native Windows capture, audio and tray controls still need testing on Windows. [Build from source](docs/development.md) · [Report a problem](https://github.com/KalelAlx/Ambilight-Studio/issues/new)
 
 ## Connect your WLED strip
 
-1. **Install Studio.** Extract the ZIP, move **Ambilight Studio.app** to Applications and open it. The beta is locally signed and has not been notarized by Apple. macOS may block the download. [Build from source](docs/development.md) if you prefer.
+1. **Open Studio.** Launch the app for your platform. The control panel opens in your browser.
 2. **Find your lights.** Power on your WLED controller and connect it to the same local network as your computer. Open **Guided setup** to discover it or enter its IPv4 address. Allow local network access when prompted.
 3. **Map the strip.** Set the starting corner, direction and LED count for each edge. Run the edge test to check which side lights up first.
-4. **Choose a lighting mode.** Follow the screen, react to system audio, or combine both. Allow the requested macOS capture permissions and apply your settings.
+4. **Choose a lighting mode.** Follow the screen, react to system audio, or combine both. Apply your settings.
 
-The menu bar icon reopens the controls. Native sync keeps running when you close the browser tab. For Chrome sharing, keep the sharing tab open.
+Use the menu bar or system tray to reopen the controls. Native sync keeps running when you close the browser tab. For Chrome sharing, keep the sharing tab open.
+
+## See how your display fits
+
+The diagram follows your display’s aspect ratio. Changing capture resolution preserves the layout and LED counts. Select a preview to see its full Capture panel.
+
+| 16:9 · 2560 × 1440 | 21:9 · 3440 × 1440 | 32:9 · 5120 × 1440 |
+| :---: | :---: | :---: |
+| [![Windows capture on a 16:9 QHD monitor](docs/images/display-2560.png)](docs/images/windows.png) | [![Ultrawide 3440 × 1440 capture on Mac](docs/images/display-3440.png)](docs/images/wide.png) | [![Super ultrawide 5120 × 1440 capture on Mac](docs/images/display-5120.png)](docs/images/capture.png) |
+
+**Capture → Sync frame rate** sets a common target for capture, live previews and WLED streaming. Studio reads the controller’s maximum when available. Actual rates depend on the display, network and LED hardware.
 
 ## Inside the app
 
@@ -38,15 +55,15 @@ The menu bar icon reopens the controls. Native sync keeps running when you close
 | [![System audio settings with bass, midrange and treble meters](docs/images/audio.png)](docs/images/audio.png) | [![RGB test pattern and controls for saturation, black cutoff, gamma and channel gains](docs/images/color.png)](docs/images/color.png) |
 | Calibrate sensitivity with a familiar song or scene. Let sound drive the lights or add accents to the screen colors. | Use test patterns to balance white, tune shadows and match the strip to your display. |
 
-*Screenshots show the app with sample data. Select an image to see the controls at full size.*
+*Screenshots show the Mac and Windows web panels with sample data. Select an image to see the controls at full size.*
 
 ## What does Studio capture?
 
-**Mac display** uses ScreenCaptureKit to request only the enabled strips along your screen edges. The center stays outside those crops. Choose **Capture → Show live edges** to inspect the sampled area. Black-bar detection works within the strips, so a wide border can leave an edge dark.
+**Windows display** reads enabled edge strips from the primary display. **Mac display** requests those strips through ScreenCaptureKit. The center stays outside those crops. Choose **Capture → Show live edges** to inspect the sampled area. Black-bar detection works within the strips, so a wide border can leave an edge dark.
 
 **Chrome share** gives Chrome access to the tab, window or screen you select. Studio’s sharing page sends only enabled edge strips and requested audio to the local lighting engine. Choose a single tab to limit what Chrome receives.
 
-**Mac audio sync** uses system audio without video frames. Protected video may appear black in screen modes.
+**Audio-only sync** uses system audio without video frames. Protected video may appear black in screen modes.
 
 [Compare capture settings and performance](docs/setup.md#capture-settings) · [Set up Chrome sharing](docs/setup.md#chrome-capture)
 
@@ -62,7 +79,7 @@ A missed status check leaves an active stream running. A confirmed power-off sto
 Yes. Enable optional MQTT controls to manage Studio from Home Assistant. [Configure your broker](docs/setup.md#optional-home-assistant-controls)
 
 **How do I update?**<br>
-Starting with Beta 3, choose **Check for Updates…** in the menu bar. Studio checks GitHub Releases on request and verifies the download and signing identity before installation. Older public builds need a one-time manual upgrade. [How updates preserve capture permissions](docs/development.md#keeping-macos-capture-permission-across-updates)
+On Windows, quit Studio and extract the new ZIP to a fresh folder. Settings stay in `%LOCALAPPDATA%\Ambilight Studio`. On macOS from Beta 3 onward, choose **Check for Updates…** in the menu bar. Studio checks GitHub Releases on request and verifies the download and signing identity before installation. Older public builds need a one-time manual upgrade. [How updates preserve capture permissions](docs/development.md#keeping-macos-capture-permission-across-updates)
 
 ## Development
 

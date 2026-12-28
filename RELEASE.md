@@ -1,16 +1,34 @@
-## Ambilight Studio · Beta 3
+## Ambilight Studio · 2026.12.0-beta.9
 
-Bring screen colors and sound to your WLED strip. This desktop beta is available for **macOS 14+ on Apple Silicon (arm64)**. Windows support is planned.
+Bring screen colors and sound to your WLED strip. This beta adds a **Windows x64 preview** alongside **macOS 14+ on Apple Silicon**. Both packages include Node.js and .NET.
 
 ### Install
 
-Download **Ambilight-Studio-v0.9.138-beta.3-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls. Node.js and .NET are bundled.
+**Windows x64** — Download **Ambilight-Studio-2026.12.0-beta.9-win-x64.zip**. Extract the entire folder and launch **Ambilight Studio.exe**. Double-click the tray icon to reopen the controls. Right-click it to start, stop or restart capture, or quit Studio. The Windows executable is unsigned and Windows may warn when opening it.
 
-The included SHA-256 file lets you check the ZIP. The app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v0.9.138-beta.3#development) are available.
+Windows supports primary-display SDR edge capture, WASAPI system audio and Chrome sharing. The package was cross-compiled and its web panel tested on macOS. Native capture, audio and tray behavior still need testing on Windows. [Report a Windows issue](https://github.com/KalelAlx/Ambilight-Studio/issues/new) with your Windows version, display resolution and capture mode.
+
+**macOS arm64** — Download **Ambilight-Studio-v2026.12.0-beta.9-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls.
+
+Each ZIP has a matching SHA-256 file. The Mac app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v2026.12.0-beta.9#development) are available.
+
+### Combined screen and audio sync
+
+Picture intensity now preserves screen brightness during quiet passages and lifts dim colors with sound. A nonzero minimum glow lets dark edges respond. Disabled edges and true black with zero glow stay off.
+
+### Native HDR capture
+
+On Apple Silicon with macOS 15 or later, choose **Advanced → Capture → HDR capture** to follow the display or request HDR. Adjust highlight mapping and reference white for your LED strip. The default remains SDR. Chrome sharing uses SDR.
+
+### Sync frame rate and preview
+
+Choose **Capture → Sync frame rate** for one target across screen capture, live previews and WLED streaming. Studio reads the controller’s maximum when available. Preview lighting now fades evenly around the monitor with extra space beyond each edge.
 
 ### Updating Studio
 
-If you have the public Beta 1 or Beta 2, quit Studio and replace your existing app with this download once. Keep it in the same location. Your settings stay in Application Support.
+**Windows** — Quit Studio and extract the next release into a fresh folder. Settings stay in `%LOCALAPPDATA%\Ambilight Studio`.
+
+**macOS** — If you have the public Beta 1 or Beta 2, quit Studio and replace your existing app with this download once. Keep it in the same location. Your settings stay in Application Support.
 
 Starting with Beta 3, choose **Check for Updates…** from the Studio menu bar. Checks include GitHub prereleases and run only when requested. Choose **Install and Restart** to update in place. Studio verifies the SHA-256 digest, version, Apple Silicon binary and signing identity before replacing the app.
 
@@ -18,4 +36,4 @@ The updater requires a writable installation folder and rejects builds signed wi
 
 ### Beta notes
 
-Native capture uses the main display. Chrome sharing needs the Studio tab to stay open. Protected video may appear black. Tested on macOS 27 with Apple Silicon. No Intel or Windows binary is included in this release.
+Native capture uses the main display. Chrome sharing needs the Studio tab to stay open. Protected video may appear black. Tested on macOS 27 with Apple Silicon. Intel Macs are unsupported.

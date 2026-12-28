@@ -8,6 +8,18 @@ Install Xcode Command Line Tools, Node.js with npm, the .NET 8 SDK, Python 3 and
 
 The script compiles and tests the engine, signs the staged app using the existing local identity, and verifies it against the previous signed release before swapping bundles. Run it with access to the login Keychain. If signing fails, the current app stays in place.
 
+## Build the Windows x64 package
+
+Run `./build-windows.sh` on the development Mac configured above. It runs the shared build and version checks, then cross-compiles the Windows Forms tray host, capture helper and engine. The first run requires NuGet access. The script verifies the Windows Node.js runtime checksum and outputs a self-contained ZIP under `dist/`.
+
+Extract the ZIP on Windows. Run `./smoke.ps1` in PowerShell from the extracted folder to check the engine and local web panel with a temporary profile. Separately test the tray menu, native screen capture, system audio, combined mode and Chrome sharing with a controller. Windows packaging currently produces an unsigned build.
+
+## Versioning
+
+Studio uses `YYYY.M.0-beta.N`. For example, `2026.12.0-beta.4` is the fourth beta in the sequence carried over from Beta 3. The macOS short version is `2026.12.0` and its build number is `2026.12.4`.
+
+Run `./build.sh` from the workspace. It uses the local year and month, starts a new beta sequence at 1 when the month changes, and advances the beta for changed app inputs compared with the last workspace build. Rebuilding identical inputs in the same month keeps the same version. The packaging script checks the signed source fingerprint and rejects an existing local tag. The build leaves the installed Applications copy alone.
+
 ## Keeping macOS capture permission across updates
 
 Choose **Check for Updates…** in the Studio menu bar. Checks run only when requested and include GitHub prereleases. Choose **Install and Restart** to download the ARM64 ZIP. Studio checks GitHub’s SHA-256 digest, the signed version, and the existing macOS signing identity before exchanging the app bundles in place. The app must be in a writable folder. Settings remain in Application Support. Chrome shares need to be selected again after restarting.
@@ -22,7 +34,7 @@ Run these commands from the project root after building. The capture tests use s
 
 ```sh
 npm ci --ignore-scripts
-node --test tests/depth.cjs tests/power.cjs tests/wled-link.cjs
+node --test tests/version.cjs tests/depth.cjs tests/power.cjs tests/wled-link.cjs
 python3 test-input.py
 node tests/share.cjs
 ```

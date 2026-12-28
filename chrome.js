@@ -90,7 +90,7 @@ else (()=>{
   }
   choose.disabled=true
   let s
-  const fps=saved.CaptureFPS||60
+  const fps=saved.SendHz||60
   try{
    const media=await navigator.mediaDevices.getDisplayMedia({
     video:{frameRate:{ideal:fps,max:fps},width:{ideal:8192},height:{ideal:4320}},audio:(saved.Lighting==='tv-audio'||(saved.Lighting==='screen-audio'&&saved.AudioBlend>0))&&{suppressLocalAudioPlayback:false},

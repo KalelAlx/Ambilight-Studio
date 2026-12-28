@@ -23,7 +23,15 @@ module.exports = function(address, pathname, timeout, body, cb, port) {
             if(size>65536)return finish(Error('WLED response exceeds 64 KB'));
             chunks.push(chunk);
         });
-        res.on('end',function(){finish(null,res.statusCode,Buffer.concat(chunks).toString('utf8'));});
+        res.on('end',function(){
+            if(done)return;
+            var data=Buffer.concat(chunks);
+            if(res.headers['content-encoding']==='gzip'){
+                try {data=require('zlib').gunzipSync(data,{maxOutputLength:262144});}
+                catch(e){return finish(e);}
+            }
+            finish(null,res.statusCode,data.toString('utf8'));
+        });
         res.on('error',finish);
         res.on('aborted',function(){finish(Error('WLED response interrupted'));});
         res.on('close',function(){if(!done)finish(Error('WLED response closed'));});

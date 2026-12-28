@@ -2,18 +2,21 @@ import ScreenCaptureKit
 import AVFoundation
 
 final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
+    var mapper:HDRMapper?
     var streams=[SCStream]()
     var sides=[ObjectIdentifier:Int]()
     var strips=[Data](repeating:Data(),count:4)
     var header=Data()
     var scheduled=false
     var interval=0.016
+    var lastFlush=0.0
     var width=0,height=0,band=0,mask=0
 
     // Independent streams can be idle when only another edge changes.
     func flush(){
         scheduled=false
         for i in 0..<4 where mask & (1<<i) != 0 && strips[i].isEmpty {return}
+        lastFlush=ProcessInfo.processInfo.systemUptime
         output.write(header)
         for strip in strips where !strip.isEmpty {output.write(strip)}
     }
@@ -40,8 +43,11 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
         mask=picture ? Int(CommandLine.arguments[7]) ?? 0 : 0
         guard (1...48).contains(depth),width<=8192,height<=8192,
               width*height<=8192*4320, (!picture || (1...15).contains(mask)) else {exit(1)}
+        if #available(macOS 15.0,*),picture,CommandLine.arguments.count>=11,CommandLine.arguments[8]=="hdr" {
+            mapper=HDRMapper(reference:Int(CommandLine.arguments[9]) ?? 203,curve:CommandLine.arguments[10])
+        }
         interval=1/Double(fps)
-        header=[width,height,depth,mask].map{UInt16($0)}.withUnsafeBytes{Data($0)}
+        header=[width,height,depth,mask | (mapper == nil ? 0 : 0x8000)].map{UInt16($0)}.withUnsafeBytes{Data($0)}
         let sx=Double(display.width)/Double(width),sy=Double(display.height)/Double(height)
         for i in 0..<4 where picture ? mask & (1<<i) != 0 : i==0 {
             let config=SCStreamConfiguration()
@@ -54,8 +60,14 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
             // Stretch odd crops into even NV12 planes without widening the source.
             config.preservesAspectRatio=false
             config.scalesToFit=true
-            config.pixelFormat=kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
-            config.colorMatrix=kCVImageBufferYCbCrMatrix_ITU_R_709_2
+            if #available(macOS 15.0,*),mapper != nil {
+                config.captureDynamicRange = .hdrCanonicalDisplay
+                config.pixelFormat=kCVPixelFormatType_64RGBAHalf
+                config.colorSpaceName=CGColorSpace.extendedLinearSRGB
+            } else {
+                config.pixelFormat=kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+                config.colorMatrix=kCVImageBufferYCbCrMatrix_ITU_R_709_2
+            }
             config.minimumFrameInterval=CMTime(value:1,timescale:picture ? fps : 1)
             config.showsCursor=false
             config.capturesAudio=audio && streams.isEmpty
@@ -100,20 +112,37 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
             }
             let w=i%2==0 ? width : band,h=i%2==0 ? band : height
             guard CVPixelBufferGetWidth(pixel)==w,CVPixelBufferGetHeight(pixel)==h,
-                  CVPixelBufferGetPlaneCount(pixel)==2,CVPixelBufferLockBaseAddress(pixel,.readOnly)==kCVReturnSuccess else{return}
+                  CVPixelBufferLockBaseAddress(pixel,.readOnly)==kCVReturnSuccess else{return}
             defer{CVPixelBufferUnlockBaseAddress(pixel,.readOnly)}
-            var packed=Data(capacity:w*h*3/2)
-            for plane in 0...1 {
-                let stride=CVPixelBufferGetBytesPerRowOfPlane(pixel,plane)
-                guard let bytes=CVPixelBufferGetBaseAddressOfPlane(pixel,plane)?.assumingMemoryBound(to:UInt8.self) else{return}
-                let rows=h >> plane
-                if stride==w {packed.append(bytes,count:w*rows)}
-                else {for row in 0..<rows{packed.append(bytes+row*stride,count:w)}}
+            if let mapper {
+                guard CVPixelBufferGetPixelFormatType(pixel)==kCVPixelFormatType_64RGBAHalf,
+                      let base=CVPixelBufferGetBaseAddress(pixel) else {
+                    fputs("HDR pixel format unavailable\n",stderr);exit(1)
+                }
+                if strips[i].isEmpty,let space=CVImageBufferGetColorSpace(pixel)?.takeUnretainedValue(),
+                   space.name != nil && !CFEqual(space.name,CGColorSpace.extendedLinearSRGB) {
+                    fputs("Unexpected HDR color space \(String(describing:space.name))\n",stderr);exit(1)
+                }
+                strips[i]=mapper.convert(base.assumingMemoryBound(to:UInt16.self),
+                    stride:CVPixelBufferGetBytesPerRow(pixel)/2,width:w,height:h)
+            } else {
+                guard CVPixelBufferGetPlaneCount(pixel)==2 else{return}
+                var packed=Data(capacity:w*h*3/2)
+                for plane in 0...1 {
+                    let stride=CVPixelBufferGetBytesPerRowOfPlane(pixel,plane)
+                    guard let bytes=CVPixelBufferGetBaseAddressOfPlane(pixel,plane)?.assumingMemoryBound(to:UInt8.self) else{return}
+                    let rows=h >> plane
+                    if stride==w {packed.append(bytes,count:w*rows)}
+                    else {for row in 0..<rows{packed.append(bytes+row*stride,count:w)}}
+                }
+                strips[i]=packed
             }
-            strips[i]=packed
             if !scheduled {
                 scheduled=true
-                queue.asyncAfter(deadline:.now()+interval){self.flush()}
+                // Wait only for the remainder of this frame, not another full
+                // frame after the next ScreenCaptureKit callback.
+                let remaining=lastFlush+interval-ProcessInfo.processInfo.systemUptime
+                queue.asyncAfter(deadline:.now()+max(0,remaining)){self.flush()}
             }
         }
     }

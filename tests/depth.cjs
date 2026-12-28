@@ -36,3 +36,24 @@ test('preview scales strip thickness and length equally on every edge',()=>{
  }
  assert.deepEqual(geometry({width:5120,height:1440,band:16}),[[40,40,320,1],[359,40,1,90],[40,129,320,1],[40,40,1,90]])
 })
+
+test('uniform lighting has equal falloff and fades before the canvas boundary',()=>{
+ const html=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+ let pixels
+ const layer={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(4*w*h)}),putImageData:img=>pixels=img.data})}
+ const art=new Function('document',html.slice(html.indexOf('function previewSlot('),html.indexOf('function previewRgb('))+'return {monitorBounds,createWallLight}')({createElement:()=>layer})
+ for(const [width,height] of [[5120,1440],[1920,1080],[1080,1920]]){
+  const bounds=art.monitorBounds({width,height})
+  let rect
+  art.createWallLight(bounds)({save(){},restore(){},drawImage(_, ...args){rect=args}},'ÿ'.repeat(144),{TopCount:16,RightCount:8,BottomCount:16,LeftCount:8,Offset:0,StartCorner:'top-left'})
+  const [x,y,w,h]=rect
+  const alpha=(i,j)=>pixels[4*(j*layer.width+i)+3]
+  for(let i=0;i<layer.width;i++)assert.equal(alpha(i,0)+alpha(i,layer.height-1),0)
+  for(let j=0;j<layer.height;j++)assert.equal(alpha(0,j)+alpha(layer.width-1,j),0)
+  const sample=(a,b)=>alpha(Math.floor((a-x)*layer.width/w),Math.floor((b-y)*layer.height/h))
+  for(const d of [8,17,30,40]){
+   const top=sample(200,bounds.y-4-d),side=sample(bounds.x-4-d,bounds.y+bounds.h/2)
+   assert.ok(Math.abs(top-side)<28&&top>0&&side>0)
+  }
+ }
+})

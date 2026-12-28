@@ -411,7 +411,7 @@ input,select{font-size:1rem;line-height:1.25}
 <nav id="tabs" aria-label="Settings groups"></nav>
 <form id="form" novalidate><div id="walk"><div><div id="groups"></div><div id="guideReview" hidden></div></div>
 <div id="visual" hidden><div id="tvFrame"><canvas id="guideArt" width="800" height="548" aria-describedby="artTitle artDetail"></canvas><button id="calStart" type="button" hidden>Calibrate</button><button id="edgeCalibrate" type="button" hidden>Calibrate</button></div>
-<strong id="artTitle"></strong><small id="artDetail"></small>
+<strong id="artTitle"></strong><small id="artDetail"></small><small id="previewRate" hidden></small>
 <div id="liveControls" hidden>
 <button id="liveEdges" type="button" aria-pressed="false" style="margin:12px auto 4px">Show live edges</button>
 <small id="edgePrivacy"></small>
@@ -520,7 +520,7 @@ function fill(d){
 }
 var activeGroup='Lighting';
 function applies(f,v){
- if(['Source','Fallback','SamplerSpeed','InterleaveSampler','InterpolateSampler','Hdr','Reference','AutoGameRecovery'].includes(f.key))return false;
+ if(['Source','Fallback','SamplerSpeed','InterleaveSampler','InterpolateSampler','AutoGameRecovery'].includes(f.key))return false;
  var picture=v.Lighting!=='tv-audio', combined=v.Lighting==='screen-audio';
  if(f.key==='Zones')return false;
  if(f.key==='SampleMode'&&v.Source==='sampler'&&v.Fallback===4)return false;
@@ -538,7 +538,9 @@ function applies(f,v){
   if(f.key==='PictureAudioReaction')return combined;
   return true;
  }
- if(f.key==='CaptureScale'||f.key==='CaptureFPS')return picture;
+ if(f.key==='SendHz')return true;
+ if(f.key==='HdrCurve')return picture&&v.Hdr!=='off';
+ if(f.key==='CaptureScale')return picture;
  if(f.group==='Capture'&&!picture)return false;
  if(['ExtensionDistance','EdgeDefinition','LightDiffusion','Footprint'].indexOf(f.key)>=0)
   return picture&&v.Source!=='sampler'&&v.SampleMode==='extension';
@@ -559,7 +561,7 @@ function setView(v){
   button.setAttribute('aria-pressed',String(v.UiView===button.dataset.view));
  });
  if(guiding)renderGuide(v);
- var basic=['CaptureScale','CaptureFPS','Wled','AudioBlend','AudioSensitivity','AudioSmoothing'];
+ var basic=['CaptureScale','SendHz','Wled','AudioBlend','AudioSensitivity','AudioSmoothing'];
  el('profileRow').hidden=v.Lighting==='tv-audio';
  el('profile').value=customProfile?'Custom':Object.keys(profiles).filter(function(name){
   var preset=profiles[name];
@@ -681,7 +683,7 @@ var patches=[
 function sendPattern(n){
  var v=values(),id=n?calibrationSteps()[n-1][1]:0;
  var body={step:id,values:[v.Red,v.Green,v.Blue,v.Gamma,v.Saturation]};
- if(body.step===7)body.values.push(v.Reference);
+ if(body.step===7)body.values.push(v.Reference,['balanced','detail','clip'].indexOf(v.HdrCurve));
  patternQueue=patternQueue.then(function(){
   if(n&&(n!==step||document.hidden||calMethod!=='Manual'))return;
   return request('calibrate',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
@@ -1491,7 +1493,7 @@ var setupSteps=[
  {title:'Connect your WLED controller',groups:['Connections'],keys:['Wled','Protocol'],help:'Find WLED or enter its address. Keep DDP unless you use DNRGB. Turn on WLED to start capture.'},
  {title:'Map your strip',groups:['Strip'],check:true,help:'Match the lights to the front view. The arrow marks LED 1 and strip direction. Count LEDs even on disabled edges.'},
  {title:'Choose your lighting',groups:['Lighting'],help:'Choose what drives the lights. Try Zen for softer transitions or Custom to tune the sliders.'},
- {title:'Choose picture capture',groups:['Capture'],keys:['CaptureScale','CaptureFPS','Bars','SampleMode','Depth'],help:'Choose the Mac display or share from Chrome. Select the resolution and frame rate for picture sync.'},
+ {title:'Choose picture capture',groups:['Capture'],keys:['CaptureScale','SendHz','Bars','SampleMode','Depth'],help:'Choose the Mac display or share from Chrome. Select the resolution and frame rate for picture sync.'},
  {title:'Tune the sound response',groups:['Mac audio'],help:'Play music or a video with sound. Choose a lighting effect and adjust sensitivity. In combined mode, raise audio intensity to make accents more visible.'},
  {title:'Calibrate the colors',groups:['Color'],help:'Choose Camera, Presets or Manual. Preview the colors on the strip before saving.'},
  {title:'Review your setup',groups:[],review:true,help:'Check your strip output. Go back to adjust a step or finish to return to settings.'}
@@ -1521,10 +1523,25 @@ function scaledSize(source,percent){
 }
 function updateDimensions(v){
  if(!inputs.CaptureScale)return;
+ var rate=inputs.SendHz;
+ if(rate){
+  var limit=Number(rate.main.max);
+  var tip=rate.main.closest('.row').querySelector('small');
+  var message='Capture, live previews and WLED streaming · '+limit+' fps maximum.'+
+   (v.SendHz>=80?' High rates are experimental. Reduce FPS if lighting stutters.':' Actual rates depend on the source and controller.');
+  if(tip.textContent!==message)tip.textContent=message;
+ }
  var size=sourceSize(),w=size.width,h=size.height;
  var description=w+' × '+h+' · '+ratioText(w,h);
  if(sourceMode==='mac'&&size.hz)description+=' · '+size.hz+' Hz';
  if(actualFPS!==null&&v.Lighting!=='tv-audio')description+=' · '+actualFPS+' fps measured';
+ if(v.Lighting!=='tv-audio'){
+  var status=sourceMode==='chrome'?'Chrome · SDR':captureInfo.hdr?'HDR · Tone mapped':
+   saved.Hdr==='off'?'SDR':size.hdr==='unsupported'?'SDR · HDR requires macOS 15':
+   captureInfo.fallback?'SDR · HDR unavailable, restart capture to retry':
+   saved.Hdr==='auto'&&size.hdr!=='edr'?'SDR · No display headroom':'Waiting for HDR frames';
+  description+=' · '+status;
+ }
  el('sourceLabel').textContent=description;
  for(var option of inputs.CaptureScale.main.options){
   var dims=scaledSize(size,+option.value);
@@ -1536,22 +1553,26 @@ var captureInfo={width:0,height:0,rows:null,columns:null,hdr:null},captureArt;
 function previewSignature(){
  return [captureInfo.width,captureInfo.height,captureInfo.rows,captureInfo.columns,captureInfo.hdr].join('/');
 }
-function captureLayout(v,leds,tvHdr){
+function captureLayout(v,leds,activeHDR){
  var sampler=v.Source==='sampler',hybrid=v.Source==='hybrid';
  return {sampler:sampler,hybrid:hybrid,
-  hdr:!sampler&&(v.Hdr==='on'||(v.Hdr==='auto'&&tvHdr===true)),
+  hdr:!sampler&&activeHDR===true,
   zones:v.ZonesMode==='match'?Math.min(538,v.TopCount+v.RightCount+v.BottomCount+v.LeftCount||leds):v.Zones,
   probes:sampler?v.Fallback:hybrid?4:0};
 }
 function captureSummary(data,text){
  sourceMode=data.source||'mac';
+ if(inputs.SendHz&&data.maxFPS){
+  inputs.SendHz.main.max=inputs.SendHz.range.max=String(data.maxFPS);
+ }
  displayInfo=data.display||displayInfo;
  sharedSize=data.sharedSize||null;
  actualFPS=(text.match(/capture ([\d.]+)\/s/)||[])[1]||null;
- if(fields.length)updateDimensions(values());
  function inset(match){return match?Math.min(.34,parseFloat(match[1].replace(',','.'))/100):null;}
  var plane=text.match(/(\d+)x(\d+) video plane/);
- if(typeof data.tvHdr==='boolean')captureInfo.hdr=data.tvHdr;
+ captureInfo.hdr=/HDR EDR/.test(text);
+ captureInfo.fallback=data.hdrFallback;
+ if(fields.length)updateDimensions(values());
  if(plane){captureInfo.width=+plane[1];captureInfo.height=+plane[2];}
  var rows=inset(text.match(/top\/bottom inset ([\d.,]+)\s*%/)),columns=inset(text.match(/side inset ([\d.,]+)\s*%/));
  if(rows!==null)captureInfo.rows=rows;
@@ -1612,6 +1633,7 @@ function relativeToWhite(rgb,white){
 }
 // The display, wall light and LED tape all share this rectangle. One design
 // unit is the same distance in both directions, regardless of aspect ratio.
+var glowMargin=12;
 function monitorBounds(size){
  var scale=Math.min(320/size.width,240/size.height);
  var w=size.width*scale,h=size.height*scale;
@@ -1621,20 +1643,23 @@ function createWallLight(bounds){
  var layer=document.createElement('canvas');
  var left=bounds.x-4,right=400-left,top=bounds.y-4,bottom=bounds.bottom+4;
  var spanX=right-left,spanY=bottom-top;
- layer.width=160;layer.height=Math.ceil(bounds.canvasHeight*.4);
+ var margin=glowMargin,wallWidth=400+2*margin,wallHeight=bounds.canvasHeight+2*margin;
+ layer.width=Math.ceil(wallWidth*.45);layer.height=Math.ceil(wallHeight*.45);
  var ctx=layer.getContext('2d'),image=ctx.createImageData(layer.width,layer.height);
  var pixels=[],sources=[],weights=[],ends=[],offsets=new Uint8Array(48);
  var lastFrame,lastLayout,lastLive,lastWhite;
  var lengths=[16,8,16,8];
  for(var y=0;y<layer.height;y++)for(var x=0;x<layer.width;x++){
-  var px=(x+.5)*400/layer.width,py=(y+.5)*bounds.canvasHeight/layer.height;
+  var px=(x+.5)*wallWidth/layer.width-margin,py=(y+.5)*wallHeight/layer.height-margin;
   if(px>left+5&&px<right-5&&py>top+5&&py<bottom-5)continue;
   // Fade around the bezel, including rounded corners, before the canvas boundary.
   var gapX=Math.max(left-px,px-right,0),gapY=Math.max(top-py,py-bottom,0);
   var distance=Math.sqrt(gapX*gapX+gapY*gapY);
-  if(distance>=32)continue;
-  var fade=Math.min(1,(32-distance)/22);
-  fade=fade*fade*(3-2*fade);
+  // Color depends on the nearby LEDs. Brightness depends only on distance
+  // to the bezel so short ultrawide edges cannot accumulate a longer halo.
+  if(distance>=46)continue;
+  var fade=Math.min(1,(46-distance)/18);
+  fade=fade*fade*(3-2*fade)*(.62*Math.exp(-distance*distance/168)+.33*Math.exp(-distance*distance/850));
   var first=sources.length,sum=0;
   for(var side=0;side<4;side++){
    var n=lengths[side];
@@ -1643,14 +1668,15 @@ function createWallLight(bounds){
     var dx=px-[left+spanX*t,right,right-spanX*t,left][side];
     var dy=py-[top,top+spanY*t,bottom,bottom-spanY*t][side];
     if(side%2){var tmp=dx;dx=dy;dy=tmp;}
-    if(Math.abs(dx)>66||Math.abs(dy)>36)continue;
+    if(Math.abs(dx)>78||Math.abs(dy)>48)continue;
     var w=.34*Math.exp(-dx*dx/610-dy*dy/130)+.13*Math.exp(-dx*dx/1150-dy*dy/570);
-    if(w<.002)continue;
+    w*=(side%2?spanY:spanX)/n;
+    if(w<.001)continue;
     sources.push([0,16,24,40][side]+j);weights.push(w);sum+=w;
    }
   }
   if(sum){
-   for(var k=first;k<weights.length;k++)weights[k]*=fade/Math.max(1,sum/.93);
+   for(var k=first;k<weights.length;k++)weights[k]*=fade/sum;
    pixels.push(4*(y*layer.width+x));ends.push(sources.length);
   }
  }
@@ -1698,7 +1724,7 @@ function createWallLight(bounds){
    }
    ctx.putImageData(image,0,0);lastFrame=frame;
   }
-  c.save();c.imageSmoothingEnabled=true;c.drawImage(layer,0,0,400,bounds.canvasHeight);c.restore();
+  c.save();c.imageSmoothingEnabled=true;c.drawImage(layer,-margin,-margin,wallWidth,wallHeight);c.restore();
  };
 }
 // Mirror Tuning.Correct for the draft preview without sending settings to WLED.
@@ -1717,9 +1743,10 @@ function previewRgb(v,r,g,b,primary){
  var scale=peak>220&&Math.max.apply(null,gains)>100?(255-1225/(peak-185))/peak:1;
  return relativeToWhite(rgb.map(function(x){return x*scale;}),saved);
 }
-function referenceGray(nits,reference){
- var light=nits/Math.max(1,reference);
- return Math.round(255*Math.pow(light<=.8?light:1-.04/(light-.6),1/2.4));
+function referenceGray(nits,reference,curve){
+ var light=nits/Math.max(1,reference),knee=curve==='detail'?.4:curve==='clip'?1:.75;
+ var x=light<=knee?light:1-(1-knee)*(1-knee)/(light+1-2*knee);
+ return Math.round(255*(x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055));
 }
 // The example starts as RGB artwork. Convert to limited-range video samples
 // before applying the same four-read rules as Colour.AggregateSamples.
@@ -1819,7 +1846,10 @@ function edgeColor(colors,method,sampler){
 var zoneLayout='';
 var edgeSession=null,edgeImage=null;
 function closeEdges(){
- if(edgeSession)edgeSession.abort();
+ if(edgeSession){
+  edgeSession.close();
+  cancelAnimationFrame(edgeSession.paint);
+ }
  edgeSession=edgeImage=null;
 }
 function edgePreviewRects(frame,bounds){
@@ -1829,30 +1859,52 @@ function edgePreviewRects(frame,bounds){
 }
 function decodeEdge(data,i,frame){
  if(!data)return null;
- var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
- canvas.width=i%2?frame.thumbBand:frame.thumbWidth;
- canvas.height=i%2?frame.thumbHeight:frame.thumbBand;
- var image=ctx.createImageData(canvas.width,canvas.height),rgb=atob(data);
+ var width=i%2?frame.thumbBand:frame.thumbWidth,height=i%2?frame.thumbHeight:frame.thumbBand;
+ var canvas=edgeImage&&edgeImage.edges[i];
+ if(!canvas||canvas.width!==width||canvas.height!==height){
+  canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
+  canvas.pixels=canvas.getContext('2d').createImageData(width,height);
+ }
+ var image=canvas.pixels,rgb=atob(data);
  for(var j=0,k=0;j<rgb.length;){
   image.data[k++]=rgb.charCodeAt(j++);image.data[k++]=rgb.charCodeAt(j++);
   image.data[k++]=rgb.charCodeAt(j++);image.data[k++]=255;
  }
- ctx.putImageData(image,0,0);return canvas;
+ canvas.getContext('2d').putImageData(image,0,0);return canvas;
 }
-async function pollEdges(session){
- if(session!==edgeSession)return;
- var frame=null;
- try{
-  frame=await request('edge-preview',{signal:session.signal,cache:'no-store'});
-  if(frame)frame.edges=frame.edges.map(function(data,i){return decodeEdge(data,i,frame);});
- }catch(e){frame=null;}
- if(session!==edgeSession)return;
- edgeImage=frame;guideArt();
- if(session===edgeSession)setTimeout(function(){pollEdges(session);},125);
+function paintEdges(ctx,bounds){
+ var rects=edgePreviewRects(edgeImage,bounds);
+ edgeImage.edges.forEach(function(strip,i){if(strip)ctx.drawImage(strip,...rects[i]);});
+}
+function streamEdges(){
+ var session=edgeSession=new EventSource('edge-preview');
+ session.onmessage=function(event){
+  if(session!==edgeSession)return;
+  session.latest=event.data;
+  if(session.paint)return;
+  session.paint=requestAnimationFrame(function(){
+   session.paint=0;
+   if(session!==edgeSession)return;
+   var frame=JSON.parse(session.latest);
+   if(!frame){edgeImage=null;guideArt();return;}
+   var same=edgeImage&&frame.width===edgeImage.width&&frame.height===edgeImage.height&&
+    frame.band===edgeImage.band&&frame.edges.every(function(data,i){return !!data===!!edgeImage.edges[i];});
+   frame.edges=frame.edges.map(function(data,i){return decodeEdge(data,i,frame);});
+   edgeImage=frame;
+   // The monitor and caption only need a redraw when the geometry changes.
+   session.count=(session.count||0)+1;
+   if(same)paintEdges(el('guideArt').getContext('2d'),monitorBounds(frame));
+   else guideArt();
+  });
+ };
+ session.onerror=function(){
+  if(session===edgeSession){cancelAnimationFrame(session.paint);session.paint=0;edgeImage=null;guideArt();}
+ };
 }
 el('liveEdges').onclick=function(){
  if(edgeSession)closeEdges();
- else {edgeSession=new AbortController();pollEdges(edgeSession);}
+ else streamEdges();
  guideArt();
 };
 document.addEventListener('visibilitychange',function(){
@@ -1882,11 +1934,12 @@ function guideArt(){
  var size=edgeImage||sourceSize(),bounds=monitorBounds(size);
  var X=bounds.x,Y=bounds.y,W=bounds.w,H=bounds.h,B=bounds.bottom,C=Y+H/2;
  var density=Math.max(3,Math.ceil(devicePixelRatio));
- if(c.canvas.width!==400*density)c.canvas.width=400*density;
- if(c.canvas.height!==bounds.canvasHeight*density)c.canvas.height=bounds.canvasHeight*density;
- c.setTransform(density,0,0,density,0,0);
- c.clearRect(0,0,400,bounds.canvasHeight);
- el('calStart').style.top=el('edgeCalibrate').style.top=(100*C/bounds.canvasHeight)+'%';
+ var margin=group==='Strip'?0:glowMargin,canvasWidth=400+2*margin,canvasHeight=bounds.canvasHeight+2*margin;
+ if(c.canvas.width!==canvasWidth*density)c.canvas.width=canvasWidth*density;
+ if(c.canvas.height!==canvasHeight*density)c.canvas.height=canvasHeight*density;
+ c.setTransform(density,0,0,density,margin*density,margin*density);
+ c.clearRect(-margin,-margin,canvasWidth,canvasHeight);
+ el('calStart').style.top=el('edgeCalibrate').style.top=(100*(C+margin)/canvasHeight)+'%';
  function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
  function gradient(colors){
   var g=c.createLinearGradient(X,Y,X+W,B);
@@ -2118,7 +2171,7 @@ function guideArt(){
    }
   },caption:sampler?'display sampler':hybrid?'Hybrid':'Full picture',
   detail:(sampler?probes+' zones · '+(v.InterleaveSampler?'Interleaved':'Clockwise')+' · '+(v.InterpolateSampler&&probes>4?'Blended':'Discrete')+' · '+inputs.SamplerSpeed.field.options[v.SamplerSpeed]:
-    zones+' zones · '+(extension?v.ExtensionDistance+' px extension':v.Depth+' px')+' · '+(hdr?'HDR10':v.Hdr==='auto'&&captureInfo.hdr===null?'Follow display':'SDR')+(hybrid?' · 4 probes':''))+
+    zones+' zones · '+(extension?v.ExtensionDistance+' px extension':v.Depth+' px')+' · '+(hdr?'HDR':v.Hdr==='auto'&&captureInfo.hdr===null?'Follow display':'SDR')+(hybrid?' · 4 probes':''))+
     ' · '+(sampler?(probes===4?'One zone per side':mode==='accent'?'Most colorful per side':mode==='highlight'?'Brightest per side':mode==='side'?'One color per side':'Per zone'):inputs.SampleMode.main.selectedOptions[0].textContent)+' · '+(v.Bars==='off'?'Bars off':'Detect bars · '+inputs.Bars.field.options[v.Bars])};
  }
  function meters(combined){
@@ -2149,7 +2202,7 @@ function guideArt(){
     box(X+W*shade/158,Y+H*.8,W/158+.3,H*.2,swatch(level,level,level));
    }
    if(hdrAvailable(v))[25,50,100,203,400,1000].forEach(function(nits,i){
-    var gray=referenceGray(nits,v.Reference);
+    var gray=referenceGray(nits,v.Reference,v.HdrCurve);
     box(X+W*i/6,Y,W/6+.3,H*.12,swatch(gray,gray,gray));
    });
   }else if(scene)scene.draw();
@@ -2201,12 +2254,12 @@ function guideArt(){
    }else{
     var ticks=patch[1]===7?[25,50,100,203,400,1000]:[1,2,3,4,5,6];
     [64,96,128,160,200,248].forEach(function(y,i){
-     if(patch[1]===7)y=referenceGray(ticks[i],v.Reference);
+     if(patch[1]===7)y=referenceGray(ticks[i],v.Reference,v.HdrCurve);
      box(X+8+i*(W-16)/6,Y+22,(W-16)/6-2,H-56,swatch(y,y,y));
      label(String(ticks[i]),X+8+(i+.5)*(W-16)/6,B-25,10,'white',(W-16)/6-2);
     });
    }
-   label(patch[1]===7?'Simulated HDR10 · nits':patch[1]===5?'Dim to bright':patch[1]===6?'Warm peach':patch[1]===4?'Neutral white':patch[0]+' channel only',200,B-10,11,'#dad4e8');
+   label(patch[1]===7?'Simulated HDR · nits':patch[1]===5?'Dim to bright':patch[1]===6?'Warm peach':patch[1]===4?'Neutral white':patch[0]+' channel only',200,B-10,11,'#dad4e8');
    caption=patch[0]+' · '+step+' of '+lastStep();
    detail=summary+' · '+(stripFrame?'Live strip':previewState);
   }else if(audio||(outputMode&&(selected==='tv-audio'||(selected==='screen-audio'&&Number(inputs.AudioBlend.main.value)>0)))){
@@ -2220,7 +2273,7 @@ function guideArt(){
   }else if(outputMode){
    label(modeText,200,activeZones?C-13:C,16,'#d8c9fa');
    if(activeZones)label(zoneText,200,C+13,20);
-   detail=stripFrame?(previewOnly?'Local colors · No frames sent to WLED':'48 strip samples · refreshed every second'):previewState;
+   detail=stripFrame?(previewOnly?'Local colors · No frames sent to WLED':'48 live strip samples'):previewState;
   }
   el('guideArt').setAttribute('aria-label',summary+' · '+caption);
  }else if(audio){
@@ -2237,8 +2290,7 @@ function guideArt(){
     caption='Live screen edges';
     detail='Start screen capture to see enabled edges.';
     if(edgeImage){
-     var rects=edgePreviewRects(edgeImage,bounds);
-     edgeImage.edges.forEach(function(strip,i){if(strip)c.drawImage(strip,...rects[i]);});
+     paintEdges(c,bounds);
      detail=edgeImage.width+' × '+edgeImage.height+' · '+edgeImage.band+' px strips · To scale';
      if(saved.SampleMode!=='extension'&&Math.max(1,v.Depth)!==edgeImage.band)detail+=' · Apply to preview '+Math.max(1,v.Depth)+' px';
     }
@@ -2262,7 +2314,7 @@ function guideArt(){
  if(capture&&!review&&!edgeSession)detail=pwLabel()+' · '+detail;
  function pwLabel(){
   var target=scaledSize(size,v.CaptureScale);
-  return target.width+' × '+target.height+' · '+ratioText(size.width,size.height)+' · '+v.CaptureFPS+' fps target';
+  return target.width+' × '+target.height+' · '+ratioText(size.width,size.height)+' · '+v.SendHz+' fps target';
  }
  el('guideArt').setAttribute('aria-description',size.width+' × '+size.height+' · '+ratioText(size.width,size.height));
  el('artTitle').textContent=caption;el('artDetail').textContent=detail;
@@ -2746,20 +2798,14 @@ function live(){
   el('status').textContent=previewOnly||data.unconfirmed?data.powerStatus:issue?(text||'Capture unavailable'):data.state==='stopped'?'Capture stopped':data.state==='waiting'?'Choose a WLED controller':data.state==='starting'?'Capture starting':data.state==='checking'||data.state==='stopping'?(text||'Checking capture…'):
    data.controls&&data.controls.Sync===false?'Sync output paused':samplerFailure?samplerFailure[0]+' · output suspended':
    /audio input (refused|waiting|reconnecting)/.test(text)?'Mac audio input unavailable':
-   activeZones&&/HDR10 PQ/.test(text)?'HDR10 · BT.2020':activeZones&&/SDR BT.709/.test(text)?'SDR · BT.709':'';
+   activeZones&&/HDR EDR/.test(text)?'HDR · Tone mapped':activeZones&&/SDR BT.709/.test(text)?'SDR · BT.709':'';
  }).catch(function(){
   if(sequence!==liveSequence||epoch!==syncEpoch)return;
   captureState('unknown');activeZones=0;captureMode='Status unavailable';guideArt();needsCapture=true;el('status').textContent='Capture status unavailable';placeOutputInfo();
  });
 }
-function preview(){
- if(!needsPreview()){
-  stripFrame='';audioBands=null;previewState='Waiting for output…';
-  el('clipping').textContent='';
-  setTimeout(preview,300);
-  return;
- }
- request('preview').then(function(data){
+var stripSession=null;
+function receiveStrip(data){
   soundSample(data.meter);
   audioBands=audioActive(saved)?data.bands||null:null;
   var rgb=atob(data.rgb||'');
@@ -2770,13 +2816,54 @@ function preview(){
   for(var j=0;j<rgb.length;j++)if(rgb.charCodeAt(j)===255)peaks[j%3]++;
   for(var k=0;k<144;k+=3)if(Math.max(rgb.charCodeAt(k),rgb.charCodeAt(k+1),rgb.charCodeAt(k+2))>=245)near++;
   el('clipping').textContent='Clipping check · samples at 255 out of 48 · Red '+peaks[0]+' · Green '+peaks[1]+' · Blue '+peaks[2]+' · Near maximum (245+) '+near+'/48';
-  previewState='48 samples · updated every second';
- }).catch(function(){el('clipping').textContent='';stripFrame='';audioBands=null;previewState='Preview unavailable';}).then(function(){
-  if(showsOutput()||activeGroup==='Mac audio')guideArt();
-  var audioMode=audioActive(saved);
-  setTimeout(preview,audioMode&&!document.hidden?250:1000);
- });
+  previewState='48 live strip samples';
 }
-preview();
+function stopStrip(){
+ if(!stripSession)return;
+ stripSession.close();cancelAnimationFrame(stripSession.paint);
+ stripSession=null;stripFrame='';audioBands=null;previewState='Waiting for output…';
+ el('clipping').textContent='';
+}
+function preview(){
+ if(!needsPreview()){stopStrip();return;}
+ if(stripSession)return;
+ var session=stripSession=new EventSource('strip-preview');
+ session.onmessage=function(event){
+  if(session!==stripSession)return;
+  session.latest=event.data;
+  if(session.paint)return;
+  session.paint=requestAnimationFrame(function(){
+   session.paint=0;
+   if(session!==stripSession||!needsPreview())return;
+   var data=JSON.parse(session.latest);
+   receiveStrip(data||{});
+   if(showsOutput()||activeGroup==='Mac audio'){
+    guideArt();
+    if(data&&(stripFrame||audioBands))session.count=(session.count||0)+1;
+   }
+  });
+ };
+ session.onerror=function(){
+  if(session!==stripSession)return;
+  cancelAnimationFrame(session.paint);session.paint=0;
+  receiveStrip({});previewState='Reconnecting preview…';guideArt();
+ };
+}
+function updateRate(){
+ var session=edgeSession||((showsOutput()||activeGroup==='Mac audio')&&stripSession);
+ var label=el('previewRate');
+ label.hidden=!session;
+ if(!session)return;
+ var now=performance.now();
+ if(!session.since){session.since=now;session.count=0;label.textContent='Measuring preview…';return;}
+ var elapsed=now-session.since;
+ if(elapsed<1000)return;
+ var fps=Math.round((session.count||0)*1000/elapsed);
+ label.textContent='Preview · '+fps+' fps · '+saved.SendHz+' fps target';
+ session.count=0;session.since=now;
+}
+window.addEventListener('pagehide',stopStrip);
+document.addEventListener('visibilitychange',preview);
+setInterval(function(){preview();updateRate();},200);
 request('settings').then(draw).catch(function(e){el('msg').textContent=e.message;});live();setInterval(live,5000);
 </script><script src="chrome.js"></script></html>

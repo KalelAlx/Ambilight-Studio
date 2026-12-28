@@ -1,5 +1,6 @@
 'use strict'
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process')
+const windows=process.platform==='win32'
 const runtimeDir=path.resolve('runtime'),calibration=path.join(runtimeDir,'calibration')
 fs.mkdirSync(runtimeDir,{recursive:true,mode:0o700})
 const read=file=>{try{return fs.readFileSync(path.join(runtimeDir,file),'utf8')}catch{return ''}}
@@ -10,14 +11,16 @@ const ctx={dir:process.cwd(),config:{get:settings,set(v){
   fs.renameSync('config.tmp','config.json')
 }}}
 function displayMode(value){
- const [width,height,hz]=String(value).split(',').map(Number)
- return width&&height?{width,height,hz:Math.round(hz)}:null
+ const parts=String(value).split(',')
+ const [width,height,hz]=parts.map(Number)
+ return width&&height?{width,height,hz:Math.round(hz),hdr:parts[3]||"unsupported"}:null
 }
+let hdrFailed=false
 let display=displayMode(process.argv[3])
 require('readline').createInterface({input:process.stdin}).on('line',line=>{
  const next=displayMode(line)
  if(!next||JSON.stringify(next)===JSON.stringify(display))return
- display=next
+ display=next;hdrFailed=false
  if(job&&!browser){stop();retry=0;void check()}
 })
 let state='waiting',message='',enabled=true,job,checking=false,retry=0
@@ -26,12 +29,12 @@ const buttons=require('./ha-buttons')(captureAction,null,path.join(runtimeDir,'m
  read:()=>settingsRoute.values(),write:p=>settingsRoute.remote(p)
 })
 const settingsRoute=require('./settings')(ctx,()=>({state,stdout:job?read('rate.txt')||'Starting capture':message,
- powerStatus,canTryOutput:!!job&&!job.off&&!job.output&&misses>0&&settingsRoute.values().Sync,unconfirmed:!!job?.manual,source:browser?'chrome':'mac',display,sharedSize:browser?.sourceSize,controls:buttons.values(),mqtt:buttons.status(),tvHdr:false}), (v,old)=>{
+ powerStatus,canTryOutput:!!job&&!job.off&&!job.output&&misses>0&&settingsRoute.values().Sync,unconfirmed:!!job?.manual,source:browser?'chrome':'mac',display,sharedSize:browser?.sourceSize,maxFPS:settingsRoute.maxFPS(),controls:{...buttons.values(),SendHz:settingsRoute.values().SendHz},mqtt:buttons.status(),hdrFallback:!!job?.fallback}), (v,old)=>{
  buttons.enable(v.HaButtons===true)
  buttons.publishState(v)
  if(!v.Sync||v.Wled!==old.Wled)fs.rmSync(calibration,{force:true})
  if(browser?.readyState===1)browser.send(JSON.stringify(edgeConfig(v)))
- if(key(v)!==key(old)){stop();retry=0;void check()}
+ if(key(v)!==key(old)){hdrFailed=false;stop();retry=0;void check()}
 })
 let browser=null,misses=0,generation=0,powerStatus=''
 function record(text){
@@ -44,16 +47,36 @@ function edgeConfig(v){
  const mask=['Top','Right','Bottom','Left'].reduce((bits,k,i)=>v[k]&&v[k+'Count']>0?bits|(1<<i):bits,0)
  // Send the logical crop width. Only the NV12 buffers round up to even dimensions.
  const band=v.SampleMode==='extension'?14:Math.max(1,v.Depth)
- return {scale:v.CaptureScale,fps:v.CaptureFPS,band,mask:v.Lighting==='tv-audio'?0:mask,
+ return {scale:v.CaptureScale,fps:v.SendHz,band,mask:v.Lighting==='tv-audio'?0:mask,
          audio:v.Lighting==='tv-audio'||(v.Lighting==='screen-audio'&&v.AudioBlend>0)}
 }
-function key(v){return [edgeConfig(v).mask,edgeConfig(v).band,v.Wled,v.Lighting,v.AudioBlend>0,v.CaptureScale,v.CaptureFPS].join('/')}
+function wantsHDR(v){
+ return !browser && v.Lighting!=='tv-audio' && (display?.hdr==='edr'||display?.hdr==='sdr') &&
+  (v.Hdr==='on'||(v.Hdr==='auto'&&display.hdr==='edr'))
+}
+function key(v){return [wantsHDR(v)?[v.Reference,v.HdrCurve].join('-'):'sdr',edgeConfig(v).mask,edgeConfig(v).band,v.Wled,v.Lighting,v.AudioBlend>0,v.CaptureScale,v.SendHz].join('/')}
+const viewers=new Set(),stripViewers=new Set()
+function updatePreviewRate(v=settingsRoute.values()){
+ const stripFile=path.join(runtimeDir,'strip-fps')
+ if(!job||!stripViewers.size)fs.rmSync(stripFile,{force:true})
+ else fs.writeFileSync(stripFile,String(v.SendHz),{mode:0o600})
+ const file=path.join(runtimeDir,'preview-fps')
+ if(!job||!viewers.size||!job.edges.mask)fs.rmSync(file,{force:true})
+ else fs.writeFileSync(file,String(v.SendHz),{mode:0o600})
+}
+function sendPreview(line,clients){
+ for(const res of clients){
+  if(!res.destroyed&&(!res.writableNeedDrain||line==='null'))res.write('data: '+line+'\n\n')
+ }
+}
 function stop(){
+ sendPreview('null',viewers)
+ sendPreview('null',stripViewers)
  generation++
  const last=job
  job=null;misses=0;powerStatus=''
- if(last){last.capture?.kill();last.engine.kill()}
- for(const f of ['output-target','capture-heartbeat','preview.b64','rate.txt','calibration'])fs.rmSync(path.join(runtimeDir,f),{force:true})
+ if(last){clearTimeout(last.hdrTimer);last.capture?.kill();last.engine.kill()}
+ for(const f of ['strip-fps','preview-fps','output-target','capture-heartbeat','preview.b64','rate.txt','calibration'])fs.rmSync(path.join(runtimeDir,f),{force:true})
  state='stopped';message='Capture stopped'
 }
 function releaseBrowser(){
@@ -91,6 +114,7 @@ async function captureAction(action){
   return {ok:true,state}
  }
  if(!['start','stop','restart','mac'].includes(action))throw Error('Unknown action')
+ hdrFailed=false
  enabled=action!=='stop'
  if(!enabled||action==='mac')releaseBrowser()
  stop();retry=0
@@ -102,23 +126,36 @@ function heartbeat(){
 }
 function startPreview(v){
   heartbeat()
-  const engine=spawn(path.join(__dirname,'runtime/dotnet/dotnet'),[path.join(__dirname,'Engine.dll'),'--status-dir',runtimeDir,'--target',v.Wled],{stdio:['pipe','pipe','pipe']})
+  const engine=spawn(windows?process.argv[2]:path.join(__dirname,'runtime/dotnet/dotnet'),[windows?'--engine':path.join(__dirname,'Engine.dll'),'--status-dir',runtimeDir,'--target',v.Wled],{stdio:['pipe','pipe','pipe']})
   const edges=edgeConfig(v)
-  const capture=browser?null:spawn(process.argv[2],['--capture',v.Lighting,String(v.AudioBlend),String(v.CaptureScale),String(v.CaptureFPS),String(edges.band),String(edges.mask)],{stdio:['ignore',engine.stdin,'pipe']})
-  job={capture,engine,output:false,config:v,edges,audio:edges.audio}
+  const hdr=wantsHDR(v)&&!hdrFailed
+  const capture=browser?null:spawn(process.argv[2],['--capture',v.Lighting,String(v.AudioBlend),String(v.CaptureScale),String(v.SendHz),String(edges.band),String(edges.mask),hdr?"hdr":"sdr",String(v.Reference),v.HdrCurve],{stdio:['ignore',windows?'pipe':engine.stdin,'pipe']})
+  if(windows&&capture)capture.stdout.pipe(engine.stdin)
+  job={capture,engine,fallback:hdrFailed&&wantsHDR(v),output:false,config:v,edges,audio:edges.audio}
+  updatePreviewRate(v)
   require('readline').createInterface({input:engine.stdout}).on('line',line=>{
-   if(job?.engine===engine&&line.startsWith('{'))job.thumbnail=line
+   if(job?.engine!==engine)return
+   if(line.startsWith('S{'))sendPreview(line.slice(1),stripViewers)
+   else if(viewers.size&&line.startsWith('{')){job.thumbnail=line;sendPreview(line,viewers)}
   })
   state='preview';powerStatus='Checking WLED at '+v.Wled+' · Preview only'
   let diagnostic=''
   function failed(reason){
    if(job?.engine!==engine)return
+   if(hdr&&!/declined TCC|permission denied|not authorized/i.test(diagnostic+reason)){
+    hdrFailed=true
+    record('HDR unavailable, switching to SDR. '+(diagnostic.trim()||reason).replace(/\s+/g,' '))
+    stop();retry=0;void check();return
+   }
    stop();state='failed';message=diagnostic.trim()||reason
    record(message.replace(/\s+/g,' '))
    retry=/declined TCC|permission denied|not authorized/i.test(message)?Infinity:Date.now()+1500
   }
+  if(hdr)job.hdrTimer=setTimeout(()=>{
+   if(job?.engine===engine&&!read('rate.txt').includes('HDR EDR'))failed('No HDR edges received')
+  },10000)
   for(const p of [capture,engine].filter(Boolean)){
-   const name=p===engine?'Lighting engine':'Mac capture'
+   const name=p===engine?'Lighting engine':windows?'Windows capture':'Mac capture'
    p.stderr.on('data',d=>diagnostic=(diagnostic+d).slice(-600))
    p.on('error',e=>failed(e.message))
    p.on('exit',(code,signal)=>failed(name+' stopped ('+(signal||code)+')'))
@@ -209,7 +246,7 @@ function referenceWindow(res){console.log('chart');json(res,{ok:true,reference:t
                         var gainMax=data.step===8?150:225;
                         var limits=[10,gainMax,gainMax,gainMax,250,200], draft=data.values;
                         if(data.step===9||data.step===10)draft=[100,100,100,100,100];
-                        if(data.step===7)limits.push(1000);
+                        if(data.step===7)limits.push(1000,2);
                         if(!Array.isArray(draft)||draft.length!==limits.length-1 ||
                            ![data.step].concat(draft).every(function(n,i){
                                return typeof n==='number'&&n===Math.floor(n)&&n>=(i===0?1:i===4?50:i===6?100:0)&&n<=limits[i];
@@ -246,9 +283,20 @@ const server=require('http').createServer((req,res)=>{
  if(req.headers.host!==host||!req.url.startsWith(prefix)||
     (req.headers.origin&&req.headers.origin!=='http://'+host))return res.writeHead(403).end()
  const sub=req.url.slice(prefix.length)
- if(sub==='edge-preview'){
-  res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Cross-Origin-Resource-Policy':'same-origin'})
-  return res.end(job?.thumbnail||'null')
+ if((sub==='edge-preview'||sub==='strip-preview')&&req.method==='GET'){
+  const clients=sub==='edge-preview'?viewers:stripViewers
+  res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store','Cross-Origin-Resource-Policy':'same-origin'})
+  res.write('data: '+((clients===viewers&&job?.thumbnail)||'null')+'\n\n')
+  clients.add(res)
+  if(clients.size===1)updatePreviewRate()
+  res.on('close',()=>{
+   clients.delete(res)
+   if(!clients.size){
+    if(job&&clients===viewers)job.thumbnail=null
+    updatePreviewRate()
+   }
+  })
+  return
  }
  if(sub==='favicon.png'){
   res.writeHead(200,{'Content-Type':'image/png'})
