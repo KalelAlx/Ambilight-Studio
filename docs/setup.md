@@ -6,6 +6,16 @@ The web app listens on a random loopback port. Native capture continues when you
 
 On **Windows x64**, extract the entire download and run **Ambilight Studio.exe**. Double-click the tray icon to open the panel or right-click for capture controls and Quit. Settings and diagnostics are in `%LOCALAPPDATA%\Ambilight Studio`. Choose **Windows display** for primary-display SDR edge capture. Windows audio uses WASAPI loopback on the default playback device. Restart capture after switching playback devices. Chrome sharing is also available. Windows updates are manual.
 
+## Appearance
+
+Open **Theme** in the header. On small screens, use the circular swatch next to the Studio logo. Studio, Glacier and Ember use multicolor accents. Graphite is grayscale, Titanium is cool gray and Sandstone is warm beige. The palette changes the web logo, browser tab icon, controls and static background.
+
+Studio saves the selection immediately in your local settings. Switching themes leaves unsaved lighting edits, preview colors and LED output alone.
+
+## Output monitor
+
+Use the expand icon beside the status indicator to enter fullscreen in supported browsers. Press Escape or click it again to return. On Lighting, the screen illustration uses colors from the 48 strip samples. The audio meters show the current normalized level for each band and its recent peaks, with each bar covering 60 milliseconds. The percentages describe Studio’s audio analysis, not the system volume.
+
 ## Capture settings
 
 Choose **Capture** to switch between native display capture and Chrome sharing. Source buttons act immediately. Apply settings to save the resolution and FPS target. Native uses the source pixel dimensions. At 5120 × 1440, the 75%, 50% and 25% options give 3840 × 1080, 2560 × 720 and 1280 × 360. The preview follows the source aspect ratio and the strip layout retains your saved LED counts. The engine accepts even dimensions up to 8192 pixels per side and 8192 × 4320 pixels total.

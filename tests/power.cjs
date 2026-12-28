@@ -159,6 +159,17 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
  await call('capture-action',{action:'start'})
  const target=()=>fs.existsSync('runtime/output-target')&&fs.readFileSync('runtime/output-target','utf8')
  assert.equal(target(),'192.168.1.20')
+ const countBeforeTheme=children.length
+ const lightingBeforeTheme=(await call('settings')).values.Lighting
+ for(const Theme of Object.keys(require('../controls.json').find(f=>f.key==='Theme').options)){
+  const result=await call('settings',{Theme})
+  assert.equal(result.values.Theme,Theme)
+  assert.equal(result.values.Lighting,lightingBeforeTheme)
+  assert.equal(JSON.parse(fs.readFileSync('config.json')).Theme,Theme)
+ }
+ assert.match((await call('settings',{Theme:'missing'})).error,/Invalid setting/)
+ assert.equal(children.length,countBeforeTheme)
+ assert.equal(target(),'192.168.1.20')
  reply='pending'
  const slow=poll()
  const before=children.length

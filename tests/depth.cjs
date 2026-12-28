@@ -57,3 +57,29 @@ test('uniform lighting has equal falloff and fades before the canvas boundary',(
   }
  }
 })
+
+test('glass preview pairs opposing edges and uses each of the 48 samples once',()=>{
+ const html=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+ const palette=new Function(html.slice(html.indexOf('function displayPalette('),html.indexOf('var bandTrail='))+'return displayPalette')()
+ for(let i=0;i<48;i++){
+  const rgb=new Uint8Array(144)
+  rgb[i*3]=248
+  const expected=Array(6).fill('rgb(0,0,0)')
+  expected[i<16?1+(i>>2):i<24?5:i<40?4-((i-24)>>2):0]='rgb(31,0,0)'
+  assert.deepEqual(palette(rgb),expected)
+ }
+})
+
+test('audio history uses timed band peaks, leaves gaps empty and resets on disconnect',()=>{
+ const html=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+ const history=new Function(html.slice(html.indexOf('function bandHistory('),html.indexOf('function displayPalette('))+'return bandHistory()')()
+ history.push([130,45,0],0)
+ history.push([42,200,0],59)
+ history.push([0,0,255],120)
+ assert.deepEqual(history.data.map(row=>Array.from(row.slice(-3))),[[130,0,0],[200,0,0],[0,0,255]])
+ history.push([0,0,0],2520)
+ assert(history.data.every(row=>!row.some(Boolean)))
+ history.push([5,6,7],2580)
+ history.push(null,0)
+ assert(history.data.every(row=>!row.some(Boolean)))
+})

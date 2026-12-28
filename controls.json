@@ -56,5 +56,6 @@
 {"group": "Connections", "key": "ImmediatePicture", "type": "toggle", "default": false, "label": "Send picture immediately", "hint": "Send fresh picture samples as soon as they are ready. Between samples, the stream target controls audio and smoothing updates."},
 {"group": "Connections", "key": "HaButtons", "type": "toggle", "default": false, "label": "Home Assistant MQTT controls", "hint": "Publish capture buttons, Sync and lighting controls using mqtt.json in ~/Library/Application Support/Ambilight Studio. Allow only trusted publishers."},
 {"group": "Display", "key": "UiView", "label": "Settings view", "default": "simple", "options": {"simple": "Simple", "advanced": "Advanced"}},
+{"key":"Theme","group":"Display","label":"Theme","default":"studio","hidden":true,"options":{"studio":"Studio","glacier":"Glacier","ember":"Ember","graphite":"Graphite","titanium":"Titanium","sandstone":"Sandstone"}},
 {"key": "SetupDone", "group": "Display", "label": "Setup dismissed or completed", "type": "toggle", "default": false, "hidden": true}
 ]

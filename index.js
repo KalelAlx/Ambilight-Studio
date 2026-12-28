@@ -238,7 +238,7 @@ function referenceWindow(res){console.log('chart');json(res,{ok:true,reference:t
         req.on('error',function(){done=true;});
         req.on('data',function(chunk){
             if(done)return;
-            var buf=Buffer.isBuffer(chunk)?chunk:new Buffer(String(chunk),'utf8');
+            var buf=Buffer.isBuffer(chunk)?chunk:Buffer.from(String(chunk),'utf8');
             size+=buf.length;
             if(size>128){
                 done=true;

@@ -15,7 +15,7 @@ function readBody(req, limit, res, onBody, onTooLarge) {
     req.on('error', function() { done = true; });
     req.on('data', function(chunk) {
         if (done) return;
-        var buf = Buffer.isBuffer(chunk) ? chunk : new Buffer(String(chunk), 'utf8');
+        var buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), 'utf8');
         size += buf.length;
         if (size > limit) {
             done = true;
@@ -169,7 +169,9 @@ module.exports = function(ctx, status, onModeChange) {
     var route=function(req,res,sub) {
         if (sub === 'ui' && req.method === 'GET') {
             res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
-            res.end(fs.readFileSync(path.join(__dirname,'panel.html')));return true;
+            // Use the validated palette on first paint, even when the local port changes.
+            const html=fs.readFileSync(path.join(__dirname,'panel.html'),'utf8');
+            res.end(html.replace('data-palette="studio"','data-palette="'+current.Theme+'"'));return true;
         }
         if (sub === 'settings' && req.method === 'GET') {
             json(res,{fields:fields.map(f=>f===rateField?{...f,max:ceiling(current.Wled)}:f),values:load(),version:require("./manifest.json").version});return true;
