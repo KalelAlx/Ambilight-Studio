@@ -48,3 +48,58 @@ test('Desk, cabinets and monitor use a shared scale and accept fractional inches
  layout[1].inches=10.52
  assert.ok(segmentError(layout,strip))
 })
+test('Fitting speakers to corners preserves wiring and tracks the rear edge',()=>{
+ const {fitCorners,cornerPosition}=require('../desk')
+ const list=deskPreset(strip)
+ const wiring=()=>list.map(({edge,start,count,mode})=>[edge,start,count,mode])
+ const before=wiring()
+ for(const s of list){delete s.mount;delete s.wall;delete s.lift;delete s.overhang}
+ fitCorners(list)
+ assert.deepEqual(wiring(),before)
+ assert.equal(segmentError(list,strip),'')
+ const desk={x:280,y:190,w:500,h:28}
+ for(const s of list.slice(1)){
+  const p=cornerPosition(s,desk,52,1,7)
+  assert.equal(p.rear,176)
+  assert.equal(p.rear-p.y-21,35)
+  assert.ok(Math.abs(p.x-p.edge)<26)
+  assert.equal(cornerPosition(s,{...desk,y:200},52,1,7).y,p.y+10)
+ }
+ for(const patch of [{lift:-1},{overhang:81},{mount:'unknown'},{wall:'other'}])
+  assert.ok(segmentError([{...list[1],...patch}],strip))
+})
+test('Stand width and base remain independent of placement and wiring',()=>{
+ const {standGeometry,standStyle,fitCorners}=require('../desk')
+ const list=deskPreset(strip)
+ const speaker=list[1]
+ Object.assign(speaker,{stem:40,base:true,mount:'Free'})
+ assert.deepEqual(standGeometry(speaker,null,80,1),{width:20.8,center:0,base:true})
+ fitCorners(list)
+ assert.deepEqual(standStyle(speaker),{stem:40,base:true})
+ assert.equal(segmentError(list,strip),'')
+ for(const patch of [{stem:0},{stem:101},{base:0},{base:'false'}])
+  assert.ok(segmentError([{...speaker,...patch}],strip))
+})
+test('Segment overrides capture only active inputs and picture edges',()=>{
+ const {lightingPlan}=require('../desk')
+ const Segments=deskPreset(strip)
+ const v={...strip,Top:true,Right:true,Bottom:true,Left:true,Lighting:'screen',AudioBlend:0,Segments}
+ assert.equal(lightingPlan(v).mode,'screen')
+ for(const s of Segments.slice(1))s.source='Audio only'
+ assert.deepEqual(lightingPlan(v),{mask:15,solo:true,combined:false,picture:true,audio:true,mode:'screen-audio'})
+ Segments[0].source='Audio only'
+ assert.equal(lightingPlan(v).mask,11)
+ v.Bottom=false
+ assert.equal(lightingPlan(v).audio,false)
+ v.Bottom=true
+ v.Lighting='tv-audio'
+ assert.equal(lightingPlan(v).mode,'tv-audio')
+ Segments[0].source='Screen only'
+ assert.equal(lightingPlan(v).mask,4)
+ v.Lighting='screen'
+ for(const s of Segments)s.source='Screen + audio'
+ assert.equal(lightingPlan(v).audio,false)
+ v.AudioBlend=20
+ assert.equal(lightingPlan(v).audio,true)
+ assert.ok(segmentError([{...Segments[0],source:'invalid'}],v))
+})

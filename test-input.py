@@ -33,3 +33,27 @@ with tempfile.TemporaryDirectory() as directory:
         assert (frame['thumbWidth'],frame['thumbHeight'],frame['thumbBand'])==(960,270,3)
         for i,edge in enumerate(frame['edges']):
             assert len(base64.b64decode(edge))==(270 if i%2 else 960)*3*3
+
+# Independent segment sources with the main mode set to screen sync.
+config={f['key']:f['default'] for f in json.loads((root/'controls.json').read_text())}
+segments=json.loads(subprocess.check_output(['node','-e',"console.log(JSON.stringify(require('./desk').deskPreset({BottomCount:224})))"],cwd=root))
+for s in segments:s['source']='Audio only' if s['icon']=='Speaker' else 'Screen only'
+config.update(Wled='192.168.1.20',Lighting='screen',AudioBlend=0,AudioSmoothing=0,AudioReaction='beat',StartCorner='bottom-left',Direction='reverse',TopCount=173,BottomCount=224,LeftCount=49,RightCount=49,Leds=495,Segments=segments,Smooth=0,Blend=0,Glow=0,SampleMode='extension')
+with tempfile.TemporaryDirectory() as d:
+    p=pathlib.Path(d)
+    (p/'config.json').write_text(json.dumps(config))
+    (p/'strip-fps').write_text('30')
+    with (p/'frames').open('wb') as out,subprocess.Popen(['dotnet',root/'bin/Release/net8.0/Engine.dll','--status-dir',p],cwd=d,stdin=subprocess.PIPE,stdout=out) as engine:
+        for luma,sound in [(164,False),(16,True)]:
+            start=out.tell()
+            img=struct.pack('<4H',320,180,14,15)+b"".join(bytes([luma])*(n*14)+bytes([128])*(n*7) for n in [320,180,320,180])
+            for j in range(110):
+                (p/'capture-heartbeat').touch()
+                engine.stdin.write((img if j%3==0 else b'')+(pcm if sound and j%30<15 else bytes(len(pcm))))
+                engine.stdin.flush()
+                time.sleep(.011)
+            rows=[base64.b64decode(json.loads(line[1:])['leds']) for line in (p/'frames').read_bytes()[start:].splitlines() if line.startswith(b'S')]
+            assert rows and all(len(frame)==495*3 for frame in rows)
+            # Sample left speaker, desk, right speaker and monitor after settling.
+            peaks=[max(max(frame[i*3:i*3+3]) for frame in rows[-18:]) for i in [10,120,215,310]]
+            assert all((x>0)==expected for x,expected in zip(peaks,[sound,not sound,sound,not sound])), peaks

@@ -65,6 +65,7 @@ internal sealed class Tuning
     {
         [DataMember(Name="edge")] public string Edge;
         [DataMember(Name="mode")] public string Mode;
+        [DataMember(Name="source")] public string Source;
         [DataMember(Name="start")] public int Start;
         [DataMember(Name="count")] public int Count;
     }
@@ -84,7 +85,43 @@ internal sealed class Tuning
         return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168);
     }
     public bool HasTarget { get { return IsPrivateTarget(Wled); } }
-    public bool WantsAudio { get { return Lighting=="tv-audio" || (Lighting=="screen-audio" && AudioBlend>0); } }
+    internal enum Feed { Picture, Sound, Combined }
+    internal Feed MainFeed => Lighting=="tv-audio" ? Feed.Sound :
+        Lighting=="screen-audio" ? Feed.Combined : Feed.Picture;
+    internal Feed SourceFor(Segment segment) => segment.Source switch {
+        "Screen only"=>Feed.Picture, "Audio only"=>Feed.Sound, "Screen + audio"=>Feed.Combined,
+        _=>MainFeed
+    };
+    internal bool WantsPicture = true, HasSoundOnly, HasCombined;
+    public bool WantsAudio => HasSoundOnly || (HasCombined && AudioBlend>0);
+
+    // Resolve once per settings change. Do not open unused feeds for disabled or
+    // completely overridden edges. Keep the capture supervisor in sync with this.
+    internal void ResolveSources()
+    {
+        WantsPicture=HasSoundOnly=HasCombined=false;
+        void Include(Feed feed)
+        {
+            WantsPicture |= feed!=Feed.Sound;
+            HasSoundOnly |= feed==Feed.Sound;
+            HasCombined |= feed==Feed.Combined;
+        }
+        void Edge(string edge,int count,bool? enabled)
+        {
+            if(enabled==false || count<=0)return;
+            int remaining=count;
+            if(Segments!=null)foreach(var s in Segments)
+            {
+                if(s==null || s.Edge!=edge || s.Start<1 || s.Count<1 || s.Count>count ||
+                    s.Start>count-s.Count+1)continue;
+                remaining-=s.Count;
+                Include(SourceFor(s));
+            }
+            if(remaining>0)Include(MainFeed);
+        }
+        Edge("Top",TopCount,Top);Edge("Right",RightCount,Right);
+        Edge("Bottom",BottomCount,Bottom);Edge("Left",LeftCount,Left);
+    }
     public int EffectiveZones { get { return ZonesMode=="match" ? Math.Min(538,Leds) : Zones; } }
     [DataMember(IsRequired=true)] public string StartCorner = "bottom-left";
     private double[] curve;
@@ -154,7 +191,7 @@ internal sealed class Tuning
                     t.AudioSmoothing=Math.Max(0,Math.Min(500,t.AudioSmoothing));
                     t.AudioSensitivity=Math.Max(25,Math.Min(300,t.AudioSensitivity));
                     t.AudioBlend=Math.Max(0,Math.Min(100,t.AudioBlend));
-                    if (t.Lighting=="screen-audio") t.AudioReaction=t.PictureAudioReaction ?? "intensity";
+                    t.ResolveSources();
                     t.BuildCurve();
                     if (path==ConfigFile) { lastJson=json; lastTuning=t; }
                     return t;

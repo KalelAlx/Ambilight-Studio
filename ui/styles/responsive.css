@@ -1,0 +1,57 @@
+@media(max-width:1140px){
+ .simpleView #groups .mode-card .icon{display:none}
+ .simpleView #groups .mode-card{font-size:.82rem}
+}
+@media(max-width:1030px){
+ .simpleView #groups section:has(#Lighting){grid-template-columns:minmax(0,1fr) auto}
+ .simpleView #groups section:has(#Lighting)>.mode{grid-column:1/-1}
+}
+@media(max-width:650px){
+ .simpleView:not(.quickOpen) .capture .actions{grid-template-columns:1fr 1fr}
+ .simpleView #groups .mode-card .icon{display:none}
+ .simpleView .telemetry strong{display:block;margin:4px 0 0;font-size:.72rem}
+ body.simpleView:not(.setup) #walk #visual:not(:fullscreen),body.simpleView:not(.setup) #walk>div:first-child{padding:12px}
+ .simpleView #groups .mode-card{font-size:.77rem;padding:6px 3px}
+ .simpleView #groups section:has(#Lighting){gap:8px;grid-template-columns:minmax(0,1fr)}
+}
+#layoutViews{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--well);margin-bottom:16px}
+#designer #layoutViews button{justify-content:center;border-color:transparent;background:transparent;color:var(--muted);font-size:.94rem}
+#designer #layoutViews [aria-pressed=true]{background:color-mix(in srgb,var(--lavender) 19%,transparent);border-color:var(--line);color:var(--text)}
+body.mapping:not(.setup) #stripSection:has(#designer.placing)>.row:not(:has(#MonitorInches)),
+body.mapping:not(.setup) #stripSection:has(#designer:not(.placing))>.row:has(#MonitorInches){display:none}
+#wireHint,#partStatus{line-height:1.5;font-size:.86rem;color:var(--muted)}
+#designer .partTools strong{font-size:1.04rem}
+#designer #newPart{color:var(--aqua);border-color:color-mix(in srgb,var(--aqua) 40%,transparent)}
+#objectPicker{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+#designer #objectPicker button{flex-direction:column;padding:12px 4px}
+#objectPicker .icon{color:var(--aqua);height:22px;width:22px}
+#partList{padding-bottom:14px;border-bottom:1px solid var(--line)}
+#partForm{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#partForm:empty{display:none}
+.fieldGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr));gap:10px;align-items:end}
+.fieldGrid.identity{grid-template-columns:1fr 1fr auto}
+#designer #removePart{color:var(--coral);min-height:36px}
+.editBlock{position:relative}
+.editBlock>strong{display:block;color:var(--text);font-size:.9rem;margin-bottom:10px}
+#groups #partForm label{min-width:0;line-height:1.35}
+#groups #partForm input[type=text]{padding-inline:10px}
+#groups #partForm label.stemWidth{grid-column:span 2;display:grid;grid-template-columns:1fr auto;align-items:center}
+.stemWidth span{color:var(--aqua);font-variant-numeric:tabular-nums}
+body.mapping #groups #partForm input[type=range]{display:block;grid-column:1/-1;padding:0;margin:0;cursor:pointer;accent-color:var(--aqua)}
+#groups #partForm input[type=checkbox]{width:42px;height:24px;margin:6px 0;cursor:pointer;padding:3px;border-radius:24px}
+#designer #matchStands{position:absolute;right:0;top:-4px;font-size:.78rem;color:var(--aqua);padding:3px 6px;background:none;border:0;min-height:26px}
+#partLEDs{padding-top:11px;border-top:1px solid var(--line)}
+#partLEDs summary{font-size:.9rem;font-weight:600;cursor:pointer;color:var(--text)}
+#partLEDs .fieldGrid{margin-top:10px}
+#mountRow{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:520px),(min-width:901px) and (max-width:1120px){
+ .fieldGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fieldGrid.identity{grid-template-columns:1fr 1fr}
+ #designer #removePart{justify-self:start;min-height:25px;padding:2px 0;border:0;background:transparent}
+ .fieldGrid:has(.stemWidth){grid-template-columns:1fr 1fr 80px}
+ #designer #matchStands{position:static;padding-left:0}
+}
+#sourceRow{display:grid;grid-template-columns:minmax(145px,1fr) 1.15fr;gap:10px 14px;padding:12px;background:color-mix(in srgb,var(--lavender) 7%,transparent);border:1px solid var(--line);border-radius:14px;align-items:center}
+#sourceRow span{color:var(--muted);font-size:.82rem}
+#designer #pairSource{grid-column:1/-1;justify-content:center;color:var(--aqua)}
+@media(max-width:520px){#sourceRow{grid-template-columns:1fr}}

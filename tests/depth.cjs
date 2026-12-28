@@ -2,7 +2,7 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {edgePacket}=require('../chrome')
 const source=require('node:fs').readFileSync(require.resolve('../index'),'utf8')
-const edgeConfig=new Function(source.slice(source.indexOf('function edgeConfig('),source.indexOf('function key('))+'return edgeConfig')()
+const edgeConfig=new Function('lightingPlan',source.slice(source.indexOf('function edgeConfig('),source.indexOf('function key('))+'return edgeConfig')(require('../desk').lightingPlan)
 const defaults=Object.fromEntries(require('../controls.json').map(f=>[f.key,f.default]))
 
 test('each depth crops exactly the requested scaled pixels on all four edges',()=>{
@@ -22,7 +22,7 @@ test('each depth crops exactly the requested scaled pixels on all four edges',()
 })
 
 test('preview scales strip thickness and length equally on every edge',()=>{
- const html=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+ const html=require('../scripts/ui.cjs')('panel.html')
  const geometry=new Function(html.slice(html.indexOf('function monitorBounds('),html.indexOf('function createWallLight('))+
   html.slice(html.indexOf('function edgePreviewRects('),html.indexOf('function decodeEdge('))+
   'return frame=>edgePreviewRects(frame,monitorBounds(frame))')()
@@ -38,7 +38,7 @@ test('preview scales strip thickness and length equally on every edge',()=>{
 })
 
 test('uniform lighting has equal falloff and fades before the canvas boundary',()=>{
- const html=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+ const html=require('../scripts/ui.cjs')('panel.html')
  let pixels
  const layer={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(4*w*h)}),putImageData:img=>pixels=img.data})}
  const art=new Function('document',html.slice(html.indexOf('function previewSlot('),html.indexOf('function previewRgb('))+'return {monitorBounds,createWallLight}')({createElement:()=>layer})
@@ -59,7 +59,7 @@ test('uniform lighting has equal falloff and fades before the canvas boundary',(
 })
 
 test('glass preview pairs opposing edges and uses each of the 48 samples once',()=>{
- const html=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+ const html=require('../scripts/ui.cjs')('panel.html')
  const palette=new Function(html.slice(html.indexOf('function displayPalette('),html.indexOf('var bandTrail='))+'return displayPalette')()
  for(let i=0;i<48;i++){
   const rgb=new Uint8Array(144)
@@ -71,7 +71,7 @@ test('glass preview pairs opposing edges and uses each of the 48 samples once',(
 })
 
 test('audio history uses timed band peaks, leaves gaps empty and resets on disconnect',()=>{
- const html=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+ const html=require('../scripts/ui.cjs')('panel.html')
  const history=new Function(html.slice(html.indexOf('function bandHistory('),html.indexOf('function displayPalette('))+'return bandHistory()')()
  history.push([130,45,0],0)
  history.push([42,200,0],59)

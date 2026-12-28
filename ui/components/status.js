@@ -1,0 +1,160 @@
+function captureState(state){
+ var toggle=el('captureToggle');
+ var stopped=['stopped','failed','validation-backoff','waiting'].indexOf(state)>=0;
+ toggle.dataset.action=stopped?'start':'stop';
+ toggle.textContent=state==='stopping'?'Stopping…':state==='unknown'?'Checking…':stopped?'Start':'Stop';
+ toggle.disabled=captureBusy||state==='stopping'||state==='unknown'||state==='waiting';
+ el('restartCapture').disabled=toggle.disabled||stopped;
+}
+document.querySelectorAll('[data-action]').forEach(function(button){button.onclick=function(){
+ if(captureBusy||button.disabled||pending)return;
+ var action=button.dataset.action;
+ captureBusy=true;liveSequence++;
+ suspendPreview();
+ el('captureToggle').disabled=el('restartCapture').disabled=true;
+ el('captureToggle').textContent=action==='stop'?'Stopping…':action==='start'?'Starting…':'Restarting…';
+ el('captureMsg').textContent='';
+ el('status').dataset.format='false';el('status').textContent=el('captureToggle').textContent;
+ guidePost('capture-action',{action:action}).then(function(result){
+  if(!result.ok)throw Error('Capture action did not complete. Check capture diagnostics.');
+  captureBusy=false;
+  captureState(result.state);
+  if(action!=='stop')startPreview();
+  live();
+ }).catch(function(e){
+  captureBusy=false;
+  el('captureMsg').textContent=e.message;placeOutputInfo();
+  live();
+ });
+};});
+function metric(text,pattern,id){var match=text.match(pattern);el(id).textContent=match?match[1]:'—';}
+function updateSync(on){
+ saved.Sync=on;
+ if(!on){
+  stripFrame='';previewState='Sync output paused';
+  if(showsOutput())guideArt();
+  el('clipping').textContent='';
+ }
+ var button=el('syncOutput');
+ button.textContent=on?'Pause output':'Resume output';
+ button.disabled=syncBusy;
+}
+el('syncOutput').onclick=function(){
+ if(syncBusy||pending)return;
+ suspendPreview();
+ syncBusy=true;syncEpoch++;
+ var button=el('syncOutput');
+ button.disabled=true;
+ el('captureMsg').textContent='';
+ guidePost('settings',{Sync:!saved.Sync}).then(function(data){
+  syncBusy=false;updateSync(data.values.Sync);if(saved.Sync)startPreview();
+  live();
+ }).catch(function(error){
+  syncBusy=false;updateSync(saved.Sync);startPreview();el('captureMsg').textContent=error.message;placeOutputInfo();
+ });
+};
+el('historyLog').ontoggle=function(){
+ if(this.open)request('interruptions').then(function(d){
+  el('events').textContent=d.events.join('\n')||'No events yet';
+ },function(){el('events').textContent='History unavailable';});
+};
+var updateNotice=el('updateNotice'),updateAction=el('updateAction'),updateBusy=false,updatePoll,offeredTag;
+updateAction.onclick=function(){
+ if(updateBusy)return;
+ updateBusy=true;
+ updateAction.disabled=true;
+ updateAction.dataset.tooltip='Downloading and verifying…';
+ updateAction.setAttribute('aria-label','Downloading and verifying update');
+ request('update-install',{method:'POST',headers:{'X-Studio-Version':offeredTag}}).then(function(){
+  updatePoll=setInterval(checkUpdateNotice,1500);
+ }).catch(retryUpdate);
+};
+function retryUpdate(){
+ clearInterval(updatePoll);updateBusy=false;updateAction.disabled=false;
+ updateAction.dataset.tooltip='Update failed · Retry';
+ updateAction.setAttribute('aria-label','Retry update');
+}
+function checkUpdateNotice(){
+ request('update-status').then(function(data){
+  offeredTag=data.tag;
+  if(!data.available){clearInterval(updatePoll);updateBusy=false;updateAction.disabled=false;updateNotice.hidden=true;updateNotice.classList.remove('visible');return;}
+  updateNotice.hidden=false;updateNotice.classList.add('visible');
+  if(data.phase==='installing'){if(!updateBusy){updateBusy=true;updatePoll=setInterval(checkUpdateNotice,1500);}updateAction.disabled=true;updateAction.dataset.tooltip='Downloading and verifying…';return;}
+  if(data.phase==='failed'){retryUpdate();return;}
+  if(updateBusy)return;
+  updateAction.disabled=false;
+  var current=data.current?'Current '+data.current+' · ':'';
+  updateAction.dataset.tooltip=current+'Update to '+(data.tag||'new release')+' · Download, verify and restart';
+  updateAction.setAttribute('aria-label','Update to '+(data.tag||'new release'));
+  updateNotice.hidden=false;updateNotice.classList.add('visible');
+ }).catch(function(){clearInterval(updatePoll);updateBusy=false;updateAction.disabled=false;updateNotice.hidden=true;updateNotice.classList.remove('visible');});
+}
+checkUpdateNotice();setInterval(checkUpdateNotice,60000);
+function live(){
+ if(captureBusy)return;
+ var epoch=syncEpoch,sequence=++liveSequence;
+ request('live').then(function(data){
+  if(epoch!==syncEpoch||syncBusy||sequence!==liveSequence)return;
+  window.dispatchEvent(new CustomEvent('studio-source',{detail:data}));
+  previewOnly=data.state==='preview';
+  el('directHelp').hidden=!data.canTryOutput;
+  captureState(data.state);
+  if(data.gameBusy)el('restartCapture').disabled=true;
+  var recover=el('gameRecover');
+  if(recover){
+   recover.disabled=!!data.gameBusy||el('restartCapture').disabled;
+   recover.textContent=data.gameBusy?'Recovering…':'Restore native capture';
+  }
+  if(data.gameRecovery!==lastRecovery){
+   lastRecovery=data.gameRecovery;
+   el('captureMsg').textContent=lastRecovery||'';
+   placeOutputInfo();
+  }
+  if(fields.length&&data.controls&&typeof data.controls.Sync==='boolean'&&saved.Sync!==data.controls.Sync)updateSync(data.controls.Sync);
+  var text=data.stdout||'';
+  var previousCapture=previewSignature();
+  captureSummary(data,text);refreshSignal(data);
+  // Merge broker changes without overwriting edits currently being made.
+  if(fields.length&&data.controls&&!pending&&!step&&!guiding){
+   var draft=values(),updated=false;
+   Object.keys(data.controls).forEach(function(k){
+    if(!inputs[k]||saved[k]===data.controls[k])return;
+    if(draft[k]===saved[k])draft[k]=data.controls[k];
+    saved[k]=data.controls[k];updated=true;
+   });
+   if(updated)fill(draft);
+  }
+
+  el('diagnostics').textContent=(text||'Waiting for capture…')+(data.powerStatus?'\n'+data.powerStatus:'')+(saved.HaButtons||data.mqtt==='Waiting to remove MQTT buttons'?'\nHome Assistant MQTT · '+(data.mqtt||'Checking'):'');
+  metric(text,/(\d+) regions/,'zones');metric(text,/capture ([\d.]+)\/s/,'fps');metric(text,/changed ([\d.]+)\/s/,'changes');
+  var audio=text.match(/audio level (\d+)/)||text.match(/audio rms (\d+)/)||text.match(/audio (\d+)/);
+  if(audio)el('audioLevel').textContent=audio[1]+'/255';
+  else if(audioActive(saved))el('audioLevel').textContent='Listening';
+  else el('audioLevel').textContent='—';
+  var bands=text.match(/audio bands (\d+)\/(\d+)\/(\d+)/);
+
+  needsCapture=previewOnly||data.state==='stop-failed'||data.state==='backoff'||data.state==='stopped'||data.state==='failed'||data.state==='validation-backoff'||saved.Sync===false;
+  if(guiding){
+   if(!guidePage().check)document.querySelector('.capture').hidden=!needsCapture||page===0;
+  }
+  if(fields.length)placeOutputInfo();
+  if(fields.length)guideArt();
+  el('audioBands').textContent=bands?bands[1]+' / '+bands[2]+' / '+bands[3]:'—';
+  if(bands){el('bassBar').style.width=Math.min(100,Number(bands[1])/2.55)+'%';el('midBar').style.width=Math.min(100,Number(bands[2])/2.55)+'%';el('trebleBar').style.width=Math.min(100,Number(bands[3])/2.55)+'%';}
+  else{el('bassBar').style.width='0%';el('midBar').style.width='0%';el('trebleBar').style.width='0%';}
+  var bytes=text.match(/audio bytes (\d+)/);
+  if(bytes){var mb=Number(bytes[1])/1048576;el('audioBytes').textContent=(mb<1?'<1':mb.toFixed(1))+' MB';}
+  else el('audioBytes').textContent='—';
+  var samplerFailure=text.match(/display color sampler (?:failed|unavailable): [^,]+/);
+  var issue=['display-missing','power-wait','backoff','stop-failed','restore-pending','failed','validation-backoff'].indexOf(data.state)>=0;
+  el('status').textContent=previewOnly||data.unconfirmed?data.powerStatus:issue?(text||'Capture unavailable'):data.state==='stopped'?'Capture stopped':data.state==='waiting'?'Choose a WLED controller':data.state==='starting'?'Capture starting':data.state==='checking'||data.state==='stopping'?(text||'Checking capture…'):
+   data.controls&&data.controls.Sync===false?'Sync output paused':samplerFailure?samplerFailure[0]+' · output suspended':
+   /audio input (refused|waiting|reconnecting)/.test(text)?'Mac audio input unavailable':
+   activeZones&&/HDR EDR/.test(text)?'HDR · Tone mapped':activeZones&&/SDR BT.709/.test(text)?'SDR · BT.709':'';
+  el('status').dataset.format=String(['HDR · Tone mapped','SDR · BT.709'].includes(el('status').textContent));
+ }).catch(function(){
+  if(sequence!==liveSequence||epoch!==syncEpoch)return;
+  captureState('unknown');activeZones=0;captureMode='Status unavailable';guideArt();needsCapture=true;el('status').dataset.format='false';el('status').textContent='Capture status unavailable';placeOutputInfo();
+ });
+}
+var objectFrame='',stripSession=null;

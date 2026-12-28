@@ -1,0 +1,144 @@
+/* Shared control sizing and alignment for settings and guided setup. */
+:root{--control:38px;--field:4.75rem;--gap:8px;--action:.9rem}
+body{line-height:1.4}
+h1,h2{line-height:1.2}
+#walk>div,#groups section,.inputs,#toolbar{min-width:0}
+#groups label,#artTitle{font-size:.95rem;line-height:1.35}
+#groups small,#artDetail,#guideHelp,#calNote{font-size:.875rem;line-height:1.5}
+#groups .row small{margin-top:4px}
+#groups .subhead{font-size:.9rem;margin:16px 0 4px}
+#groups .inputs,#groups .actions,#guideActions,#settingsActions,.capture .actions{gap:var(--gap)}
+button,select,input:not([type=hidden]):not([type=checkbox]),#diagnosticsPanel summary{min-height:var(--control)}
+button,#tabs button,.view-switch button,.capture .actions button,#settingsActions button,#guideActions button,#groups .actions button{
+ font-size:var(--action);line-height:1.25;padding:8px 12px;font-weight:550;min-height:var(--control)}
+button.primary,#tabs button[aria-pressed=true]{font-weight:650}
+input,select{font-size:1rem;line-height:1.25}
+#groups input[type=number]{font-variant-numeric:tabular-nums;text-align:center;width:var(--field);padding-inline:5px}
+#groups .inputs:has(input[type=range]){grid-template-columns:minmax(0,1fr) var(--field) 2.4rem;gap:var(--gap)}
+#groups .inputs input[type=range]{height:var(--control);cursor:pointer;background:transparent}
+#groups .unit{font-size:.875rem;white-space:nowrap}
+#groups .inputs select,#patternSelect{width:100%}
+#groups .row:has(input[type=checkbox]) label{display:flex;align-items:center;min-height:var(--control);cursor:pointer}
+#groups :is(.inputs,.standBase) input[type=checkbox]{cursor:pointer;width:22px;height:22px}
+#groups .inputs:has(#Wled){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#openWled{grid-column:1/-1;display:block;padding:9px 12px;border-radius:10px;border:1px solid #63547f;background:#302742;color:#ecdeff;text-decoration:none;text-align:center;font-weight:600}
+#openWled[href]:hover{background:#44345d;border-color:#b79aeb}
+#openWled[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+#Wled,#groups .inputs:has(#Wled)>div{grid-column:1/-1;width:100%;overflow-wrap:anywhere}
+#groups .inputs:has(#Wled)>div:empty{display:none}
+#groups .inputs:has(#Wled)>div button{width:100%;margin-top:6px;overflow-wrap:anywhere}
+#groups .actions:has(#calNext:not([hidden]),#calBack:not([hidden])){margin-top:10px;align-items:stretch}
+#patternSelect{margin-top:8px}
+#guide .actions{justify-content:space-between}
+#diagnosticsPanel summary{padding:9px 0}
+#status:empty{display:none}
+#groups .mode-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#groups .mode-card{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:.93rem;min-height:var(--control)}
+#groups .mode-card strong{font-weight:600}
+#groups .mode-card small{font-size:.82rem;margin:0}
+.simpleView #groups .mode-card,.setup #groups .mode-card{justify-content:center}
+.mapping #stripSection .row{padding-block:6px}
+.mapping #stripSection .inputs:has(:is(#Offset,#CornerGap)){display:flex;justify-content:flex-end}
+.mapping #stripSection select{width:100%;min-width:0}
+.mapping #stripSection .row:has(select){grid-template-columns:minmax(0,1fr) minmax(0,48%)}
+.mapping #stripSection .edgeRow label:before{flex-shrink:0}
+.mapping #stripSection .countRow .inputs{justify-content:flex-end}
+.mapping #stripSection .countRow input{width:var(--field)}
+#tabs{display:flex;flex-wrap:wrap}
+#tabs button{padding-inline:14px}
+@media(min-width:901px){
+ body:not(.mapping) #walk #groups .row:has(input[type=range]){
+  grid-template-columns:minmax(0,31%) minmax(0,1fr);gap:4px 12px}
+ body:not(.mapping) #walk #groups .row:has(input[type=range])>div:first-child{display:contents}
+ body:not(.mapping) #walk #groups .row:has(input[type=range]) small{grid-row:2;grid-column:1/-1;margin:0}
+}
+@media(max-width:780px),(pointer:coarse){:root{--control:44px}}
+@media(max-width:780px){
+ :root{--action:.875rem}
+ main{padding:10px clamp(12px,3vw,20px) 20px}
+ #walk>div:first-child{width:100%}
+ #tabs button,.view-switch button,#settingsActions button,.capture .actions button{padding:8px 6px}
+ #tabs{width:100%;display:flex}
+ #tabs button{flex:1 1 30%;white-space:normal}
+ #settingsActions,#toolbar{width:100%}
+ #msg{position:static!important;transform:none;width:100%;max-width:none;grid-column:1/-1;order:99;margin:4px 0 -4px}
+ #settingsActions button{flex:1;min-width:0}
+ .capture .actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;align-items:stretch}
+ #settingsActions button,.capture .actions button{height:auto;min-height:var(--control);align-self:stretch}
+ #captureToggle{min-width:0}
+ #groups .actions:has(#calCancel:not([hidden])) button{flex:1 1 40%}
+ #guideActions button{padding-inline:10px}
+ .mapping #stripSection select{max-width:100%}
+ #guideReview>div{align-items:baseline}
+ #guideReview>div span{flex-shrink:1}
+ #info{gap:6px 12px}
+}
+@media(max-width:480px){
+ .view-switch{width:100%;display:grid;grid-template-columns:.78fr 1fr 1.24fr}
+ .view-switch #setup:before{display:none}
+ .view-switch button{padding-inline:2px}
+ #groups .inputs:has(#Wled) button{padding-inline:5px}
+ #groups .actions:has(#calNext:not([hidden]),#calBack:not([hidden])) button{min-width:0;padding-inline:7px}
+}
+@media(max-width:360px){
+ :root{--gap:6px;--field:4.2rem;--action:.8125rem}
+ #groups label{font-size:.9rem}
+ #tabs button,.capture .actions button{padding-inline:2px}
+}
+@media(min-width:781px){
+ body:not(.setup).mapping #stripSection .row:has(select){grid-template-columns:minmax(0,1fr) max(48%,11.5rem)}
+ #groups select{
+  appearance:none;-webkit-appearance:none;
+  padding-right:30px;
+  background-image:linear-gradient(45deg,transparent 48%,#d5c9e6 50% 70%,transparent 72%),
+                   linear-gradient(-45deg,transparent 48%,#d5c9e6 50% 70%,transparent 72%);
+  background-position:right 17px center,right 12px center;
+  background-size:6px 6px;background-repeat:no-repeat;
+ }
+}
+@media(forced-colors:active){
+ #groups select{appearance:auto;background-image:none;padding-right:8px}
+}
+#zoneInspect{margin:10px auto 0;padding:0;background:none;border:0;max-width:400px}
+#zoneInspect summary{padding:10px 0;color:var(--lavender);font-size:.9rem}
+#zoneInspect input{width:100%;padding:0;margin:0;display:block;cursor:pointer}
+#zoneReadout{font-size:.88rem;font-variant-numeric:tabular-nums}
+#zoneSwatch{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #ffffff85;margin-right:6px;vertical-align:-1px}
+#photoCal{margin:12px 0;padding:10px 14px;border:1px solid #493f59;border-radius:12px}
+#photoResults button{margin:4px 6px 4px 0;font-size:.85rem}
+#photoStatus{margin:10px 0;color:#e6d7ff;line-height:1.45;overflow-wrap:anywhere}
+#photoCal summary{cursor:pointer;color:#d9c8fc;font-weight:600}
+#photoCal small,#photoCal .actions{display:block;margin:10px 0;line-height:1.5}
+#photoCal .actions{display:flex;flex-wrap:wrap}
+#photoCal .photoPick{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;min-height:var(--control);padding:8px 12px;border:1px solid #584a70;border-radius:10px;background:#302842;color:#f2eaff;font-size:var(--action);font-weight:550;cursor:pointer}
+#photoCal .photoPick:focus-within{outline:2px solid #cfafff}
+#photoCal .photoPick input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#photoCal canvas{width:100%;max-width:640px;height:auto;cursor:crosshair;touch-action:manipulation}
+#photoCal label{font-size:.88rem}
+#photoCal [hidden]{display:none!important}
+#photoExample{max-width:480px;margin:12px auto}
+#photoExample figcaption{font-size:.84rem;color:#d9c8fc;margin-bottom:6px}
+#photoExample svg{display:block;width:100%;height:auto;border-radius:10px}
+#calMethods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0;padding:4px;border:1px solid #493f59;border-radius:12px}
+#calMethods button{padding:9px 3px;border-color:transparent;background:transparent}
+#calMethods [aria-pressed=true]{background:#49375e;color:#fff}
+#presetCal select{display:block;width:100%;margin:6px 0}
+#presetCal small{display:block;margin:10px 0;overflow-wrap:anywhere}
+#presetCal button{margin:5px 6px 5px 0}
+#groups.assisted .row:has(#Red),#groups.assisted .row:has(#Green),#groups.assisted .row:has(#Blue),#calMethods[hidden],#manualActions[hidden],#presetCal[hidden],#photoCal[hidden],#photoCal summary{display:none!important}
+#soundCal{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+#soundCal small{margin:0;flex:1 1 180px;color:#d3cbe5}
+#soundCal progress{width:100%;height:6px;accent-color:#bb9cff}
+#soundCal [hidden],#soundCal[hidden]{display:none!important}
+@media(max-width:480px){
+ #soundCal button,#gameRecover{width:100%}
+ #groups .mode-card{justify-content:center}
+ #groups .mode-card small{display:none}
+}
+.sourceChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+.sourceChoices button[aria-pressed=true]{background:#413058;border-color:#bc9aff;color:#fff}
+#sourceLabel{color:#e1d5fa;font-variant-numeric:tabular-nums}
+#sourceNote:empty{display:none}
+#sourceControls{padding-bottom:10px}
+#CaptureScale{width:100%}
+#guideArt{width:100%;max-width:460px}

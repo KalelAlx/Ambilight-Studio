@@ -61,10 +61,24 @@ Create a private `mqtt.json` file in the application support folder with your ow
 
 ### Layout segments
 
-In **Advanced → Strip**, set the four edge totals, start corner, direction and offset. Include all LEDs on each run. Choose **+ Add** for an individual object or **Desk + speakers** to divide a free bottom edge into three sections. The preset starts each speaker at about 10% of the run. On a 224 LED run that leaves 180 LEDs for the desk.
+In **Advanced → Strip → Wiring**, set the four edge totals, start corner, direction and offset. Include all LEDs on each run. Switch to **Layout** and choose **+ Add object** for an individual object or **Desk + speakers** to divide a free bottom edge into three sections. The preset starts each speaker at about 10% of the run. On a 224 LED run that leaves 180 LEDs for the desk.
 
-Give each segment a name and icon. Count from 1 at the left of a horizontal edge or the top of a vertical edge, as you face the screen. The editor also shows physical LED numbers after wiring direction and offset. Enter a start and count or drag a white divider between adjoining segments. Ranges on the same edge cannot overlap. Unassigned LEDs remain on the display. Disabling an edge turns off its objects too.
+Choose an object in the preview or the list. Open **LED range & sampling** to change its edge, LED range and screen sampling. Count from 1 at the left of a horizontal edge or the top of a vertical edge, as you face the screen. Enter the first LED and the number of LEDs in the segment. Ranges on the same edge cannot overlap. Unassigned LEDs remain on the display. Disabling an edge turns off its objects too.
 
 **Follow edge** preserves existing sampling. **Full edge** spreads the edge over this object. **Reverse edge** flips that spread. **First corner** and **Last corner** repeat one end of the edge. A configured corner gap still applies.
 
-Enter the monitor diagonal, desk width and each speaker cabinet height (without the stand) in inches. Values accept tenths of an inch. The preview derives the monitor width and height from the capture aspect ratio and fits measured objects to a shared scale. The starting estimates are 49 inches for the monitor and 12 inches for each speaker. Drag objects to place them or enter positions as percentages. These controls only affect the drawing. Switch to **Wiring** for calibration. The editor previews current strip colors on the draft layout. Choose **Apply settings** to save the layout and change the lighting. Lighting shows the saved objects using the nearest of 48 live LED samples. With no stream the layout uses illustrative theme colors.
+Enter the monitor diagonal, desk width and each speaker cabinet height (without the stand) in inches. Values accept tenths of an inch. The preview derives the monitor width and height from the capture aspect ratio and fits measured objects to a shared scale. The starting estimates are 49 inches for the monitor and 12 inches for free-standing speakers. Drag objects to place them or enter positions as percentages. These controls only affect the drawing. Switch to **Wiring** for calibration. The editor previews current strip colors on the draft layout. Choose **Apply settings** to save the layout and change the lighting. Lighting shows the saved objects using the nearest of 48 live LED samples. With no stream the layout uses illustrative theme colors.
+
+#### Choose a lighting source for each object
+
+Choose the main mode in **Lighting**. In **Advanced → Strip → Layout**, select an object and set **Lighting source**. **Follow main mode** is the default. Fixed sources stay in effect when you switch the main mode. LEDs outside the named segments continue to use the main mode.
+
+For a screen-synced display and desk with sound-reactive speakers, select **Screen sync** as the main mode. Select one speaker, choose **Audio only**, then **Use for both speakers**. Choose **Screen only** on the desk if it should stay on screen sync even when you switch modes. Select **Apply settings**.
+
+**Audio only** responds independently of the picture, including during black scenes. **Screen + audio** applies sound to the screen colors. The audio settings have separate effects for these two sources. Combined intensity affects only the combined segments. If Chrome sharing was started without audio, share again with tab audio enabled.
+
+#### Corner speaker mounts
+
+Select **Fit corners** in **Advanced → Strip** to attach an existing speaker pair to a desk. New **Desk + speakers** layouts start with this arrangement. Choose a speaker and drag horizontally to set the percentage of the cabinet outside the desk edge. Drag vertically to change the clearance between the cabinet and the desktop. The initial estimates are 35% overhang, 5 inches of clearance and an 8.5-inch cabinet. Enter your own measurements to match your hardware.
+
+Choose **Free** under **Placement** to position a speaker independently. Under **Speaker stand**, adjust **Stem width** as a percentage of cabinet width and turn **Show base** on or off. **Copy to other stand** copies only these two settings. Choose **Apply settings** to save. These placement controls change only the illustration.

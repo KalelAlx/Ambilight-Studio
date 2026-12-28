@@ -55,7 +55,7 @@ else (()=>{
   choose.setAttribute('aria-pressed',String(chrome))
   choose.textContent=chrome?'Change Chrome share…':'Chrome share…'
   if(chrome)note.textContent=current?
-    'Keep this tab open.'+(current.media.getAudioTracks().length?'':' No audio shared. Select a Chrome tab with audio for sound modes.'):
+    'Keep this tab open.'+(!current.audio||current.media.getAudioTracks().length?'':' Share again with tab audio for audio segments.'):
     'Sharing from another Studio tab. Keep that tab open.'
   else if(!current&&/^(Keep this|Sharing from)/.test(note.textContent))note.textContent=''
  })
@@ -93,7 +93,7 @@ else (()=>{
   const fps=saved.SendHz||60
   try{
    const media=await navigator.mediaDevices.getDisplayMedia({
-    video:{frameRate:{ideal:fps,max:fps},width:{ideal:8192},height:{ideal:4320}},audio:(saved.Lighting==='tv-audio'||(saved.Lighting==='screen-audio'&&saved.AudioBlend>0))&&{suppressLocalAudioPlayback:false},
+    video:{frameRate:{ideal:fps,max:fps},width:{ideal:8192},height:{ideal:4320}},audio:lightingPlan(saved).audio&&{suppressLocalAudioPlayback:false},
     selfBrowserSurface:'exclude',surfaceSwitching:'include'
    })
    s={media,fps,scale:saved.CaptureScale||100}
@@ -115,6 +115,7 @@ else (()=>{
    const ws=s.ws=new WebSocket(url)
    ws.onmessage=({data})=>{
     const config=JSON.parse(data)
+    if(config.audio&&!media.getAudioTracks().length)note.textContent='Share again with audio to activate audio segments.'
     s.scale=config.scale
     s.band=config.band;s.mask=config.mask;s.audio=config.audio
     track.enabled=!!s.mask

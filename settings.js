@@ -71,6 +71,12 @@ module.exports = function(ctx, status, onModeChange) {
     }
     function load() {
         var old = ctx.config.get() || {}, values = {};
+        // Retain existing segment ranges from builds that included a wall style.
+        if(Array.isArray(old.Segments))old={...old,Segments:old.Segments.map(s=>{
+            if(!s||!Object.hasOwn(s,'wall'))return s;
+            const {wall,...segment}=s;
+            return segment;
+        })};
         fields.forEach(function(f){ values[f.key] = valid(f,old[f.key]) ? old[f.key] : f.default; });
         // Preserve the former capture target without increasing the previous send rate.
         if(integer(old.CaptureFPS))values.SendHz=Math.min(values.SendHz,Math.max(5,old.CaptureFPS));
@@ -175,7 +181,7 @@ module.exports = function(ctx, status, onModeChange) {
         if (sub === 'ui' && req.method === 'GET') {
             res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
             // Use the validated palette on first paint, even when the local port changes.
-            const html=fs.readFileSync(path.join(__dirname,'panel.html'),'utf8');
+            const html=fs.existsSync(path.join(__dirname,'scripts/ui.cjs'))?require('./scripts/ui.cjs')('panel.html'):fs.readFileSync(path.join(__dirname,'panel.html'),'utf8');
             res.end(html.replace('data-palette="studio"','data-palette="'+current.Theme+'"'));return true;
         }
         if (sub === 'settings' && req.method === 'GET') {

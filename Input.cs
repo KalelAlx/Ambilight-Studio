@@ -61,14 +61,15 @@ internal static partial class WledAmbiPpi
     static volatile int stripFps;
     static int stripBusy;
     static readonly Stream stripPipe=Console.OpenStandardOutput();
-    static void PublishStrip(byte[] preview,bool ready,bool sound,AudioAnalyzer.Frame audio){
+    static void PublishStrip(byte[] preview,byte[] objects,bool ready,bool sound,AudioAnalyzer.Frame audio){
         if(Interlocked.Exchange(ref stripBusy,1)!=0)return;
+        var leds=ready && objects!=null?Convert.ToBase64String(objects):null;
         var rgb=ready?Convert.ToBase64String(preview):"";
         ThreadPool.QueueUserWorkItem(_=>{
             try {
                 var bands=sound?new[]{AudioAnalyzer.Frame.Meter(audio.Bass),AudioAnalyzer.Frame.Meter(audio.Mid),AudioAnalyzer.Frame.Meter(audio.Treble)}:null;
                 var meter=sound&&audio.WindowId>0?new {id=audio.WindowId.ToString(),rms=audio.WindowRms,rise=audio.WindowAccent}:null;
-                var bytes=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new {rgb,bands,meter});
+                var bytes=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new {rgb,bands,meter,leds});
                 lock(previewOutput){
                     stripPipe.WriteByte((byte)'S');
                     stripPipe.Write(bytes);

@@ -19,6 +19,7 @@ function sourceHash(){
  const hash=createHash('sha256')
  const files=fs.readdirSync('.').filter(f=>/\.(swift|cs|csproj|js|html|sh)$/.test(f))
  for(const file of fs.readdirSync('windows'))if(/\.(cs|csproj|py|cmd)$/.test(file))files.push('windows/'+file)
+ files.push('scripts/ui.cjs',...fs.readdirSync('ui',{recursive:true}).filter(f=>/\.(css|js)$/.test(f)).map(f=>'ui/'+f))
  files.push('assets/Studio.icns','assets/favicon.png','controls.json','LICENSE','NuGet.Config')
  for(const f of files.sort())hash.update(f+'\0').update(fs.readFileSync(f))
  for(const f of ['manifest.json','package.json','package-lock.json']){
@@ -43,7 +44,7 @@ function run(mode){
   const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim()
   if(git('tag','--list',tag)){
    if(mode==='release')throw Error(tag+' already exists. Publish a new version.')
-   const diff=git('diff','--name-only',tag,'--','*.swift','*.cs','*.csproj','*.js','*.html','*.sh','assets','controls.json','package*.json','Info.plist','manifest.json',':!tests')
+   const diff=git('diff','--name-only',tag,'--','*.swift','*.cs','*.csproj','*.js','*.html','ui','scripts/ui.cjs','*.sh','assets','controls.json','package*.json','Info.plist','manifest.json',':!tests')
    changed ||= !!diff
   }
  }

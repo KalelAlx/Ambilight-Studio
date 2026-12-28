@@ -170,6 +170,14 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
  assert.match((await call('settings',{Theme:'missing'})).error,/Invalid setting/)
  assert.equal(children.length,countBeforeTheme)
  assert.equal(target(),'192.168.1.20')
+ const pair=require('../desk').deskPreset({BottomCount:100}).filter(s=>s.icon==='Speaker')
+ for(const s of pair)s.source='Audio only'
+ await call('settings',{Segments:pair,Lighting:'screen',AudioBlend:0})
+ assert.equal(children.at(-1).args[1],'screen-audio')
+ assert.ok(+children.at(-1).args[2]>0)
+ assert.equal(target(),'192.168.1.20')
+ await call('settings',{Segments:[],AudioBlend:35})
+ assert.equal(children.at(-1).args[1],'screen')
  reply='pending'
  const slow=poll()
  const before=children.length

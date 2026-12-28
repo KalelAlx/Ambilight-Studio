@@ -18,3 +18,33 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run audit:static
       - run: node --test tests/version.cjs tests/depth.cjs tests/power.cjs tests/wled-link.cjs tests/segments.cjs
+
+  windows-smoke:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: npm ci --omit=dev --ignore-scripts
+      - name: Stage the Windows engine and web app for an isolated smoke test
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'Studio Smoke'
+          # Shipping icon conversion uses iconutil on the signing Mac.
+          dotnet publish windows/Studio.csproj -c Release -p:ApplicationIcon= -o $folder
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item *.js,controls.json,manifest.json,assets/favicon.png,windows/smoke.ps1 -Destination $folder
+          Copy-Item node_modules -Recurse -Destination $folder
+          Copy-Item (Get-Command node.exe).Source -Destination $folder
+          node scripts/ui.cjs $folder
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python windows/package.py $folder
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$folder/smoke.ps1"

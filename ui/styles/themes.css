@@ -1,0 +1,15 @@
+/* Studio glass — static gradient, translucent surfaces and live telemetry */
+/* Theme colors apply to the interface only. Preview pixels stay in device colors. */
+:root,[data-palette=studio]{--aqua:#8ce5ea;--lavender:#b58afa;--coral:#ff9c92;--base:#151226;--text:#f8f6ff;--muted:#c1bcd4;--backdrop:linear-gradient(135deg,#17393f,#16182d 30%,#221839 57%,#21162d 77%,#40232f)}
+[data-palette=glacier]{--aqua:#91f5e0;--lavender:#65c7ff;--coral:#949cff;--base:#0c1b2c;--text:#effaff;--muted:#acc8d7;--backdrop:linear-gradient(135deg,#113d43,#091427 52%,#182852)}
+[data-palette=ember]{--aqua:#ffdc8e;--lavender:#ff9671;--coral:#ff799c;--base:#27161c;--text:#fff7ec;--muted:#dec1bc;--backdrop:linear-gradient(135deg,#462a1a,#1d1117 52%,#411b2c)}
+[data-palette=graphite]{--aqua:#f2f2f2;--lavender:#bcbcbc;--coral:#919191;--base:#161616;--text:#f7f7f7;--muted:#bababa;--backdrop:linear-gradient(145deg,#232323,#090909 65%,#161616)}
+[data-palette=titanium]{--aqua:#e2ecf7;--lavender:#aebfd6;--coral:#8b9eb9;--base:#19202a;--text:#f1f6fc;--muted:#b9c5d4;--backdrop:linear-gradient(145deg,#304052,#111720 62%,#1b2430)}
+[data-palette=sandstone]{--aqua:#ffefd7;--lavender:#dfc7a7;--coral:#c5a889;--base:#241f1b;--text:#fff8ee;--muted:#cec0b1;--backdrop:linear-gradient(145deg,#40362b,#181410 65%,#29221d)}
+:root{--spectrum:var(--aqua),var(--lavender) 52%,var(--coral);
+ --line:color-mix(in srgb,var(--text) 14%,transparent);
+ --surface:color-mix(in srgb,var(--base) 70%,transparent);
+ --glass:linear-gradient(132deg,#ffffff16,transparent 32%,color-mix(in srgb,var(--lavender) 6%,transparent) 92%,color-mix(in srgb,var(--coral) 9%,transparent)),var(--surface);
+ --well:color-mix(in srgb,var(--base) 68%,#0008);
+ --accent:color-mix(in srgb,var(--lavender) 75%,white);
+ background:var(--base);color:var(--text)}

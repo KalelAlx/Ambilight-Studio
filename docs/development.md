@@ -2,6 +2,22 @@
 
 [Back to Ambilight Studio](../README.md)
 
+## Short development loop
+
+Run `npm ci --ignore-scripts` in a clean checkout. See the [source map](architecture.md) for the files to edit.
+
+| Command | Result |
+| --- | --- |
+| `npm run dev` | Assemble UI under `.cache/dev` and build and test the shared engine. No signing, version bump or change to the installed app. |
+| `npm run check` | Syntax, unit tests, dev build, synthetic video and audio, Chrome sharing and macOS HDR tests. |
+| `npm run test:preview` | Compare four Chrome screenshots and exercise persistent settings and responsive controls against the local server. |
+| `npm run build:all` | Create and verify both versioned ZIPs and their checksums on the signing Mac. |
+| `npm run release` | Run all checks, package locally and test both packaged web interfaces on the Mac. Uploading to GitHub remains separate. |
+
+Each step writes a separate log in `.cache/logs`. Open only the failed step. The preview suite needs local Chrome and installs its pinned Playwright driver under `tests/visual` on first use. The driver and screenshot fixtures stay outside both app bundles.
+
+Visual checks use synthetic signals, stable fixture text and a fixed viewport. Designer, simple 32:9, fullscreen and Graphite 16:9 screenshots must match exactly within three attempts. Fonts, OS and Chrome versions can affect rendering. Inspect `.cache/visual` against `tests/visual` when a comparison fails. Only after reviewing an intentional design change, run `node tests/visual/run.cjs --update`, inspect the changed PNGs and rerun the suite.
+
 ## Build the Apple Silicon app
 
 Install Xcode Command Line Tools, Node.js with npm, the .NET 8 SDK, Python 3 and OpenSSL 3. On a new development Mac, run `./setup-signing.sh` once to create the local signing identity. Then run `./build.sh`. The build downloads and verifies pinned Node.js and .NET ARM64 runtimes. Run `./release.sh` to package the app, generate a SHA-256 checksum and test the extracted ZIP.
@@ -22,7 +38,7 @@ Run `./build.sh` from the workspace. It uses the local year and month, starts a 
 
 ## Keeping macOS capture permission across updates
 
-Choose **Check for Updates…** in the Studio menu bar. Checks run only when requested and include GitHub prereleases. Choose **Install and Restart** to download the ARM64 ZIP. Studio checks GitHub’s SHA-256 digest, the signed version, and the existing macOS signing identity before exchanging the app bundles in place. The app must be in a writable folder. Settings remain in Application Support. Chrome shares need to be selected again after restarting.
+Choose **Check for Updates…** in the Studio menu bar. Studio also checks at startup and includes GitHub prereleases. Choose **Install and Restart** to download the ARM64 ZIP. Studio checks GitHub’s SHA-256 digest, the signed version, and the existing macOS signing identity before exchanging the app bundles in place. The app must be in a writable folder. Settings remain in Application Support. Chrome shares need to be selected again after restarting.
 
 The same signing identity helps macOS recognize Studio across updates. macOS can still request permission again. A locally built copy signed with a different certificate will reject published builds. For source builds, update using `./build.sh`. Keep the bundle ID, login Keychain identity named `Ambilight Studio Local Code Signing`, and the public fingerprint in `~/Library/Application Support/Ambilight Studio/signing.sha1`. Never re-sign the app ad hoc. On a new Mac only, run `./setup-signing.sh` once before building. It creates a non-exportable signing key in your login Keychain. This local signature is for this Mac and is not a Developer ID distribution signature.
 
@@ -30,7 +46,7 @@ If the fingerprint file alone is lost, recover the certificate fingerprint with 
 
 ## Automated tests
 
-Every push to `main` and every pull request runs the hosted JavaScript test suite. macOS and Windows packaging is performed locally and is not run automatically by GitHub Actions.
+Pushes to `main` and pull requests run JavaScript tests and a Windows smoke job. The job builds the engine without the shipping icon, launches a temporary server and checks the localized panel. macOS and Windows packaging is performed locally and is not run automatically by GitHub Actions.
 
 ## Test the build
 

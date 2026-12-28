@@ -1,0 +1,58 @@
+body.arranging #guideArt{touch-action:none;max-width:100%;cursor:grab}
+#designer{grid-column:1/-1;min-width:0;border-bottom:1px solid #ffffff24;margin-bottom:12px;padding-bottom:14px}
+.partTools,#partList{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#designer button{font-size:.84rem;min-height:33px;height:auto;padding:6px 10px;display:inline-flex;align-items:center;gap:6px}
+.partTools strong{margin-right:auto}
+#partList:not(:empty){margin:13px 0}
+#partList button{overflow-wrap:anywhere;max-width:100%}
+#partList [aria-pressed=true]{border-color:var(--aqua);color:var(--aqua);background:color-mix(in srgb,var(--aqua) 10%,transparent)}
+#partForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:10px;align-items:end}
+#groups #partForm label{display:grid;gap:5px;font-size:.8rem;color:var(--muted)}
+#groups #partForm :is(input,select){width:100%;min-width:0;max-width:100%;height:36px;text-align:left;font-size:.89rem}
+#partStatus{font-size:.84rem;color:var(--muted);margin-top:12px}
+#partStatus.problem{color:var(--coral)}
+#designer [hidden]{display:none!important}
+#mountRow{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px;font-size:.95rem}
+#mount{display:flex;align-items:center;gap:6px;min-height:32px;height:32px;padding:0 10px;font-size:.78rem}
+#mount .icon{margin:0;width:16px;height:16px}
+#mount[hidden],#mount[aria-pressed=false] .foot,#moreControls{display:none}
+#signalState{margin-left:auto}
+body.simpleView:not(.setup) #walk{grid-template-columns:minmax(0,1fr);gap:12px}
+body.simpleView:not(.setup) #walk #visual:not(:fullscreen){position:relative;top:auto;grid-row:1;padding:16px 24px}
+body.simpleView:not(.setup) #walk>div:first-child{padding:14px 20px}
+.simpleView #visual:not(:fullscreen) #tvFrame{width:min(100%,1040px,calc(clamp(238px,min(51dvh,100dvh - 432px),680px) * var(--monitor-ratio)));margin:0 auto;padding:0}
+.simpleView #visual:not(:fullscreen) #guideArt{max-width:none;display:block}
+.simpleView #visual:not(:fullscreen) :is(#artTitle,#artDetail,#previewRate){display:none}
+.simpleView #visual:not(:fullscreen) .telemetry{border:0;padding:0;margin:6px auto 0;max-width:640px}
+.simpleView .telemetry strong{display:inline;margin-left:8px;font-size:.84rem}
+.simpleView #outputInfoPanel #status{font-size:.79rem;margin:6px 0 0}
+.simpleView #groups section:has(#Lighting){display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr) auto;gap:10px 22px;align-items:end}
+.simpleView #groups section:has(#Lighting)>*{grid-column:1/-1}
+.simpleView #groups section:has(#Lighting)>:is(.mode,.row:has(#Brightness)){grid-column:auto;border:0;padding:0}
+.simpleView #groups section:has(#Lighting)>h2,.simpleView:not(.quickOpen) #groups section:not(:has(#Lighting)),.simpleView:not(.quickOpen) #groups section:has(#Lighting)>:not(.mode,.row:has(#Brightness),#moreControls){display:none}
+.simpleView #groups .mode-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.simpleView #groups .mode-card{min-height:42px;gap:7px;padding:7px;font-size:.86rem;text-align:center}
+.simpleView #groups .mode-card small{display:none}
+body.simpleView:not(.mapping) #walk #groups .row:has(#Brightness){grid-template-columns:1fr;gap:6px}
+body.simpleView main{padding-block:clamp(12px,2dvh,26px)}
+body.simpleView .header{padding-bottom:14px}
+.simpleView #groups .row:has(#Brightness) .inputs{max-width:none;min-height:42px}
+#partStatus:empty{display:none}
+.simpleView #groups section:has(#Lighting)>#moreControls{
+ grid-column:auto;display:inline-flex;align-items:center;justify-content:center;gap:14px;
+ padding:10px 20px;min-height:44px;border-radius:14px;white-space:nowrap;font-size:.88rem;font-weight:550;
+ color:var(--text);border:1px solid color-mix(in srgb,var(--lavender) 35%,transparent);
+ border-top-color:color-mix(in srgb,var(--text) 38%,transparent);
+ background:linear-gradient(125deg,color-mix(in srgb,var(--text) 12%,transparent),color-mix(in srgb,var(--lavender) 8%,transparent)),var(--glass);
+ -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)
+}
+.simpleView #groups section:has(#Lighting)>#moreControls:is(:hover,[aria-expanded=true]){
+ border-color:color-mix(in srgb,var(--aqua) 58%,transparent);
+ background:linear-gradient(120deg,color-mix(in srgb,var(--aqua) 18%,transparent),color-mix(in srgb,var(--lavender) 14%,transparent)),var(--glass)
+}
+.simpleView #moreControls:after{content:'';width:7px;height:7px;transform:translateY(-2px) rotate(45deg);border:solid var(--aqua);border-width:0 1.5px 1.5px 0}
+.simpleView #moreControls[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+.simpleView:not(.quickOpen) #info,.simpleView:not(.quickOpen) #defaults,.simpleView:not(.quickOpen) #restartCapture{display:none}
+body.simpleView:not(.setup) footer{margin-top:12px}
+.simpleView #visual:not(:fullscreen) #status[data-format=true]{display:none}
+@media(max-width:370px){#signalTitle{font-size:0}#signalTitle .icon{display:inline-block;margin:0}}

@@ -5,7 +5,7 @@
 <h1 align="center">Ambilight Studio</h1>
 
 <p align="center"><strong>WLED screen and audio sync for macOS and Windows</strong><br>
-Sync your monitor, desk and speaker lights with screen colors and system audio.</p>
+Match your monitor and desk to the screen while your speakers pulse to music, all on one WLED strip.</p>
 
 <p align="center">
   <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.39/Ambilight-Studio-2026.12.0-beta.39-win-x64.zip"><strong>Download Windows x64</strong></a> ·
@@ -20,12 +20,19 @@ Sync your monitor, desk and speaker lights with screen colors and system audio.<
 
 Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Use the Mac menu bar or Windows system tray to control capture, and open the local web app to adjust brightness, smoothing and color. Studio streams LED colors over your network using DDP or DNRGB.
 
+## New in beta 50
+
+- **Independent lighting for every segment.** Keep the monitor on screen sync, assign audio to both speakers and choose a separate mode for the desk.
+- **A larger Simple view.** Change mode and brightness below the preview. Open **More controls** for the settings you use less often, or [expand the preview to fullscreen](docs/images/fullscreen.png).
+- **A layout that matches your furniture.** Fit speakers to the corners, adjust the stems and bases, and switch between a floating monitor and a stand. The desk casts light behind the display and the speakers shine down onto the tabletop.
+- **Display selection.** Follow the primary monitor or pin one display. Native picture capture pauses if that display disconnects and resumes when it returns.
+
 ## Choose your build
 
 | Platform | Native capture | Installation |
 | --- | --- | --- |
 | **macOS 14+ · Apple Silicon** | ScreenCaptureKit and system audio. Optional HDR on macOS 15+. | Extract the ZIP and move **Ambilight Studio.app** to Applications. Open it and allow capture permissions. |
-| **Windows x64 · Experimental** | Primary display in SDR and WASAPI system audio. | Extract the entire ZIP to a folder and run **Ambilight Studio.exe**. Double-click the tray icon to reopen Studio. |
+| **Windows x64 · Experimental** | Selected display in SDR and WASAPI system audio. | Extract the entire ZIP to a folder and run **Ambilight Studio.exe**. Double-click the tray icon to reopen Studio. |
 
 Both packages include Node.js and .NET. The Mac app is locally signed and unnotarized. The Windows app is unsigned. Your OS may warn or block launch. The Windows build was cross-compiled and its web panel checked on macOS. Native Windows capture, audio and tray controls still need testing on Windows. [Build from source](docs/development.md) · [Report a problem](https://github.com/KalelAlx/Ambilight-Studio/issues/new)
 
@@ -42,11 +49,15 @@ Use the menu bar or system tray to reopen the controls. Native sync keeps runnin
 
 Open **Advanced → Strip** to map up to 32 named segments on the four display edges. Drag speakers, desks, light bars, shelves and other objects into place. Enter the monitor diagonal, desk width and speaker heights in inches to see them at the same scale.
 
-[![Segment designer showing the desk and speakers preset, adjustable LED boundaries, monitor size and wiring controls](docs/images/segment-designer.png)](docs/images/segment-designer.png)
+[![Layout editor showing an audio-only speaker, stem width, base toggle and monitor size](docs/images/segment-designer.png)](docs/images/segment-designer.png)
 
-**One continuous strip can light three objects.** In this example the bottom run has 224 LEDs. The **Desk + speakers** preset assigns 22 to each speaker and 180 to the desk. The desk follows the full bottom edge of the picture, and each speaker follows its nearest corner.
+**Try the setup above.** The bottom run has 224 LEDs. The **Desk + speakers** preset assigns 22 to each speaker and 180 to the desk. You can edit those counts to match your strip.
 
-Drag a white divider to change the split, or use **+ Add** to choose individual ranges and sampling modes. Switch to **Wiring** to check the first LED and direction. Choose **Apply settings** to save the layout and see it in **Lighting**. [Read the segment setup guide](docs/setup.md#layout-segments).
+1. Set the main mode to **Screen sync**. In **Advanced → Strip → Layout**, select the desk and choose **Screen only**.
+2. Select one speaker, set **Lighting source** to **Audio only**, then choose **Use for both speakers**. The speakers can now react to music even when the screen goes black.
+3. Choose **Fit corners** and adjust the speaker height, overhang and clearance. Check the direction in **Wiring** and choose **Apply settings**.
+
+Choose **Follow main mode** to let an object follow future mode changes, or **Screen + audio** to mix the two sources on that object. Existing segments follow the main mode by default. [Read the segment setup guide](docs/setup.md#layout-segments).
 
 ## See how your display fits
 
@@ -74,7 +85,7 @@ The output monitor shows the source resolution, measured capture rate and LED co
 
 ## What does Studio capture?
 
-**Windows display** reads enabled edge strips from the primary display. **Mac display** requests those strips through ScreenCaptureKit. The center stays outside those crops. Choose **Capture → Show live edges** to inspect the sampled area. Black-bar detection works within the strips, so a wide border can leave an edge dark.
+**Windows display** reads enabled edge strips from the selected display. **Mac display** requests those strips through ScreenCaptureKit. The center stays outside those crops. Choose **Capture → Show live edges** to inspect the sampled area. Black-bar detection works within the strips, so a wide border can leave an edge dark.
 
 **Chrome share** gives Chrome access to the tab, window or screen you select. Studio’s sharing page sends only enabled edge strips and requested audio to the local lighting engine. Choose a single tab to limit what Chrome receives.
 
@@ -94,7 +105,7 @@ A missed status check leaves an active stream running. A confirmed power-off sto
 Yes. Enable optional MQTT controls to manage Studio from Home Assistant. [Configure your broker](docs/setup.md#optional-home-assistant-controls)
 
 **How do I update?**<br>
-On Windows, quit Studio and extract the new ZIP to a fresh folder. Settings stay in `%LOCALAPPDATA%\Ambilight Studio`. On macOS from Beta 3 onward, choose **Check for Updates…** in the menu bar. Studio checks GitHub Releases on request and verifies the download and signing identity before installation. Older public builds need a one-time manual upgrade. [How updates preserve capture permissions](docs/development.md#keeping-macos-capture-permission-across-updates)
+On Windows, quit Studio and extract the new ZIP to a fresh folder. Settings stay in `%LOCALAPPDATA%\Ambilight Studio`. On macOS from Beta 3 onward, choose **Check for Updates…** in the menu bar. The current Mac build also checks GitHub Releases at startup and verifies the download and signing identity before installation. Older public builds need a one-time manual upgrade. [How updates preserve capture permissions](docs/development.md#keeping-macos-capture-permission-across-updates)
 
 ## Development
 

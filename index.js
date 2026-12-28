@@ -1,5 +1,6 @@
 'use strict'
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process')
+const {lightingPlan}=require('./desk')
 const windows=process.platform==='win32'
 const runtimeDir=path.resolve('runtime'),calibration=path.join(runtimeDir,'calibration')
 fs.mkdirSync(runtimeDir,{recursive:true,mode:0o700})
@@ -32,13 +33,13 @@ function selectedDisplay(){
  return displays.find(d=>d.id===preferred)||null
 }
 let display=selectedDisplay()
-function missingScreen(v){return displays!==null&&!display&&!browser&&v.Lighting!=='tv-audio'}
+function missingScreen(v){return displays!==null&&!display&&!browser&&lightingPlan(v).picture}
 function refreshDisplay(){
  const next=selectedDisplay()
  if(JSON.stringify(next)===JSON.stringify(display))return
  display=next;hdrFailed=false
  const v=settingsRoute.values()
- if(!browser&&enabled&&v.Lighting!=='tv-audio')restartSource(v)
+ if(!browser&&enabled&&lightingPlan(v).picture)restartSource(v)
 }
 require('readline').createInterface({input:process.stdin}).on('line',line=>{
  const next=inventory(line)
@@ -65,17 +66,16 @@ function record(text){
  fs.writeFileSync(path.join(runtimeDir,file),lines.join('\n')+'\n')
 }
 function edgeConfig(v){
- const mask=['Top','Right','Bottom','Left'].reduce((bits,k,i)=>v[k]&&v[k+'Count']>0?bits|(1<<i):bits,0)
+ const {mask,audio}=lightingPlan(v)
  // Send the logical crop width. Only the NV12 buffers round up to even dimensions.
  const band=v.SampleMode==='extension'?14:Math.max(1,v.Depth)
- return {scale:v.CaptureScale,fps:v.SendHz,band,mask:v.Lighting==='tv-audio'?0:mask,
-         audio:v.Lighting==='tv-audio'||(v.Lighting==='screen-audio'&&v.AudioBlend>0)}
+ return {scale:v.CaptureScale,fps:v.SendHz,band,mask,audio}
 }
 function wantsHDR(v){
- return !browser && v.Lighting!=='tv-audio' && (display?.hdr==='edr'||display?.hdr==='sdr') &&
+ return !browser && lightingPlan(v).picture && (display?.hdr==='edr'||display?.hdr==='sdr') &&
   (v.Hdr==='on'||(v.Hdr==='auto'&&display.hdr==='edr'))
 }
-function key(v){return [wantsHDR(v)?[v.Reference,v.HdrCurve].join('-'):'sdr',edgeConfig(v).mask,edgeConfig(v).band,v.Wled,v.Lighting,v.AudioBlend>0,v.CaptureScale,v.SendHz].join('/')}
+function key(v){return [wantsHDR(v)?[v.Reference,v.HdrCurve].join('-'):'sdr',edgeConfig(v).mask,edgeConfig(v).band,v.Wled,lightingPlan(v).mode,v.CaptureScale,v.SendHz].join('/')}
 const viewers=new Set(),stripViewers=new Set()
 function updatePreviewRate(v=settingsRoute.values()){
  const stripFile=path.join(runtimeDir,'strip-fps')
@@ -136,8 +136,7 @@ function attach(client){
   if(browser!==client)return
   if(data.readUInt16LE(0)&&(!job||data.readUInt16LE(4)!==job.edges.band||data.readUInt16LE(6)!==job.edges.mask))return
   if(!job||job.capture||job.engine.stdin.writableLength>=(data.readUInt16LE(0)?800000:56000000))return
-  const v=job.config
-  if(data.readUInt16LE(0)===0?!job.audio:v.Lighting==='tv-audio')return
+  if(data.readUInt16LE(0)===0?!job.audio:!job.edges.mask)return
   job.engine.stdin.write(data)
  }
 }
@@ -167,7 +166,7 @@ function startPreview(v,power){
   const engine=spawn(windows?process.argv[2]:path.join(__dirname,'runtime/dotnet/dotnet'),[windows?'--engine':path.join(__dirname,'Engine.dll'),'--status-dir',runtimeDir,'--target',v.Wled],{stdio:['pipe','pipe','pipe']})
   const edges=edgeConfig(v)
   const hdr=wantsHDR(v)&&!hdrFailed
-  const capture=browser?null:spawn(process.argv[2],['--capture',v.Lighting,String(v.AudioBlend),String(v.CaptureScale),String(v.SendHz),String(edges.band),String(edges.mask),hdr?"hdr":"sdr",String(v.Reference),v.HdrCurve],{env:{...process.env,...(display&&display.id!=='legacy'&&v.Lighting!=='tv-audio'?{STUDIO_DISPLAY:display.id}:{})},stdio:['ignore',windows?'pipe':engine.stdin,'pipe']})
+  const capture=browser?null:spawn(process.argv[2],['--capture',lightingPlan(v).mode,String(edges.audio?Math.max(1,v.AudioBlend):0),String(v.CaptureScale),String(v.SendHz),String(edges.band),String(edges.mask),hdr?"hdr":"sdr",String(v.Reference),v.HdrCurve],{env:{...process.env,...(display&&display.id!=='legacy'&&lightingPlan(v).picture?{STUDIO_DISPLAY:display.id}:{})},stdio:['ignore',windows?'pipe':engine.stdin,'pipe']})
   if(windows&&capture)capture.stdout.pipe(engine.stdin)
   job={capture,engine,fallback:hdrFailed&&wantsHDR(v),output:false,...power,config:v,edges,audio:edges.audio}
   updatePreviewRate(v)
@@ -375,8 +374,13 @@ const server=require('http').createServer((req,res)=>{
   return
  }
  if(sub==='favicon.png'){
+  const icon=fs.existsSync(path.join(__dirname,sub))?sub:'assets/favicon.png'
   res.writeHead(200,{'Content-Type':'image/png'})
-  return res.end(fs.readFileSync(path.join(__dirname,sub)))
+  return res.end(fs.readFileSync(path.join(__dirname,icon)))
+ }
+ if(sub==='desk.js'&&fs.existsSync(path.join(__dirname,'scripts/ui.cjs'))){
+  res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store'})
+  return res.end(require('./scripts/ui.cjs')(sub))
  }
  if(['chrome.js','processor.js','desk.js'].includes(sub)){
   res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store'})

@@ -1,6 +1,6 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-const panel=require('node:fs').readFileSync(require.resolve('../panel.html'),'utf8')
+const panel=require('../scripts/ui.cjs')('panel.html')
 const valid=require('../target')
 test('WLED settings link follows the private controller address, including unsaved edits',()=>{
  const link={setAttribute(key,v){this[key]=v},removeAttribute(key){delete this[key]}}
