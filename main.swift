@@ -16,9 +16,9 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     var pendingUpdate:Updates.Candidate?
     var installing=false
     var automaticUpdateCheckComplete=false
-    func writeUpdateStatus(_ tag:String="",current:String=""){
+    func writeUpdateStatus(_ tag:String="",current:String="",phase:String="ready"){
         let file=root.appendingPathComponent("runtime/update-status.json")
-        let data=["tag":tag,"current":current]
+        let data=["tag":tag,"current":current,"phase":phase]
         if let json=try? JSONSerialization.data(withJSONObject:data){try? json.write(to:file,options:.atomic)}
     }
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
@@ -29,13 +29,17 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     let root=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Ambilight Studio")
 
     func displayMode()->String {
-        guard let m=CGDisplayCopyDisplayMode(CGMainDisplayID()) else{return "0,0,0"}
-        let main=NSScreen.screens.first { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == CGMainDisplayID() }
-        var hdr="unsupported"
-        if #available(macOS 15.0,*) {
-            hdr=(main?.maximumExtendedDynamicRangeColorComponentValue ?? 1)>1 ? "edr" : "sdr"
+        let screens:[[String:Any]]=NSScreen.screens.compactMap { screen in
+            guard let id=(screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value,
+                  let m=CGDisplayCopyDisplayMode(id) else{return nil}
+            var hdr="unsupported"
+            if #available(macOS 15.0,*) {
+                hdr=screen.maximumExtendedDynamicRangeColorComponentValue>1 ? "edr" : "sdr"
+            }
+            return ["id":displayKey(id),"name":screen.localizedName,"primary":id==CGMainDisplayID(),
+                    "width":m.pixelWidth,"height":m.pixelHeight,"hz":Int(m.refreshRate.rounded()),"hdr":hdr]
         }
-        return "\(m.pixelWidth),\(m.pixelHeight),\(m.refreshRate),\(hdr)"
+        return (try? JSONSerialization.data(withJSONObject:screens).base64EncodedString()) ?? "W10="
     }
     @objc func displayChanged(){
         if server.isRunning {try? input.fileHandleForWriting.write(contentsOf:Data((displayMode()+"\n").utf8))}
@@ -73,13 +77,15 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
                 while let n=self.pending.firstIndex(of:"\n"){
                     let line=String(self.pending[..<n])
                     self.pending.removeSubrange(...n)
-                    if line=="chart"{self.reference()}
+                    if line.hasPrefix("chart "){self.reference(String(line.dropFirst(6)))}
                     else if line.hasPrefix("http://127.0.0.1:"),let url=URL(string:line){self.panelURL=url;self.refresh();self.openPanel()}
                 }
             }
         }
         do{
             try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+            try? FileManager.default.removeItem(at:root.appendingPathComponent("runtime/update-install.request"))
+            writeUpdateStatus()
             try server.run()
             silentCheckForUpdates()
             NotificationCenter.default.addObserver(self,selector:#selector(displayChanged),name:NSApplication.didChangeScreenParametersNotification,object:nil)
@@ -164,8 +170,11 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
             }
         }.resume()
     }
-    func reference(){
-        guard let screen=NSScreen.screens.first else{return}
+    func reference(_ key:String){
+        guard let screen=NSScreen.screens.first(where:{ screen in
+            guard let id=(screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value else{return false}
+            return displayKey(id)==key
+        }) else{return}
         let file=root.appendingPathComponent("runtime/calibration")
         guard let session=try? Data(contentsOf:file) else{return}
         let w=ChartWindow(contentRect:screen.frame,styleMask:.borderless,backing:.buffered,defer:false)
@@ -237,33 +246,36 @@ extension Studio {
 
     @MainActor func consumeUpdateInstallRequest(){
         let file=root.appendingPathComponent("runtime/update-install.request")
-        guard FileManager.default.fileExists(atPath:file.path),let update=pendingUpdate else{return}
-        try? FileManager.default.removeItem(at:file)
+        guard let requested=try? String(contentsOf:file,encoding:.utf8) else{return}
+        guard (try? FileManager.default.removeItem(at:file)) != nil else{return}
+        guard let update=pendingUpdate,requested==update.tag,updateStatus==nil else{return}
         Task { @MainActor in await install(update,confirm:false) }
     }
 
     @MainActor func install(_ update:Updates.Candidate,confirm:Bool=true) async {
-        guard let current=try? Updates.version(Updates.app) else {return}
+        guard updateStatus==nil,!installing else{return}
+        guard let current=try? Updates.version(Updates.app) else {
+            writeUpdateStatus(update.tag,phase:"failed");return
+        }
         if confirm {
             guard notice("Install Ambilight Studio \(update.tag)?","You have \(current). Studio will verify the download and signing identity, then restart. Lighting will pause briefly. Chrome shares must be selected again.",install:true) else {return}
         }
+        writeUpdateStatus(update.tag,current:current,phase:"installing")
         updateStatus="Downloading and verifying…";refresh()
         do {
             let staged=try await Updates.stage(update,installed:Updates.app)
             installing=true
             defer { installing=false }
-            do {try staged.swap()} catch {staged.clean();throw error}
-            do {
+            try await staged.activate {
                 if server.isRunning {server.terminate();server.waitUntilExit()}
                 let config=NSWorkspace.OpenConfiguration()
                 config.createsNewApplicationInstance=true
                 _=try await NSWorkspace.shared.openApplication(at:Updates.app,configuration:config)
-                staged.clean();installing=false;NSApp.terminate(nil)
-            } catch {
-                do {try staged.swap()} catch {throw UpdateError("Restart failed. The previous app remains at \(staged.replacement.path).")}
-                staged.clean();throw UpdateError("Restart failed. Your previous version was restored. Quit and reopen Studio.")
             }
+            installing=false;NSApp.terminate(nil)
         } catch {
+            pendingUpdate=update
+            writeUpdateStatus(update.tag,current:current,phase:"failed")
             updateStatus=nil;refresh();_ = notice("Update failed",error.localizedDescription)
         }
     }

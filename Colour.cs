@@ -551,6 +551,26 @@ internal static partial class WledAmbiPpi
                     Leds=495,TopCount=173,RightCount=49,BottomCount=224,LeftCount=49,
                     StartCorner="bottom-left",Direction="reverse"};
                 var all=MapStrip(combined);
+                combined.Segments=new[]{
+                    new Tuning.Segment{Edge="Bottom",Start=1,Count=22,Mode="First corner"},
+                    new Tuning.Segment{Edge="Bottom",Start=23,Count=180,Mode="Full edge"},
+                    new Tuning.Segment{Edge="Bottom",Start=203,Count=22,Mode="Last corner"}};
+                var desk=MapStrip(combined);
+                for(int led=0;led<495;led++)
+                {
+                    int expected=led>=224?all[led].PictureSample:
+                        SideLengths[0]+SideLengths[1]+Math.Clamp(201-led,0,179)*SideLengths[2]/180;
+                    if(desk[led].PictureSample!=expected)return 61;
+                }
+                combined.Bottom=false;
+                if(MapStrip(combined)[110].PictureSample!=-1)return 63;
+                combined.Bottom=true;
+                combined.Segments=new[]{new Tuning.Segment{Edge="Right",Start=2,Count=3,Mode="Reverse edge"}};
+                var reversed=MapStrip(combined);
+                // Reverse wiring puts right-edge positions 2, 3, 4 at indexes 271, 270, 269.
+                for(int offset=0;offset<3;offset++)
+                    if(reversed[271-offset].PictureSample!=SideLengths[0]+(2-offset)*SideLengths[1]/3)return 62;
+                combined.Segments=null;
                 var baseline=new byte[3*all.Length];
                 for(int led=0;led<all.Length;led++)if(all[led].PictureSample<40)baseline[3*led]=120;
                 new OutputFilter(baseline,0).Render(baseline,all,combined,1);
@@ -1093,12 +1113,36 @@ internal static partial class WledAmbiPpi
         int logicalStart = 0, sampleStart = 0;
         for (int side = 0; side < counts.Length; side++)
         {
+            string edge = side switch { 0=>"Top",1=>"Right",2=>"Bottom",_=>"Left" };
             for (int local = 0; local < counts[side]; local++)
             {
                 int logical = logicalStart + local;
                 int output = reverse ? corner + config.Offset - 1 - logical : logical - corner - config.Offset;
                 output = ((output % config.Leds) + config.Leds) % config.Leds;
-                double along = (gap + local + 0.5) / (counts[side] + 2 * gap);
+                int column=local,span=counts[side];
+                // Object ranges use front view. Bottom and left run backwards in the sampler.
+                int position=side>=2 ? span-local : local+1;
+                if(config.Segments!=null)foreach(var part in config.Segments)
+                {
+                    if(part==null || part.Edge!=edge || part.Start<1 || part.Count<1 ||
+                        part.Count>span || part.Start>span-part.Count+1 ||
+                        position<part.Start || position>=part.Start+part.Count)continue;
+                    switch(part.Mode)
+                    {
+                        case "Full edge":
+                        case "Reverse edge":
+                            span=part.Count;
+                            column=position-part.Start;
+                            if(part.Mode=="Reverse edge")column=span-1-column;
+                            break;
+                        case "First corner": column=0;break;
+                        case "Last corner": column=span-1;break;
+                        default: continue;
+                    }
+                    if(side>=2)column=span-1-column;
+                    break;
+                }
+                double along = (gap + column + 0.5) / (span + 2 * gap);
                 double x, y;
                 switch (side)
                 {
@@ -1113,7 +1157,7 @@ internal static partial class WledAmbiPpi
                 layout[output].RadialPosition = (radius - nearestEdge) / (cornerRadius - nearestEdge);
                 layout[output].PerimeterPosition = (logical + 0.5) / config.Leds;
                 layout[output].PictureSample = enabled[side] == false ? -1 :
-                    sampleStart + (gap == 0 ? local * SideLengths[side] / counts[side] : (int)(along * SideLengths[side]));
+                    sampleStart + (gap == 0 ? column * SideLengths[side] / span : (int)(along * SideLengths[side]));
             }
             logicalStart += counts[side];
             sampleStart += SideLengths[side];

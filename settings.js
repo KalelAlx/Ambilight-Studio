@@ -2,7 +2,10 @@
 var fs = require('fs'), path = require('path'), request = require('./controller');
 var fields = require('./controls.json'), isPrivateIpv4 = require('./target');
 function integer(n){return typeof n==='number' && isFinite(n) && n===Math.floor(n);}
+const {segmentError,deskPreset}=require('./desk');
 function valid(f, v) {
+    if(f.key==='MonitorInches')return typeof v==='number'&&integer(v*10)&&v>=f.min&&v<=f.max;
+    if(f.type==='segments')return !segmentError(v);
     if (f.type === 'toggle') return typeof v === 'boolean';
     if (f.type === 'color') return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
     if (f.options) return typeof v === 'string' && Object.prototype.hasOwnProperty.call(f.options,v);
@@ -102,6 +105,8 @@ module.exports = function(ctx, status, onModeChange) {
             });
         }
         if (old.TopCount === undefined) adjustCounts(values,values.Leds);
+        if(old.DeskEnabled && !old.Segments?.length && old.DeskLeft+old.DeskRight<values.BottomCount)
+            values.Segments=deskPreset({...old,BottomCount:values.BottomCount});
         return values;
     }
     var discovery, current=load(), stopped=false, queue=Promise.resolve();
@@ -235,7 +240,7 @@ module.exports = function(ctx, status, onModeChange) {
             return true;
         }
         if (sub !== 'settings' || req.method !== 'POST') return false;
-        readBody(req, 4096, res, function(body) {
+        readBody(req, 32768, res, function(body) {
             update(body).then(function(next){json(res,{values:next});}).catch(function(error){json(res,{error:error.message},400);});
         }, function() { json(res,{error:'Settings payload too large'},413); });
         return true;
@@ -262,6 +267,8 @@ module.exports = function(ctx, status, onModeChange) {
             return (switching?enterWled(next.Wled):Promise.resolve()).then(function(info){
                 if(stopped)throw Error('Shard stopped');
                 if(info && !explicitCounts && info.leds.count<=4096)adjustCounts(next,info.leds.count);
+                const issue=segmentError(next.Segments,next);
+                if(issue)throw Error(issue);
                 if(switching)nextProbe=0;
                 next.SendHz=Math.min(next.SendHz,ceiling(next.Wled));
                 persist(next);

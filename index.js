@@ -10,18 +10,39 @@ const ctx={dir:process.cwd(),config:{get:settings,set(v){
   fs.writeFileSync('config.tmp',JSON.stringify(v),{mode:0o600})
   fs.renameSync('config.tmp','config.json')
 }}}
-function displayMode(value){
- const parts=String(value).split(',')
- const [width,height,hz]=parts.map(Number)
- return width&&height?{width,height,hz:Math.round(hz),hdr:parts[3]||"unsupported"}:null
+// Native launchers send one base64-encoded JSON array per topology change.
+// Keep the legacy width,height,hz format for older hosts and test sources.
+function inventory(value){
+ if(!value)return null
+ if(value.includes(',')){
+  const [w,h,hz,hdr]=value.split(',')
+  return +w&&+h?[{width:+w,height:+h,hz:Math.round(hz),hdr:hdr||'unsupported',primary:true,name:'Primary',id:'legacy'}]:null
+ }
+ try{
+  const items=JSON.parse(Buffer.from(value,'base64').toString())
+  return Array.isArray(items)&&items.every(d=>/^[a-z0-9-]+$/i.test(d.id)&&d.width>0&&d.height>0)?items:null
+ }catch{return null}
 }
-let hdrFailed=false
-let display=displayMode(process.argv[3])
-require('readline').createInterface({input:process.stdin}).on('line',line=>{
- const next=displayMode(line)
- if(!next||JSON.stringify(next)===JSON.stringify(display))return
+let hdrFailed=false,displays=inventory(process.argv[3])
+let preferred='primary'
+try{preferred=fs.readFileSync('display.id','utf8').trim()||'primary'}catch{}
+function selectedDisplay(){
+ if(!displays)return null
+ if(preferred==='primary')return displays.find(d=>d.primary)||displays[0]||null
+ return displays.find(d=>d.id===preferred)||null
+}
+let display=selectedDisplay()
+function missingScreen(v){return displays!==null&&!display&&!browser&&v.Lighting!=='tv-audio'}
+function refreshDisplay(){
+ const next=selectedDisplay()
+ if(JSON.stringify(next)===JSON.stringify(display))return
  display=next;hdrFailed=false
- if(job&&!browser)restartSource(settingsRoute.values())
+ const v=settingsRoute.values()
+ if(!browser&&enabled&&v.Lighting!=='tv-audio')restartSource(v)
+}
+require('readline').createInterface({input:process.stdin}).on('line',line=>{
+ const next=inventory(line)
+ if(next){displays=next;refreshDisplay()}
 })
 let state='waiting',message='',enabled=true,job,checking=false,retry=0
 const shouldRun=()=>!!job?.output
@@ -29,14 +50,14 @@ const buttons=require('./ha-buttons')(captureAction,null,path.join(runtimeDir,'m
  read:()=>settingsRoute.values(),write:p=>settingsRoute.remote(p)
 })
 const settingsRoute=require('./settings')(ctx,()=>({state,stdout:job?read('rate.txt')||'Starting capture':message,
- powerStatus,canTryOutput:!!job&&!job.off&&!job.output&&misses>0&&settingsRoute.values().Sync,unconfirmed:!!job?.manual,source:browser?'chrome':'mac',display,sharedSize:browser?.sourceSize,maxFPS:settingsRoute.maxFPS(),controls:{...buttons.values(),SendHz:settingsRoute.values().SendHz},mqtt:buttons.status(),hdrFallback:!!job?.fallback}), (v,old)=>{
+ powerStatus,canTryOutput:!!job&&!job.off&&!job.output&&misses>0&&settingsRoute.values().Sync,unconfirmed:!!job?.manual,source:browser?'chrome':'mac',display,displays,preferred,sharedSize:browser?.sourceSize,maxFPS:settingsRoute.maxFPS(),controls:{...buttons.values(),SendHz:settingsRoute.values().SendHz},mqtt:buttons.status(),hdrFallback:!!job?.fallback}), (v,old)=>{
  buttons.enable(v.HaButtons===true)
  buttons.publishState(v)
  if(!v.Sync||v.Wled!==old.Wled)fs.rmSync(calibration,{force:true})
  if(browser?.readyState===1)browser.send(JSON.stringify(edgeConfig(v)))
  if(key(v)!==key(old)){hdrFailed=false;restartSource(v)}
 })
-let browser=null,misses=0,generation=0,powerStatus='',updateStatusTag='',updateStatusCurrent=''
+let browser=null,misses=0,generation=0,powerStatus='',updateStatusTag='',updateStatusCurrent='',updatePhase=''
 function record(text){
  const file='supervisor.log'
  const lines=events(file).slice(-63)
@@ -86,7 +107,7 @@ function stop(){
 }
 function restartSource(v){
  retry=0
- if(!enabled||!job||job.config.Wled!==v.Wled){
+ if(!enabled||!job||job.config.Wled!==v.Wled||missingScreen(v)){
   stop();void check();return
  }
  // Power belongs to the controller, not the capture process. Keep the
@@ -146,7 +167,7 @@ function startPreview(v,power){
   const engine=spawn(windows?process.argv[2]:path.join(__dirname,'runtime/dotnet/dotnet'),[windows?'--engine':path.join(__dirname,'Engine.dll'),'--status-dir',runtimeDir,'--target',v.Wled],{stdio:['pipe','pipe','pipe']})
   const edges=edgeConfig(v)
   const hdr=wantsHDR(v)&&!hdrFailed
-  const capture=browser?null:spawn(process.argv[2],['--capture',v.Lighting,String(v.AudioBlend),String(v.CaptureScale),String(v.SendHz),String(edges.band),String(edges.mask),hdr?"hdr":"sdr",String(v.Reference),v.HdrCurve],{stdio:['ignore',windows?'pipe':engine.stdin,'pipe']})
+  const capture=browser?null:spawn(process.argv[2],['--capture',v.Lighting,String(v.AudioBlend),String(v.CaptureScale),String(v.SendHz),String(edges.band),String(edges.mask),hdr?"hdr":"sdr",String(v.Reference),v.HdrCurve],{env:{...process.env,...(display&&display.id!=='legacy'&&v.Lighting!=='tv-audio'?{STUDIO_DISPLAY:display.id}:{})},stdio:['ignore',windows?'pipe':engine.stdin,'pipe']})
   if(windows&&capture)capture.stdout.pipe(engine.stdin)
   job={capture,engine,fallback:hdrFailed&&wantsHDR(v),output:false,...power,config:v,edges,audio:edges.audio}
   updatePreviewRate(v)
@@ -183,6 +204,7 @@ function startPreview(v,power){
 async function check(){
  if(checking||!enabled||Date.now()<retry)return
  const v=settingsRoute.values()
+ if(missingScreen(v)){state='display-missing';message='Selected display disconnected. Reconnect it or choose a display in Capture.';return}
  if(!require('./target')(v.Wled)){state='waiting';return}
  checking=true
  const epoch=generation
@@ -222,28 +244,47 @@ async function check(){
   if(epoch!==generation&&enabled&&!job&&state==='stopped')void check()
  }
 }
-function referenceWindow(res){console.log('chart');json(res,{ok:true,reference:true})}
+function referenceWindow(res){if(!display)return json(res,{error:'Display unavailable'},409);console.log('chart '+display.id);json(res,{ok:true,reference:true})}
     function json(res,value,code) {
         res.writeHead(code || 200,{'Content-Type':'application/json','Cache-Control':'no-store'});
         res.end(JSON.stringify(value));
+        return true;
     }
     function readUpdateStatus(){
         try{
             var status=JSON.parse(fs.readFileSync(path.join(runtimeDir,'update-status.json'),'utf8'));
+            updatePhase=status.phase||'ready';
             updateStatusTag=typeof status.tag==='string'?status.tag:'';
             updateStatusCurrent=typeof status.current==='string'?status.current:'';
         }catch(_){updateStatusTag='';updateStatusCurrent='';}
     }
     function route(req,res,sub) {
+        if(sub.startsWith('native-display/')&&req.method==='POST'){
+            const id=sub.slice('native-display/'.length)
+            if(id!=='primary'&&!displays?.some(d=>d.id===id))return json(res,{error:'Display disconnected'},409)
+            try{
+                fs.writeFileSync('display.tmp',id,{mode:0o600})
+                fs.renameSync('display.tmp','display.id')
+            }catch{return json(res,{error:'Unable to save display selection'},500)}
+            preferred=id
+            refreshDisplay()
+            return json(res,{ok:true})
+        }
         if(sub==='update-install' && req.method==='POST'){
-            if(!updateStatusTag)return json(res,{error:'No update available'},409);
-            fs.writeFileSync(path.join(runtimeDir,'update-install.request'),'1',{mode:0o600});
+            readUpdateStatus();
+            if(!updateStatusTag||updatePhase==='installing'||req.headers['x-studio-version']!==updateStatusTag)
+                return json(res,{error:'Update unavailable or already installing'},409);
+            try{
+                const tmp=path.join(runtimeDir,'update-install.tmp');
+                fs.writeFileSync(tmp,updateStatusTag,{mode:0o600});
+                fs.renameSync(tmp,path.join(runtimeDir,'update-install.request'));
+            }catch{return json(res,{error:'Could not queue update'},500)}
             json(res,{ok:true,tag:updateStatusTag});
             return true;
         }
         if(sub==='update-status' && req.method==='GET'){
             readUpdateStatus();
-            json(res,{tag:updateStatusTag,current:updateStatusCurrent,available:!!updateStatusTag,url:updateStatusTag?'https://github.com/KalelAlx/Ambilight-Studio/releases/tag/'+encodeURIComponent(updateStatusTag):null});
+            json(res,{phase:updatePhase,tag:updateStatusTag,current:updateStatusCurrent,available:!!updateStatusTag,url:updateStatusTag?'https://github.com/KalelAlx/Ambilight-Studio/releases/tag/'+encodeURIComponent(updateStatusTag):null});
             return true;
         }
         if(sub==='interruptions' && req.method==='GET'){
@@ -337,7 +378,7 @@ const server=require('http').createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':'image/png'})
   return res.end(fs.readFileSync(path.join(__dirname,sub)))
  }
- if(['chrome.js','processor.js'].includes(sub)){
+ if(['chrome.js','processor.js','desk.js'].includes(sub)){
   res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store'})
   return res.end(fs.readFileSync(path.join(__dirname,sub)))
  }

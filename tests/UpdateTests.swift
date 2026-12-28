@@ -1,7 +1,7 @@
 import Foundation
 
 @main struct UpdateTests {
-    static func main() async throws {
+    @MainActor static func main() async throws {
         let folder = URL(fileURLWithPath:CommandLine.arguments[1])
         let old = folder.appendingPathComponent("Ambilight Studio.app")
         let current = try Updates.version(old)
@@ -11,6 +11,29 @@ import Foundation
         precondition(newer != nil && older == nil && Updates.rank("v1.2.3/invalid")==nil)
         guard let offer = try await Updates.check(current:current) else {fatalError("Missing update")}
         print("Updating temporary copy from",current,"to",offer.tag)
+        let corrupt=folder.appendingPathComponent("corrupt.zip")
+        try Data("damaged".utf8).write(to:corrupt)
+        do {
+            _ = try Updates.unpack(corrupt,update:offer,installed:old,digest:"sha256:invalid")
+            fatalError("Damaged download accepted")
+        } catch is UpdateError {}
+        let missing=folder.appendingPathComponent("missing")
+        let absent=Updates.Staged(destination:old,replacement:missing.appendingPathComponent("missing.app"),folder:missing)
+        do {try await absent.activate {fatalError("Launched missing replacement")};fatalError("Swap succeeded")} catch is UpdateError {}
+        let failed = try await Updates.stage(offer,installed:old)
+        do {
+            try await failed.activate {
+                let actual=try Updates.version(old)
+                precondition("v"+actual==offer.tag)
+                throw UpdateError("Simulated launch failure")
+            }
+            fatalError("Failed launch reported success")
+        } catch let error as UpdateError {
+            precondition(error.message.contains("restored"))
+        }
+        let afterFailure=try Updates.version(old)
+        precondition(afterFailure==current && !FileManager.default.fileExists(atPath:failed.folder.path))
+        print("Damaged archive rejected, failed exchange preserved installation, launch failure restored original")
         let staged = try await Updates.stage(offer,installed:old)
         defer {staged.clean()}
         try staged.swap()

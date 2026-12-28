@@ -95,6 +95,18 @@ enum Updates {
                 throw UpdateError("Studio couldn’t exchange the app bundles. Make sure the app is in a writable folder.")
             }
         }
+        // Keep the old signed bundle until the replacement actually opens.
+        @MainActor func activate(open:() async throws -> Void) async throws {
+            do {try swap()} catch {clean();throw error}
+            do {try await open()} catch {
+                do {try swap()} catch {
+                    throw UpdateError("Restart and rollback failed. The previous app remains at \(replacement.path).")
+                }
+                clean()
+                throw UpdateError("Restart failed. Your previous version was restored. Quit and reopen Studio.")
+            }
+            clean()
+        }
         func clean() { try? FileManager.default.removeItem(at:folder) }
     }
 
@@ -110,6 +122,11 @@ enum Updates {
         let (zip,response) = try await URLSession.shared.download(from:update.url)
         defer { try? fm.removeItem(at:zip) }
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError("GitHub couldn’t download this release.") }
+        return try unpack(zip,update:update,installed:installed,digest:digest)
+    }
+
+    static func unpack(_ zip:URL,update:Candidate,installed:URL,digest:String)throws -> Staged {
+        let fm=FileManager.default, parent=installed.deletingLastPathComponent()
         let bytes = try Data(contentsOf:zip,options:.mappedIfSafe)
         guard bytes.count == update.asset.size,
               "sha256:"+SHA256.hash(data:bytes).map({String(format:"%02x",$0)}).joined() == digest else {

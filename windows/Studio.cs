@@ -5,6 +5,10 @@ using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
 
 internal sealed class Studio : ApplicationContext
 {
@@ -21,6 +25,7 @@ internal sealed class Studio : ApplicationContext
             if(args.Length>0 && args[0]=="--engine") return WledAmbiPpi.Main(args[1..]);
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             if(args.Length>0 && args[0]=="--capture") return Capture.Run(args);
+            if(args.Length==1&&args[0]=="--hardware-test")return HardwareTest.Run();
             using var single = new Mutex(true, @"Local\AmbilightStudioDesktop",out bool first);
             if(!first){MessageBox.Show("Open Ambilight Studio from the system tray.");return 0;}
             Application.EnableVisualStyles();
@@ -34,9 +39,30 @@ internal sealed class Studio : ApplicationContext
         }
     }
 
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    struct DisplayDevice {
+        public int Size;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=32)] public string Name;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)] public string Description;
+        public int Flags;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)] public string Interface;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)] public string Key;
+    }
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    static extern bool EnumDisplayDevices(string device,int index,ref DisplayDevice info,int flags);
+    internal static string DisplayKey(Screen screen){
+        var info=new DisplayDevice{Size=Marshal.SizeOf<DisplayDevice>()};
+        var identity=EnumDisplayDevices(screen.DeviceName,0,ref info,1)&&!string.IsNullOrEmpty(info.Interface)
+            ?info.Interface:screen.DeviceName;
+        return Convert.ToHexString(Encoding.UTF8.GetBytes(identity));
+    }
+    internal static Screen Selected(string id){
+        return string.IsNullOrEmpty(id)?Screen.PrimaryScreen:Screen.AllScreens.FirstOrDefault(s=>DisplayKey(s)==id);
+    }
     static string Display(){
-        var b=Screen.PrimaryScreen.Bounds;
-        return $"{b.Width},{b.Height},0,unsupported";
+        var screens=Screen.AllScreens.Select(s=>new {id=DisplayKey(s),name=s.DeviceName.Split('.').Last(),
+            primary=s.Primary,x=s.Bounds.Left,y=s.Bounds.Top,width=s.Bounds.Width,height=s.Bounds.Height,hz=0,hdr="unsupported"});
+        return Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(screens));
     }
     Studio(){
         var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Ambilight Studio");
@@ -70,7 +96,7 @@ internal sealed class Studio : ApplicationContext
         server.OutputDataReceived+=(_,e)=>{
             if(closing||e.Data==null)return;
             dispatch.BeginInvoke(new Action(()=>{
-                if(e.Data=="chart")Chart();
+                if(e.Data.StartsWith("chart "))Chart(e.Data.Substring(6));
                 if(url==null&&e.Data.StartsWith("http://127.0.0.1:")){url=e.Data;Open();}
             }));
         };
@@ -101,12 +127,14 @@ internal sealed class Studio : ApplicationContext
         server.Dispose();dispatch.Dispose();
         base.ExitThreadCore();
     }
-    static void Chart(){
+    static void Chart(string id){
+        var screen=Selected(id);
+        if(screen==null)return;
         const string file="runtime/calibration";
         if(!File.Exists(file))return;
         var stamp=File.GetLastWriteTimeUtc(file);
-        var form=new Form {StartPosition=FormStartPosition.Manual,Bounds=Screen.PrimaryScreen.Bounds,
-            FormBorderStyle=FormBorderStyle.None,TopMost=true,BackColor=Color.Black};
+        var form=new Form {StartPosition=FormStartPosition.Manual,FormBorderStyle=FormBorderStyle.None,
+            Bounds=screen.Bounds,TopMost=true,BackColor=Color.Black};
         form.Paint+=(_,e)=>{
             var g=e.Graphics;
             g.ScaleTransform(form.Width/1920f,form.Height/1080f);

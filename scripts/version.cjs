@@ -18,7 +18,7 @@ function nextVersion(version,date,changed){
 function sourceHash(){
  const hash=createHash('sha256')
  const files=fs.readdirSync('.').filter(f=>/\.(swift|cs|csproj|js|html|sh)$/.test(f))
- for(const file of fs.readdirSync('windows'))if(/\.(cs|csproj|py)$/.test(file))files.push('windows/'+file)
+ for(const file of fs.readdirSync('windows'))if(/\.(cs|csproj|py|cmd)$/.test(file))files.push('windows/'+file)
  files.push('assets/Studio.icns','assets/favicon.png','controls.json','LICENSE','NuGet.Config')
  for(const f of files.sort())hash.update(f+'\0').update(fs.readFileSync(f))
  for(const f of ['manifest.json','package.json','package-lock.json']){

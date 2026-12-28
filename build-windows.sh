@@ -17,6 +17,7 @@ iconutil -c iconset assets/Studio.icns -o "$cache/icons.iconset"
 python3 windows/package.py icon
 dotnet publish windows/Studio.csproj -c Release -p:Version="$version" -p:UseSharedCompilation=false -p:DebugType=None -o "$app"
 cp "$cache/node.exe" *.js panel.html controls.json manifest.json assets/favicon.png LICENSE windows/smoke.ps1 "$app/"
+cp windows/hardware.cmd "$app/Test Windows hardware.cmd"
 cp .cache/runtime/node/LICENSE "$app/LICENSE-node.txt"
 cp .sdk/.nuget/packages/microsoft.netcore.app.runtime.win-x64/8.0.34/LICENSE.TXT "$app/LICENSE-dotnet.txt"
 cp .sdk/.nuget/packages/microsoft.netcore.app.runtime.win-x64/8.0.34/THIRD-PARTY-NOTICES.TXT "$app/"

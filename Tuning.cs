@@ -60,6 +60,15 @@ internal sealed class Tuning
 
     [DataMember] public bool? Top;
     [DataMember] public bool? Right;
+    [DataContract]
+    internal sealed class Segment
+    {
+        [DataMember(Name="edge")] public string Edge;
+        [DataMember(Name="mode")] public string Mode;
+        [DataMember(Name="start")] public int Start;
+        [DataMember(Name="count")] public int Count;
+    }
+    [DataMember] public Segment[] Segments;
     [DataMember] public bool? Bottom;
     [DataMember] public bool? Left;
     [DataMember] public int TopCount = 172;

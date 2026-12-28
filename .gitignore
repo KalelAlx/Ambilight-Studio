@@ -13,3 +13,5 @@ mqtt.json
 *.key
 *.pem
 .env*
+display.id
+display.tmp

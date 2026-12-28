@@ -4,7 +4,7 @@
 
 The web app listens on a random loopback port. Native capture continues when you close the tab. The macOS host uses ScreenCaptureKit with SDR or HDR edge capture and 48 kHz stereo audio. Settings and diagnostics are stored under `~/Library/Application Support/Ambilight Studio`. The runtime folder contains the strip preview, capture rates and interruption history.
 
-On **Windows x64**, extract the entire download and run **Ambilight Studio.exe**. Double-click the tray icon to open the panel or right-click for capture controls and Quit. Settings and diagnostics are in `%LOCALAPPDATA%\Ambilight Studio`. Choose **Windows display** for primary-display SDR edge capture. Windows audio uses WASAPI loopback on the default playback device. Restart capture after switching playback devices. Chrome sharing is also available. Windows updates are manual.
+On **Windows x64**, extract the entire download and run **Ambilight Studio.exe**. Double-click the tray icon to open the panel or right-click for capture controls and Quit. Settings and diagnostics are in `%LOCALAPPDATA%\Ambilight Studio`. Choose **Windows display** for SDR edge capture on the chosen display. Windows audio uses WASAPI loopback on the default playback device. Restart capture after switching playback devices. Chrome sharing is also available. Windows updates are manual.
 
 ## Appearance
 
@@ -18,11 +18,13 @@ Use the expand icon beside the status indicator to enter fullscreen in supported
 
 ## Capture settings
 
+Under **Capture → Display**, choose **Follow primary display** or select a specific connected monitor. This choice saves immediately, even when the control panel moves to a different screen. If the chosen screen disconnects, native picture capture pauses until it returns or you choose another screen. Audio-only mode and Chrome sharing use their own sources. The strip layout is shared across monitors.
+
 Choose **Capture** to switch between native display capture and Chrome sharing. Source buttons act immediately. Apply settings to save the resolution and FPS target. Native uses the source pixel dimensions. At 5120 × 1440, the 75%, 50% and 25% options give 3840 × 1080, 2560 × 720 and 1280 × 360. The preview follows the source aspect ratio and the strip layout retains your saved LED counts. The engine accepts even dimensions up to 8192 pixels per side and 8192 × 4320 pixels total.
 
 Select **Capture → Show live edges** for a local preview of the sampled area before lighting effects. The center stays blank. The preview scales strip thickness and length together, so shallow strips can appear very thin. Leaving Capture or hiding the tab returns to the illustration. Studio holds the latest edge thumbnail in memory for the active capture session. The disk strip preview contains LED colors only.
 
-**Capture → Sync frame rate** sets one target for native or Chrome capture, both live previews and the outgoing WLED stream. The default is 60 fps. Existing setups use the lower of the previous capture and streaming targets. Studio reads the maximum from the connected WLED LED settings page and remembers it for that controller. Until the limit is known, Studio uses 62 fps as a fallback. This does not change the controller’s saved effects settings.
+**Capture → Sync frame rate** sets one target for native or Chrome capture, both live previews and the outgoing WLED stream. The default is 60 fps. Existing setups use the lower of the previous capture and streaming targets. Studio reads the maximum from the connected WLED LED settings page and remembers it for that controller. Studio caps the target at 60 fps, or lower when the controller reports a smaller limit. This does not change the controller’s saved effects settings.
 
 The preview counter shows actual redraws. Static edges may produce no new frames, and a browser cannot display more than its refresh rate. High targets can overload the controller or network. Reduce the target if lights stutter.
 
@@ -31,7 +33,7 @@ On macOS, choose **Mac display** for native edge capture. Studio requests a sepa
 
 ## HDR capture
 
-In **Advanced → Capture → HDR capture**, choose **Auto** to follow the main display’s available brightness headroom, **HDR** to request HDR even when no extra headroom is reported, or **SDR** to keep the previous behavior. SDR is the default. Native HDR requires Apple Silicon and macOS 15 or later. Chrome sharing and macOS 14 use SDR.
+In **Advanced → Capture → HDR capture**, choose **Auto** to follow the selected display’s available brightness headroom, **HDR** to request HDR even when no extra headroom is reported, or **SDR** to keep the previous behavior. SDR is the default. Native HDR requires Apple Silicon and macOS 15 or later. Chrome sharing and macOS 14 use SDR.
 
 **HDR · Tone mapped** means Studio received a floating-point HDR capture stream. An SDR window can still appear inside that stream. If HDR capture fails, Studio retries in SDR. Restart capture to request HDR again.
 
@@ -56,3 +58,13 @@ Create a private `mqtt.json` file in the application support folder with your ow
 ```json
 {"host":"broker.example.com","port":8883,"tls":true,"clientId":"studio-mac","deviceName":"Ambilight Studio Mac","topicPrefix":"studio"}
 ```
+
+### Layout segments
+
+In **Advanced → Strip**, set the four edge totals, start corner, direction and offset. Include all LEDs on each run. Choose **+ Add** for an individual object or **Desk + speakers** to divide a free bottom edge into three sections. The preset starts each speaker at about 10% of the run. On a 224 LED run that leaves 180 LEDs for the desk.
+
+Give each segment a name and icon. Count from 1 at the left of a horizontal edge or the top of a vertical edge, as you face the screen. The editor also shows physical LED numbers after wiring direction and offset. Enter a start and count or drag a white divider between adjoining segments. Ranges on the same edge cannot overlap. Unassigned LEDs remain on the display. Disabling an edge turns off its objects too.
+
+**Follow edge** preserves existing sampling. **Full edge** spreads the edge over this object. **Reverse edge** flips that spread. **First corner** and **Last corner** repeat one end of the edge. A configured corner gap still applies.
+
+Enter the monitor diagonal, desk width and each speaker cabinet height (without the stand) in inches. Values accept tenths of an inch. The preview derives the monitor width and height from the capture aspect ratio and fits measured objects to a shared scale. The starting estimates are 49 inches for the monitor and 12 inches for each speaker. Drag objects to place them or enter positions as percentages. These controls only affect the drawing. Switch to **Wiring** for calibration. The editor previews current strip colors on the draft layout. Choose **Apply settings** to save the layout and change the lighting. Lighting shows the saved objects using the nearest of 48 live LED samples. With no stream the layout uses illustrative theme colors.

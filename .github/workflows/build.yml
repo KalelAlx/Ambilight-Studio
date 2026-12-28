@@ -17,4 +17,4 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run audit:static
-      - run: node --test tests/version.cjs tests/depth.cjs tests/power.cjs tests/wled-link.cjs
+      - run: node --test tests/version.cjs tests/depth.cjs tests/power.cjs tests/wled-link.cjs tests/segments.cjs

@@ -14,9 +14,9 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
  const children=[],timers={},server=new EventEmitter()
  let reply=null,handle,release
  const tick=()=>new Promise(resolve=>setImmediate(resolve))
- t.mock.method(require('node:child_process'),'spawn',(exe,args)=>{
+ t.mock.method(require('node:child_process'),'spawn',(exe,args,options)=>{
   const p=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough(),stderr:new PassThrough(),kill(){this.killed=true}})
-  p.args=args
+  p.args=args;p.display=options.env?.STUDIO_DISPLAY
   children.push(p)
   return p
  })
@@ -44,9 +44,9 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
  const run=new Function('require','process','__dirname',fs.readFileSync(require.resolve('../index'),'utf8'))
  run(execute,proc,path.dirname(require.resolve('../index')))
  await tick()
- function call(route,data){
+ function call(route,data,headers={}){
   return new Promise(resolve=>{
-   const req=Object.assign(new PassThrough(),{headers:{host:'127.0.0.1:12345'},url:'/'+'0'.repeat(48)+'/'+route,method:data?'POST':'GET'})
+   const req=Object.assign(new PassThrough(),{headers:{host:'127.0.0.1:12345',...headers},url:'/'+'0'.repeat(48)+'/'+route,method:data?'POST':'GET'})
    handle(req,{writeHead(){},end(body){resolve(JSON.parse(body))}})
    req.end(data?JSON.stringify(data):undefined)
   })
@@ -206,5 +206,42 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
  assert.equal((await call('live')).unconfirmed,false)
  await call('capture-action',{action:'stop'})
  assert.equal(target(),false)
+ // Display selection is independent of WLED and never silently falls back.
+ const primary={id:'panel-1',width:1920,height:1080,primary:true,hdr:'sdr'}
+ const second={id:'panel-2',width:5120,height:1440,primary:false,hdr:'edr'}
+ async function displays(items){
+  proc.stdin.write(Buffer.from(JSON.stringify(items)).toString('base64')+'\n')
+  await tick()
+ }
+ await displays([primary,second])
+ reply=true
+ await call('capture-action',{action:'start'})
+ assert.equal(children.at(-1).display,primary.id)
+ await call('native-display/panel-2',{})
+ assert.equal(children.at(-1).display,second.id)
+ assert.equal(fs.readFileSync('display.id','utf8'),second.id)
+ assert.equal((await call('live')).display.width,5120)
+ assert.equal(target(),'192.168.1.21')
+ await displays([primary])
+ assert.equal((await call('live')).state,'display-missing')
+ assert.equal(target(),false)
+ assert(children.at(-1).killed)
+ assert.match((await call('native-display/unknown',{})).error,/disconnected/)
+ await displays([primary,second])
+ assert.equal(children.at(-1).display,second.id)
+ await call('native-display/primary',{})
+ assert.equal(children.at(-1).display,primary.id)
+ await call('capture-action',{action:'stop'})
+ const status=phase=>fs.writeFileSync('runtime/update-status.json',JSON.stringify({tag:'v2',phase}))
+ status('ready')
+ assert.match((await call('update-install',{}, {'x-studio-version':'v1'})).error,/unavailable/)
+ const install=()=>call('update-install',{}, {'x-studio-version':'v2'})
+ assert.equal((await install()).ok,true)
+ assert.equal(fs.readFileSync('runtime/update-install.request','utf8'),'v2')
+ status('installing')
+ assert.match((await install()).error,/already installing/)
+ status('failed')
+ assert.equal((await call('update-status')).phase,'failed')
+ assert.equal((await install()).ok,true)
  proc.stdin.destroy()
 })

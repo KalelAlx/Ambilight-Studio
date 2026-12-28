@@ -5,7 +5,7 @@
 <h1 align="center">Ambilight Studio</h1>
 
 <p align="center"><strong>WLED screen and audio sync for macOS and Windows</strong><br>
-Map the LEDs behind your monitor, match colors to each edge, and tune how the lights react to sound.</p>
+Sync your monitor, desk and speaker lights with screen colors and system audio.</p>
 
 <p align="center">
   <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.32/Ambilight-Studio-2026.12.0-beta.32-win-x64.zip"><strong>Download Windows x64</strong></a> ·
@@ -14,7 +14,9 @@ Map the LEDs behind your monitor, match colors to each edge, and tune how the li
   <a href="docs/setup.md">Setup guide</a>
 </p>
 
-![Ambilight Studio showing WLED screen sync, system audio meters and a live LED strip preview around an ultrawide monitor](docs/images/lighting.png)
+[![Ambilight Studio live preview with a 32:9 monitor, desk lighting and two speaker downlights](docs/images/desk-live.png)](docs/images/desk-live.png)
+
+*The live preview above uses sample LED data. The screen is an illustration.*
 
 Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Use the Mac menu bar or Windows system tray to control capture, and open the local web app to adjust brightness, smoothing and color. Studio streams LED colors over your network using DDP or DNRGB.
 
@@ -36,6 +38,16 @@ Both packages include Node.js and .NET. The Mac app is locally signed and unnota
 
 Use the menu bar or system tray to reopen the controls. Native sync keeps running when you close the browser tab. For Chrome sharing, keep the sharing tab open.
 
+## Design your LED layout
+
+Open **Advanced → Strip** to map up to 32 named segments on the four display edges. Drag speakers, desks, light bars, shelves and other objects into place. Enter the monitor diagonal, desk width and speaker heights in inches to see them at the same scale.
+
+[![Segment designer showing the desk and speakers preset, adjustable LED boundaries, monitor size and wiring controls](docs/images/segment-designer.png)](docs/images/segment-designer.png)
+
+**One continuous strip can light three objects.** In this example the bottom run has 224 LEDs. The **Desk + speakers** preset assigns 22 to each speaker and 180 to the desk. The desk follows the full bottom edge of the picture, and each speaker follows its nearest corner.
+
+Drag a white divider to change the split, or use **+ Add** to choose individual ranges and sampling modes. Switch to **Wiring** to check the first LED and direction. Choose **Apply settings** to save the layout and see it in **Lighting**. [Read the segment setup guide](docs/setup.md#layout-segments).
+
 ## See how your display fits
 
 The diagram follows your display’s aspect ratio. Changing capture resolution preserves the layout and LED counts. Select a preview to see its full Capture panel.
@@ -56,7 +68,7 @@ The output monitor shows the source resolution, measured capture rate and LED co
 | Choose a display or Chrome share. Adjust resolution, frame rate and sampling depth for standard or ultrawide monitors. | Match the diagram to your wiring, including the start offset, gaps at corners and unlit edges. |
 | **Audio-reactive lighting** | **Color calibration** |
 | [![Windows audio settings with bass, midrange and treble meters](docs/images/audio.png)](docs/images/audio.png) | [![RGB test pattern and controls for saturation, black cutoff, gamma and channel gains](docs/images/color.png)](docs/images/color.png) |
-| Calibrate sensitivity with a familiar song or scene. Let sound drive the lights or add accents to the screen colors. | Use test patterns to balance white, tune shadows and match the strip to your display. |
+| [Preview screen and audio together](docs/images/lighting.png) or calibrate sensitivity with a familiar song or scene. Let sound drive the lights or add accents to the screen colors. | Use test patterns to balance white, tune shadows and match the strip to your display. |
 
 *Screenshots show the Mac and Windows web panels with sample data. Select an image to see the controls at full size.*
 

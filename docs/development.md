@@ -38,7 +38,7 @@ Run these commands from the project root after building. The capture tests use s
 
 ```sh
 npm ci --ignore-scripts
-node --test tests/version.cjs tests/depth.cjs tests/power.cjs tests/wled-link.cjs
+node --test tests/version.cjs tests/depth.cjs tests/power.cjs tests/wled-link.cjs tests/segments.cjs
 python3 test-input.py
 node tests/share.cjs
 ```
@@ -51,3 +51,11 @@ ditto -xk dist/Ambilight-Studio-v0.9.138-beta.2-macOS-arm64.zip "$work"
 swiftc -target arm64-apple-macos14.0 Updates.swift tests/UpdateTests.swift -o "$work/check"
 "$work/check" "$work"
 ```
+
+## Windows hardware validation
+
+Extract the Windows ZIP on an interactive Windows desktop with a working default audio output. Close Studio and pause other media. Double-click **Test Windows hardware.cmd** and accept the test prompt. It uses the packaged capture process in isolation, with no controller or network connection required. It shows a full-screen four-color border on each display and plays a quiet 600 Hz tone. Press Escape to cancel.
+
+The test checks resolution, edge order and luminance for six frames per monitor in screen and combined modes. It checks for the tone in at least six loopback audio blocks in combined and audio-only modes. Only test results are printed. If an edge fails, check for overlays or display filters. For a missing tone, check the default playback endpoint. Repeat with a secondary display left of the primary, mixed scaling and the playback devices you intend to support.
+
+Separately open Studio, switch displays in Capture, check live edges and the calibration chart on the selected monitor, disconnect it and verify that Studio waits. Reconnect and check recovery. Record Windows version, monitor arrangement, scaling, audio output and individual results. A successful cross-build does not establish hardware compatibility.

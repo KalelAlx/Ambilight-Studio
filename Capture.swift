@@ -1,6 +1,11 @@
 import ScreenCaptureKit
 import AVFoundation
 
+func displayKey(_ id:CGDirectDisplayID)->String {
+    guard let uuid=CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue() else{return "cg-"+String(id)}
+    return CFUUIDCreateString(nil,uuid) as String
+}
+
 final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
     var mapper:HDRMapper?
     var streams=[SCStream]()
@@ -27,7 +32,10 @@ final class Capture: NSObject, SCStreamOutput, SCStreamDelegate {
 
     func start() async throws {
         let content = try await SCShareableContent.excludingDesktopWindows(false,onScreenWindowsOnly:true)
-        guard let display = content.displays.first(where:{$0.displayID == CGMainDisplayID()}) ?? content.displays.first else {exit(1)}
+        let selected=ProcessInfo.processInfo.environment["STUDIO_DISPLAY"] ?? displayKey(CGMainDisplayID())
+        guard let display=content.displays.first(where:{displayKey($0.displayID)==selected}) else {
+            fputs("Selected display disconnected.\n",stderr);exit(1)
+        }
         let mode = CommandLine.arguments[2]
         let picture = mode != "tv-audio"
         let audio = !picture || (mode == "screen-audio" && CommandLine.arguments[3] != "0")

@@ -59,7 +59,9 @@ internal sealed class Capture : IDisposable
         finally {timeEndPeriod(1);}
     }
     int Stream(int scale,int rate,int depth,int mask){
-        var b=Screen.PrimaryScreen.Bounds;
+        var screen=Studio.Selected(mask==0?null:Environment.GetEnvironmentVariable("STUDIO_DISPLAY"));
+        if(screen==null)throw new Exception("Selected display disconnected.");
+        var b=screen.Bounds;
         int Even(int n)=>Math.Max(128,(int)Math.Round(n*scale/200.0,MidpointRounding.AwayFromZero)*2);
         int w=Even(b.Width),h=Even(b.Height),band=depth+(depth&1);
         if(w>8192||h>8192||w*h>8192*4320||band>Math.Min(w,h))throw new Exception("Choose a smaller capture resolution or depth.");
@@ -88,7 +90,7 @@ internal sealed class Capture : IDisposable
                         var dest=g.GetHdc();
                         try {
                             SetStretchBltMode(dest,4);
-                            if(!StretchBlt(dest,0,0,image.Width,image.Height,dc,i==1?b.Width-sw:0,i==2?b.Height-sh:0,sw,sh,0x00CC0020))return 1;
+                            if(!StretchBlt(dest,0,0,image.Width,image.Height,dc,b.Left+(i==1?b.Width-sw:0),b.Top+(i==2?b.Height-sh:0),sw,sh,0x00CC0020))return 1;
                         } finally {g.ReleaseHdc(dest);}
                     }
                     var rect=new Rectangle(0,0,image.Width,image.Height);
