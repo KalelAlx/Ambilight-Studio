@@ -28,13 +28,9 @@ The same signing identity helps macOS recognize Studio across updates. macOS can
 
 If the fingerprint file alone is lost, recover the certificate fingerprint with `security find-certificate -c "Ambilight Studio Local Code Signing" -Z` and compare its SHA-1 value with the certificate shown by `codesign -d -r- "Ambilight Studio.app"` before restoring the file. A lost private key requires a new identity and a fresh permission grant.
 
-## Automated builds
+## Automated tests
 
-Every push to `main` runs hosted JavaScript tests and, on a configured macOS ARM64 self-hosted runner, packages both Mac and Windows artifacts. Pull requests run the hosted tests. Builds are uploaded as GitHub Actions artifacts and are not published automatically.
-
-Register an Apple Silicon Mac as a GitHub Actions runner in this repository with the labels `studio-macos`, `macOS`, and `ARM64`. Configure Xcode Command Line Tools, Node.js/npm, the .NET 8 SDK, Python 3 and OpenSSL 3. Restore the local signing identity and `~/Library/Application Support/Ambilight Studio/signing.sha1` before running workflow builds.
-
-Pushing a `v*` tag or running the release workflow publishes the matching macOS and Windows packages as a GitHub prerelease. A tag workflow verifies that the manifest version matches the tag before uploading.
+Every push to `main` and every pull request runs the hosted JavaScript test suite. macOS and Windows packaging is performed locally and is not run automatically by GitHub Actions.
 
 ## Test the build
 
