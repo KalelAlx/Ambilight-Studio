@@ -12,7 +12,14 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     var requestID=0
     var busy=false
     var updateStatus:String?
+    var pendingUpdate:Updates.Candidate?
     var installing=false
+    var automaticUpdateCheckComplete=false
+    func writeUpdateStatus(_ tag:String="",current:String=""){
+        let file=root.appendingPathComponent("runtime/update-status.json")
+        let data=["tag":tag,"current":current]
+        if let json=try? JSONSerialization.data(withJSONObject:data){try? json.write(to:file,options:.atomic)}
+    }
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
         installing ? .terminateCancel : .terminateNow
     }
@@ -70,6 +77,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
         do{
             try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
             try server.run()
+            silentCheckForUpdates()
             NotificationCenter.default.addObserver(self,selector:#selector(displayChanged),name:NSApplication.didChangeScreenParametersNotification,object:nil)
         }catch{NSApp.presentError(error);NSApp.terminate(nil)}
     }
@@ -101,8 +109,16 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
             }
             menu.addItem(.separator())
         }
-        item(updateStatus ?? "Check for Updates…",updateStatus == nil ? #selector(checkForUpdates) : nil)
-        menu.addItem(.separator())
+        if let update=pendingUpdate {
+            item("Update Available · "+update.tag,#selector(installPendingUpdate))
+            menu.addItem(.separator())
+        } else if let status=updateStatus {
+            item(status)
+            menu.addItem(.separator())
+        } else if automaticUpdateCheckComplete {
+            item("Check for Updates…",#selector(checkForUpdates))
+            menu.addItem(.separator())
+        }
         item("Quit Ambilight Studio",#selector(quit))
     }
     @objc func quit(){NSApp.terminate(nil)}
@@ -193,6 +209,52 @@ extension Studio {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
+    @MainActor func silentCheckForUpdates() {
+        guard !automaticUpdateCheckComplete else {return}
+        Task { @MainActor in
+            defer { automaticUpdateCheckComplete=true;refresh() }
+            do {
+                let current = try Updates.version(Updates.app)
+                pendingUpdate = try await Updates.check(current:current)
+                writeUpdateStatus(pendingUpdate?.tag ?? "",current:current)
+            } catch {
+                pendingUpdate=nil
+                writeUpdateStatus()
+            }
+        }
+    }
+
+    @MainActor @objc func installPendingUpdate() {
+        guard let update=pendingUpdate else {return}
+        Task { @MainActor in
+            await install(update)
+        }
+    }
+
+    @MainActor func install(_ update:Updates.Candidate) async {
+        guard let current=try? Updates.version(Updates.app) else {return}
+        guard notice("Install Ambilight Studio \(update.tag)?","You have \(current). Studio will verify the download and signing identity, then restart. Lighting will pause briefly. Chrome shares must be selected again.",install:true) else {return}
+        updateStatus="Downloading and verifying…";refresh()
+        do {
+            let staged=try await Updates.stage(update,installed:Updates.app)
+            installing=true
+            defer { installing=false }
+            do {try staged.swap()} catch {staged.clean();throw error}
+            do {
+                if server.isRunning {server.terminate();server.waitUntilExit()}
+                let config=NSWorkspace.OpenConfiguration()
+                config.createsNewApplicationInstance=true
+                _=try await NSWorkspace.shared.openApplication(at:Updates.app,configuration:config)
+                staged.clean();installing=false;NSApp.terminate(nil)
+            } catch {
+                do {try staged.swap()} catch {throw UpdateError("Restart failed. The previous app remains at \(staged.replacement.path).")}
+                staged.clean();throw UpdateError("Restart failed. Your previous version was restored. Quit and reopen Studio.")
+            }
+        } catch {
+            updateStatus=nil;refresh();_ = notice("Update failed",error.localizedDescription)
+        }
+    }
+
     @MainActor @objc func checkForUpdates() {
         guard updateStatus == nil else {return}
         updateStatus = "Checking GitHub…"
@@ -202,31 +264,13 @@ extension Studio {
             do {
                 let current = try Updates.version(Updates.app)
                 guard let update = try await Updates.check(current:current) else {
+                    pendingUpdate=nil
+                    writeUpdateStatus("",current:current)
                     _ = notice("Studio is up to date","Version \(current) is the latest compatible release.")
                     return
                 }
-                guard notice("Install Ambilight Studio \(update.tag)?","You have \(current). Studio will verify the download and signing identity, then restart. Lighting will pause briefly. Chrome shares must be selected again.",install:true) else {return}
-                updateStatus = "Downloading and verifying…"
-                refresh()
-                let staged = try await Updates.stage(update,installed:Updates.app)
-                installing=true
-                defer { installing=false }
-                do { try staged.swap() } catch { staged.clean();throw error }
-                do {
-                    if server.isRunning {server.terminate();server.waitUntilExit()}
-                    let config = NSWorkspace.OpenConfiguration()
-                    config.createsNewApplicationInstance = true
-                    _ = try await NSWorkspace.shared.openApplication(at:Updates.app,configuration:config)
-                    staged.clean()
-                    installing=false
-                    NSApp.terminate(nil)
-                } catch {
-                    do {try staged.swap()} catch {
-                        throw UpdateError("Restart failed. The previous app remains at \(staged.replacement.path).")
-                    }
-                    staged.clean()
-                    throw UpdateError("Restart failed. Your previous version was restored. Quit and reopen Studio.")
-                }
+                updateStatus=nil;refresh()
+                await install(update)
             } catch { _ = notice("Update failed",error.localizedDescription) }
         }
     }

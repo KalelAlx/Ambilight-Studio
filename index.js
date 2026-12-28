@@ -36,7 +36,7 @@ const settingsRoute=require('./settings')(ctx,()=>({state,stdout:job?read('rate.
  if(browser?.readyState===1)browser.send(JSON.stringify(edgeConfig(v)))
  if(key(v)!==key(old)){hdrFailed=false;restartSource(v)}
 })
-let browser=null,misses=0,generation=0,powerStatus=''
+let browser=null,misses=0,generation=0,powerStatus='',updateStatusTag='',updateStatusCurrent=''
 function record(text){
  const file='supervisor.log'
  const lines=events(file).slice(-63)
@@ -227,7 +227,19 @@ function referenceWindow(res){console.log('chart');json(res,{ok:true,reference:t
         res.writeHead(code || 200,{'Content-Type':'application/json','Cache-Control':'no-store'});
         res.end(JSON.stringify(value));
     }
+    function readUpdateStatus(){
+        try{
+            var status=JSON.parse(fs.readFileSync(path.join(runtimeDir,'update-status.json'),'utf8'));
+            updateStatusTag=typeof status.tag==='string'?status.tag:'';
+            updateStatusCurrent=typeof status.current==='string'?status.current:'';
+        }catch(_){updateStatusTag='';updateStatusCurrent='';}
+    }
     function route(req,res,sub) {
+        if(sub==='update-status' && req.method==='GET'){
+            readUpdateStatus();
+            json(res,{tag:updateStatusTag,current:updateStatusCurrent,available:!!updateStatusTag,url:updateStatusTag?'https://github.com/KalelAlx/Ambilight-Studio/releases/tag/'+encodeURIComponent(updateStatusTag):null});
+            return true;
+        }
         if(sub==='interruptions' && req.method==='GET'){
             json(res,{events:events('supervisor.log').concat(events('capture-lifecycle.txt')).sort().reverse()});
             return true;

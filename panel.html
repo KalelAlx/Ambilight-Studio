@@ -464,6 +464,9 @@ body:not(.setup) #walk #visual{background:radial-gradient(ellipse at 50% 38%,col
 footer,body:not(.setup) footer{padding:12px 14px;border-radius:19px;margin:18px 0 6px}
 footer button .icon{width:16px;height:16px;margin:-2px 7px 0 0}
 #info{border:0;padding:14px 4px;color:var(--muted)}
+#updateNotice{display:none;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;padding:8px 12px;width:fit-content;max-width:100%;border:1px solid color-mix(in srgb,var(--lavender) 24%,transparent);border-radius:12px;background:color-mix(in srgb,var(--lavender) 7%,transparent);color:var(--text);font-size:.82rem}
+#updateNotice.visible{display:flex}
+#updateNotice button{min-height:34px;padding:6px 10px;color:var(--text);border-color:color-mix(in srgb,var(--lavender) 35%,transparent)}
 :focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
 @media(max-width:980px){
  #tabs button{flex-direction:column;gap:5px;font-size:.78rem}
@@ -611,6 +614,7 @@ body:not(.setup) #walk #visual:fullscreen{
 <div class="actions"><button type="button" id="captureToggle" data-action="start" disabled>Checking…</button><button type="button" id="restartCapture" data-action="restart" disabled title="Restart capture">Restart</button><button type="button" id="syncOutput" disabled title="Pause or resume frames to WLED without restarting capture">Pause output</button></div></section>
 </div>
 <span role="status" id="msg"></span></footer></form>
+<div id="updateNotice" role="status" aria-live="polite" hidden><span id="updateText"></span><button type="button" id="updateAction">View update</button></div>
 <div id="info" role="contentinfo">
 <span><strong>Ambilight Studio</strong> <span id="version"></span></span>
 <span id="controllerInfo"></span><span id="outputInfo"></span>
@@ -3133,6 +3137,17 @@ el('historyLog').ontoggle=function(){
   el('events').textContent=d.events.join('\n')||'No events yet';
  },function(){el('events').textContent='History unavailable';});
 };
+var updateNotice=el('updateNotice'),updateText=el('updateText'),updateAction=el('updateAction');
+updateAction.onclick=function(){if(updateNotice.dataset.url)window.open(updateNotice.dataset.url,'_blank','noopener,noreferrer');};
+function checkUpdateNotice(){
+ request('update-status').then(function(data){
+  if(!data.available){updateNotice.hidden=true;updateNotice.classList.remove('visible');return;}
+  updateText.textContent='Update available · '+(data.tag||'new release');
+  updateNotice.dataset.url=data.url||'';
+  updateNotice.hidden=false;updateNotice.classList.add('visible');
+ }).catch(function(){updateNotice.hidden=true;updateNotice.classList.remove('visible');});
+}
+checkUpdateNotice();setInterval(checkUpdateNotice,60000);
 function live(){
  if(captureBusy)return;
  var epoch=syncEpoch,sequence=++liveSequence;
