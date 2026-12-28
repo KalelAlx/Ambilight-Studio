@@ -8,9 +8,9 @@
 Match your monitor and desk to the screen while your speakers pulse to music, all on one WLED strip.</p>
 
 <p align="center">
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.50/Ambilight-Studio-2026.12.0-beta.50-win-x64.zip"><strong>Download Windows x64</strong></a> ·
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.50/Ambilight-Studio-v2026.12.0-beta.50-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.50">2026.12.0-beta.50 · Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.51/Ambilight-Studio-2026.12.0-beta.51-win-x64.zip"><strong>Download Windows x64</strong></a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.51/Ambilight-Studio-v2026.12.0-beta.51-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.51">2026.12.0-beta.51 · Release notes &amp; checksums</a> ·
   <a href="docs/setup.md">Setup guide</a>
 </p>
 
@@ -20,7 +20,11 @@ Match your monitor and desk to the screen while your speakers pulse to music, al
 
 Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Use the Mac menu bar or Windows system tray to control capture, and open the local web app to adjust brightness, smoothing and color. Studio streams LED colors over your network using DDP or DNRGB.
 
-## New in beta 50
+## New in beta 51
+
+**Mac update notifications now appear in open Studio tabs.** Studio checks GitHub at startup and hourly while no update is pending. Returning to the tab refreshes the icon. If you dismiss the installation prompt, the update stays available for later.
+
+## Lighting and layout
 
 - **Independent lighting for every segment.** Keep the monitor on screen sync, assign audio to both speakers and choose a separate mode for the desk.
 - **A larger Simple view.** Change mode and brightness below the preview. Open **More controls** for the settings you use less often, or [expand the preview to fullscreen](docs/images/fullscreen.png).
@@ -105,7 +109,7 @@ A missed status check leaves an active stream running. A confirmed power-off sto
 Yes. Enable optional MQTT controls to manage Studio from Home Assistant. [Configure your broker](docs/setup.md#optional-home-assistant-controls)
 
 **How do I update?**<br>
-On Windows, quit Studio and extract the new ZIP to a fresh folder. Settings stay in `%LOCALAPPDATA%\Ambilight Studio`. On macOS from Beta 3 onward, choose **Check for Updates…** in the menu bar. The current Mac build also checks GitHub Releases at startup and verifies the download and signing identity before installation. Older public builds need a one-time manual upgrade. [How updates preserve capture permissions](docs/development.md#keeping-macos-capture-permission-across-updates)
+On Windows, quit Studio and extract the new ZIP to a fresh folder. Settings stay in `%LOCALAPPDATA%\Ambilight Studio`. On macOS from Beta 3 onward, choose **Check for Updates…** in the menu bar. The current Mac build checks GitHub Releases at startup and hourly when no update is pending. It verifies the download and signing identity before installation. Older public builds need a one-time manual upgrade. [How updates preserve capture permissions](docs/development.md#keeping-macos-capture-permission-across-updates)
 
 ## Development
 
