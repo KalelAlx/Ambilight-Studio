@@ -8,8 +8,9 @@
 Map the LEDs behind your monitor, match colors to each edge, and tune how the lights react to sound.</p>
 
 <p align="center">
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v0.9.138-beta.3/Ambilight-Studio-v0.9.138-beta.3-macOS-arm64.zip"><strong>Download Beta 3 for Apple Silicon</strong></a> ·
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases">Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.9/Ambilight-Studio-2026.12.0-beta.9-win-x64.zip"><strong>Download Windows x64</strong></a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.9/Ambilight-Studio-v2026.12.0-beta.9-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.9">2026.12.0-beta.9 · Release notes &amp; checksums</a> ·
   <a href="docs/setup.md">Setup guide</a>
 </p>
 
