@@ -45,7 +45,7 @@ module.exports = function(ctx, status, onModeChange) {
     const limits=new Map();
     const initial=ctx.config.get()||{};
     if(valid(rateField,initial.WledMaxFPS))limits.set(initial.Wled,initial.WledMaxFPS);
-    const ceiling=address=>limits.get(address)||62;
+    const ceiling=address=>Math.min(60,limits.get(address)||60);
     let nextProbe=0;
     function probeLimit(address){
         if(Date.now()<nextProbe||!isPrivateIpv4(address))return;

@@ -98,7 +98,7 @@ internal static partial class WledAmbiPpi
                     if(File.Exists(stripPath))int.TryParse(File.ReadAllText(stripPath),out stripRate);
                 }catch(IOException){}
                 catch(UnauthorizedAccessException){}
-                stripFps=Math.Clamp(stripRate,0,250);
+                stripFps=Math.Clamp(stripRate,0,60);
                 try {
                     var request=new FileInfo(path);
                     if(request.Exists){
@@ -108,7 +108,7 @@ internal static partial class WledAmbiPpi
                     }
                 }catch(IOException){}
                 catch(UnauthorizedAccessException){}
-                requested=Math.Clamp(requested,0,250);
+                requested=Math.Clamp(requested,0,60);
                 if(fps!=requested){fps=requested;next=0;sent=0;}
             }
             if(fps==0){Thread.Sleep(200);continue;}

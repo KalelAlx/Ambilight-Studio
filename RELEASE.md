@@ -1,4 +1,4 @@
-## Ambilight Studio · 2026.12.0-beta.27
+## Ambilight Studio · 2026.12.0-beta.28
 
 Bring screen colors and sound to your WLED strip. This beta supports **Windows x64 (preview)** and **macOS 14+ on Apple Silicon**. Both packages include Node.js and .NET.
 
@@ -12,13 +12,13 @@ Choose **Theme** in the header to switch between Studio, Glacier, Ember, Graphit
 
 ### Install
 
-**Windows x64** — Download **Ambilight-Studio-2026.12.0-beta.27-win-x64.zip**. Extract the entire folder and launch **Ambilight Studio.exe**. Double-click the tray icon to reopen the controls. Right-click it to start, stop or restart capture, or quit Studio. The Windows executable is unsigned and Windows may warn when opening it.
+**Windows x64** — Download **Ambilight-Studio-2026.12.0-beta.28-win-x64.zip**. Extract the entire folder and launch **Ambilight Studio.exe**. Double-click the tray icon to reopen the controls. Right-click it to start, stop or restart capture, or quit Studio. The Windows executable is unsigned and Windows may warn when opening it.
 
 Windows supports primary-display SDR edge capture, WASAPI system audio and Chrome sharing. The package was cross-compiled and its web panel tested on macOS. Native capture, audio and tray behavior still need testing on Windows. [Report a Windows issue](https://github.com/KalelAlx/Ambilight-Studio/issues/new) with your Windows version, display resolution and capture mode.
 
-**macOS arm64** — Download **Ambilight-Studio-v2026.12.0-beta.27-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls.
+**macOS arm64** — Download **Ambilight-Studio-v2026.12.0-beta.28-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls.
 
-Each ZIP has a matching SHA-256 file. The Mac app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v2026.12.0-beta.27#development) are available.
+Each ZIP has a matching SHA-256 file. The Mac app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v2026.12.0-beta.28#development) are available.
 
 ### Combined screen and audio sync
 
