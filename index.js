@@ -283,7 +283,7 @@ function referenceWindow(res){if(!display)return json(res,{error:'Display unavai
         }
         if(sub==='update-status' && req.method==='GET'){
             readUpdateStatus();
-            json(res,{phase:updatePhase,tag:updateStatusTag,current:updateStatusCurrent,available:!!updateStatusTag,url:updateStatusTag?'https://github.com/KalelAlx/Ambilight-Studio/releases/tag/'+encodeURIComponent(updateStatusTag):null});
+            json(res,{supported:!windows,phase:updatePhase,tag:updateStatusTag,current:updateStatusCurrent,available:!!updateStatusTag,url:updateStatusTag?'https://github.com/KalelAlx/Ambilight-Studio/releases/tag/'+encodeURIComponent(updateStatusTag):null});
             return true;
         }
         if(sub==='interruptions' && req.method==='GET'){

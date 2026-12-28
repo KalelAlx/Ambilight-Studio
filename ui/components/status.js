@@ -59,37 +59,68 @@ el('historyLog').ontoggle=function(){
  },function(){el('events').textContent='History unavailable';});
 };
 var updateNotice=el('updateNotice'),updateAction=el('updateAction'),updateBusy=false,updatePoll,offeredTag;
+var updateSequence=0;
+function scheduleUpdateNotice(delay){
+ clearTimeout(updatePoll);
+ if(!document.hidden)updatePoll=setTimeout(checkUpdateNotice,delay);
+}
+function updateButton(label,tooltip,disabled){
+ updateBusy=disabled;
+ updateAction.disabled=disabled;
+ updateAction.dataset.tooltip=tooltip;
+ updateAction.setAttribute('aria-label',label);
+}
+function updateProgress(){
+ updateButton('Downloading and verifying update','Downloading and verifying…',true);
+}
 updateAction.onclick=function(){
- if(updateBusy)return;
- updateBusy=true;
- updateAction.disabled=true;
- updateAction.dataset.tooltip='Downloading and verifying…';
- updateAction.setAttribute('aria-label','Downloading and verifying update');
+ if(updateBusy||!offeredTag)return;
+ ++updateSequence;
+ clearTimeout(updatePoll);
+ updateProgress();
  request('update-install',{method:'POST',headers:{'X-Studio-Version':offeredTag}}).then(function(){
-  updatePoll=setInterval(checkUpdateNotice,1500);
- }).catch(retryUpdate);
+  scheduleUpdateNotice(1500);
+ }).catch(function(){
+  updateButton('Retry update','Update failed · Retry',false);
+  scheduleUpdateNotice(5000);
+ });
 };
-function retryUpdate(){
- clearInterval(updatePoll);updateBusy=false;updateAction.disabled=false;
- updateAction.dataset.tooltip='Update failed · Retry';
- updateAction.setAttribute('aria-label','Retry update');
-}
-function checkUpdateNotice(){
- request('update-status').then(function(data){
+async function checkUpdateNotice(){
+ clearTimeout(updatePoll);
+ if(document.hidden)return;
+ var sequence=++updateSequence,delay=5000;
+ try{
+  // Only the native host contacts GitHub. This endpoint reads its local status.
+  var data=await request('update-status',{signal:AbortSignal.timeout(5000)});
+  if(sequence!==updateSequence)return;
   offeredTag=data.tag;
-  if(!data.available){clearInterval(updatePoll);updateBusy=false;updateAction.disabled=false;updateNotice.hidden=true;updateNotice.classList.remove('visible');return;}
-  updateNotice.hidden=false;updateNotice.classList.add('visible');
-  if(data.phase==='installing'){if(!updateBusy){updateBusy=true;updatePoll=setInterval(checkUpdateNotice,1500);}updateAction.disabled=true;updateAction.dataset.tooltip='Downloading and verifying…';return;}
-  if(data.phase==='failed'){retryUpdate();return;}
-  if(updateBusy)return;
-  updateAction.disabled=false;
-  var current=data.current?'Current '+data.current+' · ':'';
-  updateAction.dataset.tooltip=current+'Update to '+(data.tag||'new release')+' · Download, verify and restart';
-  updateAction.setAttribute('aria-label','Update to '+(data.tag||'new release'));
-  updateNotice.hidden=false;updateNotice.classList.add('visible');
- }).catch(function(){clearInterval(updatePoll);updateBusy=false;updateAction.disabled=false;updateNotice.hidden=true;updateNotice.classList.remove('visible');});
+  updateNotice.hidden=!data.available;
+  updateNotice.classList.toggle('visible',!!data.available);
+  if(!data.available){
+   updateBusy=false;
+   if(data.phase==='checking')delay=750;
+   if(data.supported===false)delay=0;
+   return;
+  }
+  if(data.phase==='installing'){
+   updateProgress();delay=1500;
+  }else if(data.phase==='failed'){
+   updateButton('Retry update','Update failed · Retry',false);
+  }else{
+   var current=data.current?'Current '+data.current+' · ':'';
+   var label='Update to '+(data.tag||'new release');
+   updateButton(label,current+label+' · Download, verify and restart',false);
+  }
+ }catch(_){
+  // A temporary local connection failure should leave a known offer visible.
+ }finally{
+  if(delay&&sequence===updateSequence)scheduleUpdateNotice(delay);
+ }
 }
-checkUpdateNotice();setInterval(checkUpdateNotice,60000);
+document.addEventListener('visibilitychange',checkUpdateNotice);
+window.addEventListener('focus',checkUpdateNotice);
+window.addEventListener('pageshow',checkUpdateNotice);
+checkUpdateNotice();
 function live(){
  if(captureBusy)return;
  var epoch=syncEpoch,sequence=++liveSequence;

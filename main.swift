@@ -16,6 +16,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     var pendingUpdate:Updates.Candidate?
     var installing=false
     var automaticUpdateCheckComplete=false
+    var checkingAutomatically=false
     func writeUpdateStatus(_ tag:String="",current:String="",phase:String="ready"){
         let file=root.appendingPathComponent("runtime/update-status.json")
         let data=["tag":tag,"current":current,"phase":phase]
@@ -85,9 +86,13 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
         do{
             try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
             try? FileManager.default.removeItem(at:root.appendingPathComponent("runtime/update-install.request"))
-            writeUpdateStatus()
+            try FileManager.default.createDirectory(at:root.appendingPathComponent("runtime"),withIntermediateDirectories:true)
+            writeUpdateStatus(phase:"checking")
             try server.run()
             silentCheckForUpdates()
+            Timer.scheduledTimer(withTimeInterval:3600,repeats:true){[weak self] _ in
+                Task { @MainActor in self?.silentCheckForUpdates() }
+            }
             NotificationCenter.default.addObserver(self,selector:#selector(displayChanged),name:NSApplication.didChangeScreenParametersNotification,object:nil)
         }catch{NSApp.presentError(error);NSApp.terminate(nil)}
     }
@@ -125,7 +130,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
         } else if let status=updateStatus {
             item(status)
             menu.addItem(.separator())
-        } else if automaticUpdateCheckComplete {
+        } else if automaticUpdateCheckComplete && !checkingAutomatically {
             item("Check for Updates…",#selector(checkForUpdates))
             menu.addItem(.separator())
         }
@@ -223,9 +228,10 @@ extension Studio {
     }
 
     @MainActor func silentCheckForUpdates() {
-        guard !automaticUpdateCheckComplete else {return}
+        guard !checkingAutomatically,updateStatus==nil,pendingUpdate==nil,!installing else {return}
+        checkingAutomatically=true
         Task { @MainActor in
-            defer { automaticUpdateCheckComplete=true;refresh() }
+            defer { checkingAutomatically=false;automaticUpdateCheckComplete=true;refresh() }
             do {
                 let current = try Updates.version(Updates.app)
                 pendingUpdate = try await Updates.check(current:current)
@@ -281,7 +287,7 @@ extension Studio {
     }
 
     @MainActor @objc func checkForUpdates() {
-        guard updateStatus == nil else {return}
+        guard updateStatus == nil,!checkingAutomatically else {return}
         updateStatus = "Checking GitHub…"
         refresh()
         Task { @MainActor in
@@ -294,6 +300,8 @@ extension Studio {
                     _ = notice("Studio is up to date","Version \(current) is the latest compatible release.")
                     return
                 }
+                pendingUpdate=update
+                writeUpdateStatus(update.tag,current:current)
                 updateStatus=nil;refresh()
                 await install(update)
             } catch { _ = notice("Update failed",error.localizedDescription) }
