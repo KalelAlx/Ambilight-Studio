@@ -141,6 +141,9 @@ body:not(.setup) #visual{border-left:1px solid var(--line);padding-left:24px}
 body:not(.setup) #walk:has(#visual:not([hidden])){align-items:start}
 body:not(.setup) footer{justify-content:space-between;gap:8px 12px}
 #settingsActions{display:flex;gap:8px}
+footer{position:relative}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;max-width:28%;min-height:22px;line-height:22px;text-align:center;margin:0;color:var(--accent)!important;pointer-events:none}
+#msg:empty{display:none}
 .setup #settingsActions,#msg:empty{display:none}
 #toolbar{margin-left:auto}
 #tvFrame{position:relative}
@@ -305,6 +308,7 @@ input,select{font-size:1rem;line-height:1.25}
  #tabs{width:100%;display:flex}
  #tabs button{flex:1 1 30%;white-space:normal}
  #settingsActions,#toolbar{width:100%}
+ #msg{position:static!important;transform:none;width:100%;max-width:none;grid-column:1/-1;order:99;margin:4px 0 -4px}
  #settingsActions button{flex:1;min-width:0}
  .capture .actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;align-items:stretch}
  #settingsActions button,.capture .actions button{height:auto;min-height:var(--control);align-self:stretch}
