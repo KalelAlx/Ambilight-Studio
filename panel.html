@@ -468,9 +468,12 @@ body:not(.setup) #walk #visual{background:radial-gradient(ellipse at 50% 38%,col
 footer,body:not(.setup) footer{padding:12px 14px;border-radius:19px;margin:18px 0 6px}
 footer button .icon{width:16px;height:16px;margin:-2px 7px 0 0}
 #info{border:0;padding:14px 4px;color:var(--muted)}
-#updateNotice{display:none;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;padding:8px 12px;width:fit-content;max-width:100%;border:1px solid color-mix(in srgb,var(--lavender) 24%,transparent);border-radius:12px;background:color-mix(in srgb,var(--lavender) 7%,transparent);color:var(--text);font-size:.82rem}
-#updateNotice.visible{display:flex}
-#updateNotice button{min-height:34px;padding:6px 10px;color:var(--text);border-color:color-mix(in srgb,var(--lavender) 35%,transparent)}
+#updateNotice{display:none;position:relative;z-index:5;width:46px;height:46px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--glass);box-shadow:inset 0 1px 0 #ffffff0d;color:var(--text)}
+#updateNotice.visible{display:grid;place-items:center}
+#updateNotice button{position:relative;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--aqua) 12%,transparent),color-mix(in srgb,var(--lavender) 16%,transparent));color:var(--text)}
+#updateNotice button:before{content:"↓";font-size:1.25rem;font-weight:700;line-height:1}
+#updateNotice button:after{content:attr(data-tooltip);position:absolute;right:-1px;top:52px;transform:translateY(-5px);width:max-content;max-width:260px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--base);color:var(--text);font-size:.78rem;box-shadow:0 8px 24px #0007;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s}
+#updateNotice button:hover:after,#updateNotice button:focus-visible:after{opacity:1;transform:translateY(0)}
 :focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
 @media(max-width:980px){
  #tabs button{flex-direction:column;gap:5px;font-size:.78rem}
@@ -521,7 +524,9 @@ footer button .icon{width:16px;height:16px;margin:-2px 7px 0 0}
 #calMethods [aria-pressed=true],:is(#edgeCalibrate,#calStart){background:color-mix(in srgb,var(--base) 75%,var(--lavender));border-color:var(--accent);color:var(--text)}
 :is(#edgeCalibrate,#calStart):hover{background:color-mix(in srgb,var(--base) 60%,var(--lavender))}
 .header{position:relative;z-index:3}
-#themePicker{position:relative;margin:0 0 0 auto;padding:0;background:var(--glass);border:1px solid var(--line);border-radius:14px;min-width:0}
+#themePicker{position:relative;margin:0;padding:0;background:var(--glass);border:1px solid var(--line);border-radius:14px;min-width:0}
+.header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px}
+.header .view-switch{justify-self:end}
 #themePicker summary{display:flex;align-items:center;gap:9px;min-height:46px;padding:8px 14px;font-size:.9rem;list-style:none}
 #themePicker summary::-webkit-details-marker{display:none}
 #themePicker summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 2px 0 4px}
@@ -533,7 +538,7 @@ footer button .icon{width:16px;height:16px;margin:-2px 7px 0 0}
 #themeList [aria-pressed=true]:after{content:"✓";margin-left:auto}
 #themeError:not(:empty){color:var(--text);font-size:.82rem;padding:8px}
 @media(max-width:850px){
- .header{display:grid;grid-template-columns:1fr auto;gap:14px}
+ .header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}
  .view-switch{grid-column:1/-1;justify-self:center}
  #themePicker summary{min-height:38px;padding:7px 10px}
 }
@@ -562,6 +567,7 @@ body:not(.setup) #walk #visual:fullscreen{
 @media(max-width:420px){.signalHead{letter-spacing:.06em;gap:5px}#signalTitle .icon{display:none}#signalState{font-size:.59rem;padding:5px 7px}}
 </style>
 <main><header class="header"><h1>Ambilight Studio</h1>
+<div id="updateNotice" role="status" aria-live="polite" hidden><button type="button" id="updateAction" aria-label="Update Ambilight Studio"></button></div>
 <details id="themePicker" hidden><summary aria-label="Theme"><span>Theme</span></summary>
 <div id="themeList" role="group" aria-label="Choose theme"><span id="themeError" role="status"></span></div></details>
 <div class="view-switch" role="group" aria-label="Settings view">
@@ -618,7 +624,6 @@ body:not(.setup) #walk #visual:fullscreen{
 <div class="actions"><button type="button" id="captureToggle" data-action="start" disabled>Checking…</button><button type="button" id="restartCapture" data-action="restart" disabled title="Restart capture">Restart</button><button type="button" id="syncOutput" disabled title="Pause or resume frames to WLED without restarting capture">Pause output</button></div></section>
 </div>
 <span role="status" id="msg"></span></footer></form>
-<div id="updateNotice" role="status" aria-live="polite" hidden><span id="updateText"></span><button type="button" id="updateAction">View update</button></div>
 <div id="info" role="contentinfo">
 <span><strong>Ambilight Studio</strong> <span id="version"></span></span>
 <span id="controllerInfo"></span><span id="outputInfo"></span>
@@ -3141,13 +3146,25 @@ el('historyLog').ontoggle=function(){
   el('events').textContent=d.events.join('\n')||'No events yet';
  },function(){el('events').textContent='History unavailable';});
 };
-var updateNotice=el('updateNotice'),updateText=el('updateText'),updateAction=el('updateAction');
-updateAction.onclick=function(){if(updateNotice.dataset.url)window.open(updateNotice.dataset.url,'_blank','noopener,noreferrer');};
+var updateNotice=el('updateNotice'),updateAction=el('updateAction'),updateBusy=false;
+updateAction.onclick=function(){
+ if(updateBusy)return;
+ updateBusy=true;
+ updateAction.disabled=true;
+ updateAction.dataset.tooltip='Downloading and verifying…';
+ updateAction.setAttribute('aria-label','Downloading and verifying update');
+ request('update-install',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(function(){
+  updateBusy=false;updateAction.disabled=false;updateAction.dataset.tooltip='Update failed · Retry';
+ }).finally(function(){
+  if(updateBusy)updateAction.dataset.tooltip='Updating and restarting…';
+ });
+};
 function checkUpdateNotice(){
  request('update-status').then(function(data){
   if(!data.available){updateNotice.hidden=true;updateNotice.classList.remove('visible');return;}
-  updateText.textContent='Update available · '+(data.tag||'new release');
-  updateNotice.dataset.url=data.url||'';
+  var current=data.current?'Current '+data.current+' · ':'';
+  updateAction.dataset.tooltip=current+'Update to '+(data.tag||'new release')+' · Download, verify and restart';
+  updateAction.setAttribute('aria-label','Update to '+(data.tag||'new release'));
   updateNotice.hidden=false;updateNotice.classList.add('visible');
  }).catch(function(){updateNotice.hidden=true;updateNotice.classList.remove('visible');});
 }

@@ -235,6 +235,12 @@ function referenceWindow(res){console.log('chart');json(res,{ok:true,reference:t
         }catch(_){updateStatusTag='';updateStatusCurrent='';}
     }
     function route(req,res,sub) {
+        if(sub==='update-install' && req.method==='POST'){
+            if(!updateStatusTag)return json(res,{error:'No update available'},409);
+            fs.writeFileSync(path.join(runtimeDir,'update-install.request'),'1',{mode:0o600});
+            json(res,{ok:true,tag:updateStatusTag});
+            return true;
+        }
         if(sub==='update-status' && req.method==='GET'){
             readUpdateStatus();
             json(res,{tag:updateStatusTag,current:updateStatusCurrent,available:!!updateStatusTag,url:updateStatusTag?'https://github.com/KalelAlx/Ambilight-Studio/releases/tag/'+encodeURIComponent(updateStatusTag):null});

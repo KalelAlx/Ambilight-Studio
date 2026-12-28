@@ -12,6 +12,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     var requestID=0
     var busy=false
     var updateStatus:String?
+    var updateInstallTimer:Timer?
     var pendingUpdate:Updates.Candidate?
     var installing=false
     var automaticUpdateCheckComplete=false
@@ -49,6 +50,9 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
         status.button?.toolTip="Ambilight Studio"
         status.menu=menu
         menu.delegate=self
+        updateInstallTimer=Timer.scheduledTimer(withTimeInterval:0.5,repeats:true){[weak self] _ in
+            Task { @MainActor in self?.consumeUpdateInstallRequest() }
+        }
         render("Starting…")
         server.terminationHandler={_ in
             DispatchQueue.main.async {
@@ -231,9 +235,18 @@ extension Studio {
         }
     }
 
-    @MainActor func install(_ update:Updates.Candidate) async {
+    @MainActor func consumeUpdateInstallRequest(){
+        let file=root.appendingPathComponent("runtime/update-install.request")
+        guard FileManager.default.fileExists(atPath:file.path),let update=pendingUpdate else{return}
+        try? FileManager.default.removeItem(at:file)
+        Task { @MainActor in await install(update,confirm:false) }
+    }
+
+    @MainActor func install(_ update:Updates.Candidate,confirm:Bool=true) async {
         guard let current=try? Updates.version(Updates.app) else {return}
-        guard notice("Install Ambilight Studio \(update.tag)?","You have \(current). Studio will verify the download and signing identity, then restart. Lighting will pause briefly. Chrome shares must be selected again.",install:true) else {return}
+        if confirm {
+            guard notice("Install Ambilight Studio \(update.tag)?","You have \(current). Studio will verify the download and signing identity, then restart. Lighting will pause briefly. Chrome shares must be selected again.",install:true) else {return}
+        }
         updateStatus="Downloading and verifying…";refresh()
         do {
             let staged=try await Updates.stage(update,installed:Updates.app)
