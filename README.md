@@ -8,9 +8,9 @@
 Match your monitor and desk to the screen while your speakers pulse to music, all on one WLED strip.</p>
 
 <p align="center">
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.51/Ambilight-Studio-2026.12.0-beta.51-win-x64.zip"><strong>Download Windows x64</strong></a> ·
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.51/Ambilight-Studio-v2026.12.0-beta.51-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.51">2026.12.0-beta.51 · Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.69/Ambilight-Studio-2026.12.0-beta.69-win-x64.zip"><strong>Download Windows x64</strong></a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2026.12.0-beta.69/Ambilight-Studio-v2026.12.0-beta.69-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2026.12.0-beta.69">2026.12.0-beta.69 · Release notes &amp; checksums</a> ·
   <a href="docs/setup.md">Setup guide</a>
 </p>
 
@@ -20,7 +20,9 @@ Match your monitor and desk to the screen while your speakers pulse to music, al
 
 Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Use the Mac menu bar or Windows system tray to control capture, and open the local web app to adjust brightness, smoothing and color. Studio streams LED colors over your network using DDP or DNRGB.
 
-## New in beta 51
+## New in beta 69
+
+The desktop runtime now runs in Rust. Open the floating Simple pill for live output and controls. Switching capture modes keeps the WLED output session alive. Unchanged frames refresh every 250 ms to reduce traffic. Use **Pause output** before editing effects in WLED and **Resume** when finished.
 
 **Mac update notifications now appear in open Studio tabs.** Studio checks GitHub at startup and hourly while no update is pending. Returning to the tab refreshes the icon. If you dismiss the installation prompt, the update stays available for later.
 
@@ -38,7 +40,7 @@ Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Us
 | **macOS 14+ · Apple Silicon** | ScreenCaptureKit and system audio. Optional HDR on macOS 15+. | Extract the ZIP and move **Ambilight Studio.app** to Applications. Open it and allow capture permissions. |
 | **Windows x64 · Experimental** | Selected display in SDR and WASAPI system audio. | Extract the entire ZIP to a folder and run **Ambilight Studio.exe**. Double-click the tray icon to reopen Studio. |
 
-The linked beta 51 packages include Node.js and .NET. Current source builds run the desktop server and lighting engine in Rust and ship without either runtime. The Mac app is locally signed and unnotarized. The Windows app is unsigned. Your OS may warn or block launch. The earlier Windows engine and local web panel passed a smoke test on a GitHub Windows runner. The new Rust Windows host still needs a Windows run. Native Windows capture, audio and tray controls still need testing on Windows. [Build from source](docs/development.md) · [Report a problem](https://github.com/KalelAlx/Ambilight-Studio/issues/new)
+The desktop packages include the Rust server and lighting engine. Neither Node.js nor .NET is required. The Mac app is locally signed and unnotarized. The Windows app is unsigned. Your OS may warn or block launch. The earlier Windows engine and local web panel passed a smoke test on a GitHub Windows runner. The new Rust Windows host still needs a Windows run. Native Windows capture, audio and tray controls still need testing on Windows. [Build from source](docs/development.md) · [Report a problem](https://github.com/KalelAlx/Ambilight-Studio/issues/new)
 
 ## Connect your WLED strip
 
