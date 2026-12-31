@@ -29,6 +29,8 @@ fs.mkdirSync(output,{recursive:true})
 const changes=[]
 async function shot(name){
  await page.mouse.move(1,1)
+ // Let the view switch and hover transitions settle before freezing animations.
+ await page.waitForTimeout(250)
  await page.evaluate(async()=>{
   document.activeElement?.blur()
   await document.fonts.ready

@@ -62,12 +62,14 @@ body:not(.setup) #walk #visual{background:var(--glass)}
 footer,body:not(.setup) footer{padding:12px 14px;border-radius:19px;margin:18px 0 6px}
 footer button .icon{width:16px;height:16px;margin:-2px 7px 0 0}
 #info{border:0;padding:14px 4px;color:var(--muted)}
+// @if updates
 #updateNotice{display:none;position:relative;z-index:5;width:46px;height:46px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--glass);color:var(--text)}
 #updateNotice.visible{display:grid;place-items:center}
 #updateNotice button{position:relative;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--aqua) 12%,transparent),color-mix(in srgb,var(--lavender) 16%,transparent));color:var(--text)}
 #updateNotice button:before{content:"↓";font-size:1.25rem;font-weight:700;line-height:1}
 #updateNotice button:after{content:attr(data-tooltip);position:absolute;right:-1px;top:52px;transform:translateY(-5px);width:max-content;max-width:260px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--base);color:var(--text);font-size:.78rem;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s}
 #updateNotice button:hover:after,#updateNotice button:focus-visible:after{opacity:1;transform:translateY(0)}
+// @end
 :focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
 @media(max-width:980px){
  #tabs button{flex-direction:column;gap:5px;font-size:.78rem}

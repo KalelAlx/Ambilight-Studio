@@ -1,27 +1,50 @@
 <!doctype html>
 <html lang="en" data-palette="studio"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ambilight Studio</title>
+// @if desktop
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#171329">
 <link rel="icon" type="image/png" href="favicon.png">
+// @end
 <style>
 // @ui styles/base.css
 // @ui styles/surface.css
 // @ui styles/controls.css
 // @ui styles/themes.css
+// @if samsung
+
+// @end
 // @ui styles/glass.css
+// @if samsung
+
+// @ui styles/health.css
+// @end
 // @ui styles/preview.css
+// @if desktop
+// @ui styles/health.css
 // @ui styles/designer.css
 // @ui styles/responsive.css
+// @ui styles/pill.css
+// @else
+// @ui styles/simple.css
+// @ui styles/simple-mobile.css
+// @tv tv.css
+// @end
 </style>
+// @if desktop
 <main><header class="header"><h1>Ambilight Studio</h1>
 <div id="updateNotice" role="status" aria-live="polite" hidden><button type="button" id="updateAction" aria-label="Update Ambilight Studio"></button></div>
 <details id="themePicker" hidden><summary aria-label="Theme"><span>Theme</span></summary>
 <div id="themeList" role="group" aria-label="Choose theme"><span id="themeError" role="status"></span></div></details>
 <div class="view-switch" role="group" aria-label="Settings view">
+// @else
+<main><header class="header"><h1>Ambilight Studio</h1><details id="themePicker"><summary aria-label="Theme"><span>Theme</span></summary>
+<div id="themeList" role="group" aria-label="Choose theme"></div></details><div class="view-switch" role="group" aria-label="Settings view">
+// @end
 <button type="button" data-view="simple" disabled>Simple</button>
 <button type="button" data-view="advanced" disabled>Advanced</button>
 <button type="button" id="setup" disabled>Guided setup</button>
 </div><input type="hidden" id="view" value="simple"></header>
+// @if desktop
 <button type="button" id="mount" hidden aria-label="Monitor stand" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3Z"/><path class="foot" d="M12 16v4m-5 0h10"/></svg><span></span></button>
 <div id="sourceControls" hidden>
 <div class="subhead">Capture method</div>
@@ -33,6 +56,7 @@
 <select id="nativeDisplay" style="width:100%;margin:7px 0"></select></label>
 <small id="sourceLabel"></small><small id="sourceNote" role="status"></small>
 </div>
+// @end
 <section id="guide" hidden>
 <div class="actions"><span id="guideCount"></span><button type="button" id="exitGuide">Exit setup</button></div>
 <progress id="guideProgress" aria-label="Setup progress"></progress>
@@ -44,28 +68,40 @@
 </section>
 <nav id="tabs" aria-label="Settings groups"></nav>
 <form id="form" novalidate><div id="walk"><div><div id="groups"></div><div id="guideReview" hidden></div></div>
+// @if desktop
 <div id="visual" hidden>
-<div class="signalHead"><span id="signalTitle">Output monitor</span><span id="signalState">Standby</span><button id="expandPreview" type="button" hidden aria-label="Fullscreen preview" title="Fullscreen preview" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div><div id="tvFrame"><canvas id="guideArt" width="800" height="548" aria-describedby="artTitle artDetail"></canvas><button id="calStart" type="button" hidden>Calibrate</button><button id="edgeCalibrate" type="button" hidden>Calibrate</button></div>
+<div class="signalHead"><span id="signalTitle">Output monitor</span><span id="signalState">Standby</span><button id="openPill" type="button" title="Open Simple mode pill" aria-label="Open Simple mode pill"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="11" width="10" height="5" rx="2.5" fill="currentColor"/></svg></button><button id="expandPreview" type="button" hidden aria-label="Fullscreen preview" title="Fullscreen preview" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div><div id="tvFrame"><canvas id="guideArt" width="800" height="548" aria-describedby="artTitle artDetail"></canvas><button id="calStart" type="button" hidden>Calibrate</button><button id="edgeCalibrate" type="button" hidden>Calibrate</button></div>
 <strong id="artTitle"></strong><small id="artDetail"></small><small id="previewRate" hidden></small>
 <div id="liveControls" hidden>
 <button id="liveEdges" type="button" aria-pressed="false" style="margin:12px auto 4px">Show live edges</button>
 <small id="edgePrivacy"></small>
 </div>
+// @else
+<div id="visual" hidden><div class="signalHead"><span id="signalTitle">Output monitor</span><button id="signalState" type="button" title="Connection health" aria-label="Connection health">Waiting</button><button id="expandPreview" type="button" hidden aria-label="Fullscreen preview" title="Fullscreen preview" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
+<div id="tvFrame"><canvas id="guideArt" width="800" height="548" aria-describedby="artTitle artDetail"></canvas><button id="calStart" type="button" hidden>Calibrate</button><button id="edgeCalibrate" type="button" hidden>Calibrate</button></div>
+<strong id="artTitle"></strong><small id="artDetail"></small>
+// @end
 <details id="zoneInspect" hidden><summary>Inspect zones</summary>
 <span id="zoneSwatch"></span><output id="zoneReadout" for="zoneIndex"></output>
 <input type="range" id="zoneIndex" aria-label="Inspect sampling zone" min="1" max="1" value="1">
 <small id="zoneHint"></small></details>
+// @if desktop
 <div class="telemetry">
 <div>Source<strong id="signalSize">—</strong></div>
 <div>Capture<strong id="signalRate">—</strong></div>
 <div>Strip LEDs<strong id="signalCount">—</strong></div>
 </div>
+// @else
+<div class="telemetry"><div>Capture<strong id="monitorMode">—</strong></div><div>Zones<strong id="monitorZones">—</strong></div><div>Scans / s<strong id="monitorRate">—</strong></div></div>
+// @end
 <div id="outputInfoPanel">
 <p id="status" role="status">Connecting…</p>
+// @if desktop
 <div id="directHelp" hidden>
 <small>Try the lighting stream without waiting for a status reply. This may turn on the strip. Applies until capture stops or WLED reports its power state.</small>
 <button type="button" id="tryOutput">Send without power confirmation</button>
 </div>
+// @end
 <div id="captureMsg" role="status"></div>
 <details id="diagnosticsPanel" hidden><summary>Capture diagnostics</summary><div class="metrics"><div><small>Active zones</small><strong id="zones">—</strong></div><div><small>Scans / sec</small><strong id="fps">—</strong></div><div><small>Changes / sec</small><strong id="changes">—</strong></div><div><small>Audio level</small><strong id="audioLevel">—</strong></div><div><small>Bass / mid / treble</small><strong id="audioBands">—</strong><div class="audio-bars"><div><i id="bassBar"></i></div><div><i id="midBar"></i></div><div><i id="trebleBar"></i></div></div></div><div><small>Audio received</small><strong id="audioBytes">—</strong></div></div>
 <small id="clipping" aria-live="off"></small><pre id="diagnostics">Waiting for capture…</pre><details id="historyLog"><summary>Interruption history · UTC</summary><pre id="events" style="max-height:260px;overflow:auto;white-space:pre-wrap"></pre></details></details>
@@ -79,7 +115,11 @@
 <span id="controllerInfo"></span><span id="outputInfo"></span>
 </div></main>
 <figure id="photoExample" hidden>
+// @if desktop
  <figcaption>Example photo · whole display</figcaption>
+// @else
+ <figcaption>Example photo · whole TV</figcaption>
+// @end
  <svg viewBox="0 0 480 198" role="img" aria-label="A whole television with room around the edges for the wall glow.">
   <defs>
    <linearGradient id="wall91" x2="0" y2="1"><stop stop-color="#24232b"/><stop offset="1" stop-color="#49474a"/></linearGradient>
@@ -114,7 +154,9 @@
  </svg>
 </figure>
 
+// @if desktop
 <script src="desk.js"></script>
+// @end
 <script>
 'use strict';
 // @ui components/shell.js
@@ -128,11 +170,23 @@
 // @ui components/capture.js
 // @ui preview/monitor.js
 // @ui preview/edges.js
+// @if desktop
 // @ui preview/audio.js
 // @ui preview/palette.js
+// @end
 // @ui preview/scene.js
 // @ui components/guide.js
+// @if desktop
+// @ui components/health.js
+// @end
 // @ui components/connections.js
 // @ui components/status.js
+// @if desktop
+// @ui components/pill.js
+// @end
 // @ui preview/stream.js
+// @if desktop
 </script><script src="chrome.js"></script></html>
+// @else
+</script></html>
+// @end

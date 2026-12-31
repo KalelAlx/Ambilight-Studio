@@ -1,19 +1,4 @@
-@media(max-width:1140px){
- .simpleView #groups .mode-card .icon{display:none}
- .simpleView #groups .mode-card{font-size:.82rem}
-}
-@media(max-width:1030px){
- .simpleView #groups section:has(#Lighting){grid-template-columns:minmax(0,1fr) auto}
- .simpleView #groups section:has(#Lighting)>.mode{grid-column:1/-1}
-}
-@media(max-width:650px){
- .simpleView:not(.quickOpen) .capture .actions{grid-template-columns:1fr 1fr}
- .simpleView #groups .mode-card .icon{display:none}
- .simpleView .telemetry strong{display:block;margin:4px 0 0;font-size:.72rem}
- body.simpleView:not(.setup) #walk #visual:not(:fullscreen),body.simpleView:not(.setup) #walk>div:first-child{padding:12px}
- .simpleView #groups .mode-card{font-size:.77rem;padding:6px 3px}
- .simpleView #groups section:has(#Lighting){gap:8px;grid-template-columns:minmax(0,1fr)}
-}
+// @ui styles/simple-mobile.css
 #layoutViews{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--well);margin-bottom:16px}
 #designer #layoutViews button{justify-content:center;border-color:transparent;background:transparent;color:var(--muted);font-size:.94rem}
 #designer #layoutViews [aria-pressed=true]{background:color-mix(in srgb,var(--lavender) 19%,transparent);border-color:var(--line);color:var(--text)}

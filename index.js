@@ -163,7 +163,8 @@ function heartbeat(){
 }
 function startPreview(v,power){
   heartbeat()
-  const engine=spawn(windows?process.argv[2]:path.join(__dirname,'runtime/dotnet/dotnet'),[windows?'--engine':path.join(__dirname,'Engine.dll'),'--status-dir',runtimeDir,'--target',v.Wled],{stdio:['pipe','pipe','pipe']})
+  const engineFile=path.join(__dirname,fs.existsSync(path.join(__dirname,'scripts/ui.cjs'))?'.cache/dev':'',windows?'studio-engine.exe':'studio-engine')
+  const engine=spawn(engineFile,['--status-dir',runtimeDir,'--target',v.Wled],{windowsHide:true,stdio:['pipe','pipe','pipe']})
   const edges=edgeConfig(v)
   const hdr=wantsHDR(v)&&!hdrFailed
   const capture=browser?null:spawn(process.argv[2],['--capture',lightingPlan(v).mode,String(edges.audio?Math.max(1,v.AudioBlend):0),String(v.CaptureScale),String(v.SendHz),String(edges.band),String(edges.mask),hdr?"hdr":"sdr",String(v.Reference),v.HdrCurve],{env:{...process.env,...(display&&display.id!=='legacy'&&lightingPlan(v).picture?{STUDIO_DISPLAY:display.id}:{})},stdio:['ignore',windows?'pipe':engine.stdin,'pipe']})
@@ -172,7 +173,8 @@ function startPreview(v,power){
   updatePreviewRate(v)
   require('readline').createInterface({input:engine.stdout}).on('line',line=>{
    if(job?.engine!==engine)return
-   if(line.startsWith('S{'))sendPreview(line.slice(1),stripViewers)
+   if(line.startsWith('!'))record(line.slice(1))
+   else if(line.startsWith('S{'))sendPreview(line.slice(1),stripViewers)
    else if(viewers.size&&line.startsWith('{')){job.thumbnail=line;sendPreview(line,viewers)}
   })
   if(!power){state='preview';powerStatus='Checking WLED at '+v.Wled+' · Preview only'}
@@ -210,10 +212,11 @@ async function check(){
  try {
   // The source and preview are local. A WLED response gates UDP only.
   if(!job)startPreview(v)
-  const started=Date.now()
+  const started=performance.now()
   const power=await settingsRoute.readPower()
   if(epoch!==generation||!job)return
-  const latency=Date.now()-started
+  const latency=Math.round(performance.now()-started)
+  settingsRoute.recordPower(power,latency)
   if(power.on===false){
    if(job.output)record('WLED reported power off · Local capture continues')
    fs.rmSync(path.join(runtimeDir,'output-target'),{force:true})

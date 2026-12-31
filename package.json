@@ -1,16 +1,22 @@
 {
-  "dependencies": {
+  "devDependencies": {
+    "acorn": "8.15.0",
     "mqtt": "^5.18.0",
+    "mqtt-packet": "9.0.2",
     "ws": "^8.23.4"
   },
   "name": "ambilight-studio",
-  "version": "2026.12.0-beta.51",
+  "version": "2026.12.0-beta.69",
   "private": true,
   "scripts": {
-    "audit:static": "node --check index.js && node --check share.js && node --check broker.js && node --check desk.js && node --check chrome.js && node --check controller.js && node --check discover.js && node --check ha-buttons.js && node --check processor.js && node --check settings.js && node --check target.js && node scripts/ui.cjs",
+    "audit:static": "node --check health.js && node --check index.js && node --check share.js && node --check broker.js && node --check desk.js && node --check chrome.js && node --check controller.js && node --check discover.js && node --check ha-buttons.js && node --check processor.js && node --check settings.js && node --check target.js && node scripts/ui.cjs",
     "dev": "node scripts/tasks.cjs dev",
     "check": "node scripts/tasks.cjs check",
     "test:preview": "node scripts/tasks.cjs test:preview",
+    "build:macos": "./build.sh macos",
+    "build:windows": "./build.sh windows",
+    "build:vetro": "./build.sh vetro",
+    "build": "./build.sh",
     "build:all": "node scripts/tasks.cjs build:all",
     "release": "node scripts/tasks.cjs release"
   }

@@ -3,7 +3,11 @@
 body{background:radial-gradient(ellipse at 38% 0,#211b31 0,transparent 540px),#101017;min-height:100vh}
 main{max-width:1020px;padding-top:8px}
 .header h1{font-size:clamp(24px,3.3vw,34px)}
+// @if desktop
 .header h1:before{content:"";display:inline-block;width:.76em;height:.76em;margin-right:.36em;vertical-align:.01em;border-radius:30%;background:linear-gradient(135deg,var(--spectrum));}
+// @else
+.header h1:before{content:"";display:inline-block;width:.76em;height:.76em;margin-right:.36em;vertical-align:.01em;border-radius:30%;background:linear-gradient(135deg,#8ce5ea,#b58afa 52%,#ff9c92);box-shadow:0 0 18px #ba8cf840}
+// @end
 #status{font-size:.86rem;color:#dfd2f0}
 button,select,input{border-radius:9px}
 button,select,input:not([type=range]){padding:7px 10px}
@@ -55,9 +59,11 @@ body:not(.setup) #visual{border-left:1px solid var(--line);padding-left:24px}
 body:not(.setup) #walk:has(#visual:not([hidden])){align-items:start}
 body:not(.setup) footer{justify-content:space-between;gap:8px 12px}
 #settingsActions{display:flex;gap:8px}
+// @if desktop
 footer{position:relative}
 #msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;max-width:28%;min-height:22px;line-height:22px;text-align:center;margin:0;color:var(--accent)!important;pointer-events:none}
 #msg:empty{display:none}
+// @end
 .setup #settingsActions,#msg:empty{display:none}
 #toolbar{margin-left:auto}
 #tvFrame{position:relative}

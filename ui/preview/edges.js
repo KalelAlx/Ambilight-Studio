@@ -1,3 +1,4 @@
+var edgeSession=null,edgeImage=null;
 function previewRgb(v,r,g,b,primary){
  var hi=Math.max(r,g,b),lo=Math.min(r,g,b);
  if(hi<=v.Black)return [0,0,0];
@@ -13,10 +14,16 @@ function previewRgb(v,r,g,b,primary){
  var scale=peak>220&&Math.max.apply(null,gains)>100?(255-1225/(peak-185))/peak:1;
  return relativeToWhite(rgb.map(function(x){return x*scale;}),saved);
 }
+// @if desktop
 function referenceGray(nits,reference,curve){
  var light=nits/Math.max(1,reference),knee=curve==='detail'?.4:curve==='clip'?1:.75;
  var x=light<=knee?light:1-(1-knee)*(1-knee)/(light+1-2*knee);
  return Math.round(255*(x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055));
+// @else
+function referenceGray(nits,reference){
+ var light=nits/Math.max(1,reference);
+ return Math.round(255*Math.pow(light<=.8?light:1-.04/(light-.6),1/2.4));
+// @end
 }
 // The example starts as RGB artwork. Convert to limited-range video samples
 // before applying the same four-read rules as Colour.AggregateSamples.
@@ -114,7 +121,7 @@ function edgeColor(colors,method,sampler){
  return null;
 }
 var zoneLayout='';
-var edgeSession=null,edgeImage=null;
+// @if desktop
 function closeEdges(){
  if(edgeSession){
   edgeSession.close();
@@ -180,5 +187,6 @@ el('liveEdges').onclick=function(){
 document.addEventListener('visibilitychange',function(){
  if(document.hidden&&edgeSession){closeEdges();guideArt();}
 });
+// @end
 el('zoneIndex').oninput=function(){guideArt();};
 el('zoneInspect').ontoggle=function(){if(activeGroup==='Capture')guideArt();};

@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as directory:
     (path/'capture-heartbeat').touch()
     (path/'preview-fps').write_text('30')
     (path/'strip-fps').write_text('30')
-    with (path/'synthetic').open('wb') as samples, subprocess.Popen(['dotnet',root/'bin/Release/net8.0/Engine.dll','--status-dir',path],
+    with (path/'synthetic').open('wb') as samples, subprocess.Popen([root/'.cache/dev/studio-engine','--status-dir',path],
                           cwd=path,stdin=subprocess.PIPE,stdout=samples) as engine:
         for i in range(160):
             engine.stdin.write((image if i%12==0 else b'') + pcm)
@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as d:
     p=pathlib.Path(d)
     (p/'config.json').write_text(json.dumps(config))
     (p/'strip-fps').write_text('30')
-    with (p/'frames').open('wb') as out,subprocess.Popen(['dotnet',root/'bin/Release/net8.0/Engine.dll','--status-dir',p],cwd=d,stdin=subprocess.PIPE,stdout=out) as engine:
+    with (p/'frames').open('wb') as out,subprocess.Popen([root/'.cache/dev/studio-engine','--status-dir',p],cwd=d,stdin=subprocess.PIPE,stdout=out) as engine:
         for luma,sound in [(164,False),(16,True)]:
             start=out.tell()
             img=struct.pack('<4H',320,180,14,15)+b"".join(bytes([luma])*(n*14)+bytes([128])*(n*7) for n in [320,180,320,180])

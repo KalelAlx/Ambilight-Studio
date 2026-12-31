@@ -19,11 +19,15 @@ input,select{font-size:1rem;line-height:1.25}
 #groups .unit{font-size:.875rem;white-space:nowrap}
 #groups .inputs select,#patternSelect{width:100%}
 #groups .row:has(input[type=checkbox]) label{display:flex;align-items:center;min-height:var(--control);cursor:pointer}
+// @if desktop
 #groups :is(.inputs,.standBase) input[type=checkbox]{cursor:pointer;width:22px;height:22px}
+// @else
+#groups .inputs input[type=checkbox]{cursor:pointer;width:22px;height:22px}
+// @end
 #groups .inputs:has(#Wled){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-#openWled{grid-column:1/-1;display:block;padding:9px 12px;border-radius:10px;border:1px solid #63547f;background:#302742;color:#ecdeff;text-decoration:none;text-align:center;font-weight:600}
-#openWled[href]:hover{background:#44345d;border-color:#b79aeb}
-#openWled[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+// @if desktop
+// @ui styles/wled-link.css
+// @end
 #Wled,#groups .inputs:has(#Wled)>div{grid-column:1/-1;width:100%;overflow-wrap:anywhere}
 #groups .inputs:has(#Wled)>div:empty{display:none}
 #groups .inputs:has(#Wled)>div button{width:100%;margin-top:6px;overflow-wrap:anywhere}
@@ -61,7 +65,9 @@ input,select{font-size:1rem;line-height:1.25}
  #tabs{width:100%;display:flex}
  #tabs button{flex:1 1 30%;white-space:normal}
  #settingsActions,#toolbar{width:100%}
+// @if desktop
  #msg{position:static!important;transform:none;width:100%;max-width:none;grid-column:1/-1;order:99;margin:4px 0 -4px}
+// @end
  #settingsActions button{flex:1;min-width:0}
  .capture .actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;align-items:stretch}
  #settingsActions button,.capture .actions button{height:auto;min-height:var(--control);align-self:stretch}
@@ -135,6 +141,7 @@ input,select{font-size:1rem;line-height:1.25}
  #groups .mode-card{justify-content:center}
  #groups .mode-card small{display:none}
 }
+// @if desktop
 .sourceChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
 .sourceChoices button[aria-pressed=true]{background:#413058;border-color:#bc9aff;color:#fff}
 #sourceLabel{color:#e1d5fa;font-variant-numeric:tabular-nums}
@@ -142,3 +149,6 @@ input,select{font-size:1rem;line-height:1.25}
 #sourceControls{padding-bottom:10px}
 #CaptureScale{width:100%}
 #guideArt{width:100%;max-width:460px}
+// @else
+// @ui styles/wled-link.css
+// @end

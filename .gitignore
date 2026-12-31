@@ -15,3 +15,6 @@ mqtt.json
 .env*
 display.id
 display.tmp
+/native/target/
+
+!/native/src/bin/

@@ -23,7 +23,11 @@ function photoEstimate(samples){
 // Locate the dim / bright / off / medium signature along a horizontal edge.
 // Require broad plateaus and independent scan lines with matching estimates.
 function detectPhoto(data,w,h){
+// @if desktop
  // A full display can sit anywhere in either phone orientation. Also check the
+// @else
+ // A full TV can sit anywhere in either phone orientation. Also check the
+// @end
  // side lights if furniture hides the bottom or the upper wall is clipped.
  try{return scanBands(data,w,h);}catch(first){
   var rotated=new Uint8ClampedArray(data.length);
@@ -99,7 +103,11 @@ function scanBands(data,w,h){
   var score=group.reduce(function(sum,f){return sum+f.score;},0);
   if(group.length>=3&&score>strength){top=group;strength=score;}
  });
+// @if desktop
  if(top.length<3)throw Error(clippedRows>=3&&!found.length?'Too bright. Turn off flash and lower exposure.':'Pattern not found. Move closer and keep the display glow in view.');
+// @else
+ if(top.length<3)throw Error(clippedRows>=3&&!found.length?'Too bright. Turn off flash and lower exposure.':'Pattern not found. Move closer and keep the TV glow in view.');
+// @end
  var rgb=[0,1,2].map(function(c){return median(top.map(function(f){return f.value.rgb[c];}));});
  var gamma=median(top.map(function(f){return f.value.gamma;}));
  var matches=top.filter(function(f){return rgb.every(function(v,c){return Math.abs(v-f.value.rgb[c])<12;});});
@@ -135,7 +143,11 @@ function combinePhotos(results){
  });
  return result;
 }
+// @if desktop
 // Four gray squares define a bilinear map from display coordinates to photo pixels.
+// @else
+// Four gray squares define a bilinear map from TV coordinates to photo pixels.
+// @end
 function tvMatch(data,w,h,brightness){
  // Connected neutral patches on black. Use the wider center patch as the
  // scale and position reference so wall light cannot pull a marker sideways.
@@ -180,7 +192,11 @@ function tvMatch(data,w,h,brightness){
  if(points.length!==4)throw Error('Include the center white patch, four gray squares and wall glow in one photo.');
  var width=points[1][0]-points[0][0],height=points[2][1]-points[0][1];
  if(height<25||Math.abs(points[3][0]-points[2][0]-width)>width*.18||
+// @if desktop
     Math.abs(points[3][1]-points[1][1]-height)>height*.18)throw Error('Face the display directly and include all four squares.');
+// @else
+    Math.abs(points[3][1]-points[1][1]-height)>height*.18)throw Error('Face the TV directly and include all four squares.');
+// @end
  function sample(u,v){
   u=(u-.15)/.7;v=(v-.2)/.6;
   function pos(c){return Math.round((1-v)*((1-u)*points[0][c]+u*points[1][c])+v*((1-u)*points[2][c]+u*points[3][c]));}
@@ -277,7 +293,11 @@ function addPhoto(section){
  var box=node('details',section);box.id='photoCal';box.hidden=true;
  node('summary',box,'Camera calibration');
  var example=el('photoExample');box.appendChild(example);example.hidden=false;
+// @if desktop
  node('small',box,'Photograph the whole display and the wall glow together. Keep all four gray squares in view. Take one photo or select several from the same pattern. Photos stay on this device.');
+// @else
+ node('small',box,'Photograph the whole TV and the wall glow together. Keep all four gray squares in view. Take one photo or select several from the same pattern. Photos stay on this device.');
+// @end
  var bar=node('div',box);bar.className='actions';
  function button(text,fn){var b=node('button',bar,text);b.type='button';b.onclick=fn;return b;}
 

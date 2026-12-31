@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path $PSScriptRoot 'Ambilight Studio.exe'
-$test = Start-Process $exe -ArgumentList '--engine','--check-output' -PassThru -Wait
+$test = Start-Process (Join-Path $PSScriptRoot 'studio-engine.exe') -ArgumentList '--check-output' -PassThru -Wait
 if ($test.ExitCode -ne 0) {throw "Engine failed: $($test.ExitCode)"}
 $temp = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 $server = New-Object System.Diagnostics.Process
-$server.StartInfo.FileName = Join-Path $PSScriptRoot 'node.exe'
-$server.StartInfo.Arguments = '"'+(Join-Path $PSScriptRoot 'index.js')+'" "'+$exe+'" 5120,1440,60,unsupported'
+$server.StartInfo.FileName = $exe
+$server.StartInfo.Arguments = '--server "'+$exe+'" 5120,1440,60,unsupported'
 $server.StartInfo.WorkingDirectory = $temp.FullName
 $server.StartInfo.UseShellExecute = $false
 $server.StartInfo.RedirectStandardInput = $true

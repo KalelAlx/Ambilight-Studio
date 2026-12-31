@@ -117,12 +117,40 @@ module.exports = function(ctx, status, onModeChange) {
     }
     var discovery, current=load(), stopped=false, queue=Promise.resolve();
     var savedWledStates=(ctx.config.get()||{}).savedWledStates || {};
-    function persist(values){
+    // Keep strip geometry separate from shared capture, color and connection settings.
+    const stripFields=fields.filter(f=>f.group==='Strip');
+    let layouts=new Map(Object.entries(initial.controllerLayouts||{}).filter(([ip,v])=>
+        isPrivateIpv4(ip)&&v&&stripFields.every(f=>valid(f,v[f.key]))&&
+        v.Leds===v.TopCount+v.RightCount+v.BottomCount+v.LeftCount&&!segmentError(v.Segments,v)));
+    function selectLayout(next,previous,patch,count){
+        const saved=layouts.get(next.Wled);
+        const restored=saved&&saved.Leds<=count;
+        // A replacement controller driving the same strip can reuse its exact wiring.
+        if(restored){
+            for(const f of stripFields)next[f.key]=saved[f.key];
+        }else if(previous.Leds!==count){
+            for(const f of stripFields){
+                if(!['MonitorInches','MonitorMount'].includes(f.key))next[f.key]=f.default;
+            }
+            adjustCounts(next,Math.min(count,4096));
+        }
+        for(const f of stripFields)if(Object.hasOwn(patch,f.key))next[f.key]=patch[f.key];
+        next.Leds=next.TopCount+next.RightCount+next.BottomCount+next.LeftCount;
+        if(next.Leds>count)throw Error('The selected WLED controller reports only '+count+' LEDs. Check Strip → Wiring.');
+    }
+    function persist(values,previous){
         var data={};
         Object.keys(values).forEach(function(k){data[k]=values[k];});
         data.WledMaxFPS=limits.get(values.Wled);
         data.savedWledStates=savedWledStates;
+        const switching=previous&&previous.Wled!==values.Wled;
+        const profiles=new Map(layouts);
+        if(switching&&isPrivateIpv4(previous.Wled)){
+            profiles.set(previous.Wled,Object.fromEntries(stripFields.map(f=>[f.key,previous[f.key]])));
+        }
+        data.controllerLayouts=Object.fromEntries(profiles);
         ctx.config.set(data);
+        layouts=profiles;
     }
     function serial(task){
         var work=queue.then(task);
@@ -164,12 +192,22 @@ module.exports = function(ctx, status, onModeChange) {
         return isPrivateIpv4(address)?readInfo(address):Promise.resolve();
     }
     // A failed HTTP request cannot tell us whether the UDP receiver is active.
+    const health=require('./health');
+    let monitor=health(current.Wled),stateOnly=false;
     async function readPower(){
+        const address=current.Wled,tracker=monitor,combined=!stateOnly;
         try {
-            var value=await wledRequest(current.Wled,'/json/state',null,4000);
-            if(value && typeof value.on==='boolean'){probeLimit(current.Wled);return {on:value.on};}
+            // WLED /json/si returns state and info together in one request.
+            const value=await wledRequest(address,combined?'/json/si':'/json/state',null,4000);
+            const state=combined?value?.state??value:value;
+            if(combined&&tracker===monitor&&typeof value?.on==='boolean'&&!value.state)stateOnly=true;
+            if(typeof state?.on==='boolean'){
+                probeLimit(address);
+                return {on:state.on,info:value?.info};
+            }
             return {on:null,reason:'Missing power state'};
         }catch(error){
+            if(tracker===monitor&&combined&&/^WLED HTTP (404|405|501)$/.test(error.message))stateOnly=true;
             return {on:null,reason:error.code||error.message};
         }
     }
@@ -224,12 +262,14 @@ module.exports = function(ctx, status, onModeChange) {
             } catch(e){json(res,{error:'Preview unavailable'},503);}
             return true;
         }
-        if (sub === 'live' && req.method === 'GET') { json(res,status());return true; }
+        if (sub === 'live' && req.method === 'GET') { json(res,{...status(),health:monitor.snapshot()});return true; }
         if (sub === 'wled-probe' && req.method === 'POST') {
             readBody(req, 4096, res, function(probeBody) {
                 try {
                     var address=JSON.parse(probeBody).address;
+                    const started=performance.now(),tracker=monitor;
                     readInfo(address).then(function(info){
+                        if(address===current.Wled&&tracker===monitor)monitor.record(performance.now()-started,info,true);
                         var result={address:address,name:typeof info.name==='string'?info.name:'WLED',leds:info.leds.count,version:info.ver,
                             rgbw:typeof info.leds.rgbw==='boolean'?info.leds.rgbw:null,outputs:[]};
                         // Never forward the controller configuration (network settings, etc.).
@@ -240,7 +280,10 @@ module.exports = function(ctx, status, onModeChange) {
                                     result.outputs.push({type:b.type,count:b.len,order:integer(b.order)?b.order:null});
                             });
                         }).catch(function(){}).then(function(){json(res,result);});
-                    },function(error){json(res,{error:error.message},400);});
+                    },function(error){
+                        if(address===current.Wled&&tracker===monitor)monitor.record(0,null,false);
+                        json(res,{error:error.message},400);
+                    });
                 } catch(error) { json(res,{error:error.message},400); }
             }, function() { json(res,{error:'Probe payload too large'},413); });
             return true;
@@ -265,19 +308,16 @@ module.exports = function(ctx, status, onModeChange) {
             });
             if(next.Wled!=='127.0.0.1' && !isPrivateIpv4(next.Wled))throw Error('Enter a private IPv4 address for WLED');
             next.Leds=next.TopCount+next.RightCount+next.BottomCount+next.LeftCount;
-            if(next.Leds<1 || next.Leds>4096)throw Error('The four sides must total 1 to 4096 LEDs.');
-            var explicitCounts=['TopCount','RightCount','BottomCount','LeftCount'].some(function(k){
-                return Object.prototype.hasOwnProperty.call(patch,k);
-            });
             var switching=next.Wled!==previous.Wled;
             return (switching?enterWled(next.Wled):Promise.resolve()).then(function(info){
                 if(stopped)throw Error('Shard stopped');
-                if(info && !explicitCounts && info.leds.count<=4096)adjustCounts(next,info.leds.count);
+                if(info)selectLayout(next,previous,patch,info.leds.count);
+                if(next.Leds<1 || next.Leds>4096)throw Error('The four sides must total 1 to 4096 LEDs.');
                 const issue=segmentError(next.Segments,next);
                 if(issue)throw Error(issue);
-                if(switching)nextProbe=0;
                 next.SendHz=Math.min(next.SendHz,ceiling(next.Wled));
-                persist(next);
+                persist(next,previous);
+                if(switching){nextProbe=0;monitor=health(next.Wled);stateOnly=false;}
                 current=next;
             }).catch(function(error){
                 if(!switching)throw error;
@@ -297,6 +337,7 @@ module.exports = function(ctx, status, onModeChange) {
     route.maxFPS=()=>ceiling(current.Wled);
     route.values=load;
     route.readPower=readPower;
+    route.recordPower=(power,ms)=>monitor.record(ms,power.info,typeof power.on==='boolean');
     route.start=function(){
         stopped=false;
         return serial(function(){

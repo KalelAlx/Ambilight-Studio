@@ -1,3 +1,9 @@
+// @if desktop
+#openPill{min-height:32px;width:32px;height:32px;padding:0;display:grid;place-items:center}
+#openPill .icon{width:18px;height:18px;margin:0;color:var(--text)}
+#openPill[aria-pressed=true] .icon{color:var(--aqua)}
+.setup #openPill{display:none}
+// @end
 #signalState{margin-left:auto}
 #expandPreview{min-height:32px;width:32px;height:32px;padding:0;display:grid;place-items:center}
 #expandPreview .icon{width:16px;height:16px;margin:0;color:var(--text)}

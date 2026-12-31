@@ -1,0 +1,16 @@
+#tabs button:before,.mode-card:before{display:none}
+#signalState{font:inherit;letter-spacing:.04em;min-height:30px}
+#signalState[data-level=bad],#signalState[data-level=warn]{color:var(--coral)}
+#walk>div,#groups section{min-width:0}
+.telemetry{text-align:center}
+#groups input[type=range]{accent-color:var(--aqua)}
+@media(max-width:800px){#tabs button{min-width:0}header.header{flex-wrap:wrap}}
+@media(max-width:480px){.signalHead{flex-wrap:wrap}.header h1{font-size:21px}}
+
+#visual{--monitor-ratio:1.45985}
+#moreControls{display:none}
+body.simpleView #groups .mode-card{justify-content:center;white-space:normal;overflow-wrap:anywhere}
+.simpleView #groups .mode .inputs{max-width:none}
+#visual:fullscreen #guideArt{width:100%;height:auto}
+#visual:fullscreen .signalHead{align-self:center}
+@media(max-width:650px){.simpleView #groups .mode-card strong{font-size:.77rem}}

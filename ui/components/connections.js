@@ -1,22 +1,4 @@
-function wledSettingsUrl(address){
- if(typeof address!=='string')return '';
- var parts=address.split('.');
- if(parts.length!==4||!parts.every(function(p){return /^(0|[1-9][0-9]{0,2})$/.test(p)&&Number(p)<=255;}))return '';
- var a=Number(parts[0]),b=Number(parts[1]);
- if(!(a===10||a===172&&b>=16&&b<=31||a===192&&b===168))return '';
- return 'http://'+address+'/settings';
-}
-function updateWledLink(address){
- var link=el('openWled'),url=wledSettingsUrl(address);
- if(url)link.href=url;else link.removeAttribute('href');
- link.setAttribute('aria-disabled',String(!url));
- link.title=url||'Enter a private IPv4 controller address first';
-}
-function addDiscovery(parent,input){
- var search=node('button',parent,'Find WLED'),test=node('button',parent,'Test connection');
- var link=node('a',parent,'Open WLED settings ↗');
- link.id='openWled';link.target='_blank';link.rel='noopener noreferrer';
- link.setAttribute('aria-label','Open WLED settings in a new tab');
+// @ui components/wled-link.js
  var result=node('div',parent),results=node('div',parent);
  test.id='testConnection';
  result.id='connectionResult';result.setAttribute('role','status');
@@ -31,7 +13,11 @@ function addDiscovery(parent,input){
    result.textContent=input.value===address?'Connected · '+describeOutputs(info):'';
   }).catch(function(error){
    result.textContent=input.value===address?error.message:'';
+// @if desktop
+  }).then(function(){test.disabled=false;live();});
+// @else
   }).then(function(){test.disabled=false;});
+// @end
  };
  search.type='button'; results.setAttribute('aria-live','polite');
  function connect(device){
@@ -46,11 +32,19 @@ function addDiscovery(parent,input){
    return request('settings',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({Wled:device.address})});
   }).then(function(data){
    saved=data.values;
+// @if desktop
+   var next={Segments:before.Wled===saved.Wled?parts:saved.Segments};fields.forEach(function(f){
+// @else
    var next={};fields.forEach(function(f){
-    var layout=/^(Top|Right|Bottom|Left)Count$/.test(f.key);
+// @end
+    var layout=f.group==='Strip';
     next[f.key]=f.key!=='Wled'&&!(layout&&before.Wled!==saved.Wled)&&draft[f.key]!==before[f.key]?draft[f.key]:saved[f.key];
    });
+// @if desktop
+   fill(next);results.textContent='Connected · '+detected+' · '+saved.Leds+' LEDs mapped';
+// @else
    fill(next);results.textContent='Connected · '+detected;
+// @end
   }).catch(function(e){input.value=before.Wled;results.textContent=e.message;}).then(function(){
    pending=false;search.disabled=false;el('groups').style.pointerEvents='';el('defaults').disabled=false;change();
   });
@@ -75,7 +69,9 @@ el('defaults').onclick=function(){
  endPattern();stopEdges();
  if(!guiding&&(activeGroup==='Strip'||activeGroup==='Connections')){
   var draft=values();
+// @if desktop
   if(activeGroup==='Strip')draft.Segments=saved.Segments;
+// @end
   fields.forEach(function(f){if(f.group===activeGroup&&f.key!=='HaButtons')draft[f.key]=saved[f.key];});
   el('connectionResult').textContent='';
   fill(draft);return;
@@ -94,27 +90,39 @@ el('apply').onclick=function(){
  endPattern();stopEdges();
  if(pending)return;
  var v=values(),patch={};
- const issue=segmentError(parts,v);
+// @if desktop
+ const issue=v.Wled===saved.Wled||layoutChanged()?segmentError(parts,v):'';
  if(issue){activeGroup='Strip';sceneOpen=true;setView();el('msg').textContent=issue;return;}
  if(layoutChanged())patch.Segments=parts;
+// @end
  for(var j=0;j<fields.length;j++){
   var f=fields[j],item=inputs[f.key];
   if(item&&!item.visible&&!item.main.checkValidity())continue;
   if(item&&!item.main.checkValidity()){
+// @if desktop
    if(document.body.classList.contains('simpleView')&&!document.body.classList.contains('quickOpen'))el('moreControls').click();
+// @end
    el('msg').textContent='Check '+f.label+' in '+f.group;
+// @if desktop
    if(f.group==='Strip')sceneOpen=f.key==='MonitorInches';
+// @end
    activeGroup=f.group;setView();item.main.reportValidity();
    return;
   }
   if(f.key!=='UiView'&&v[f.key]!==saved[f.key])patch[f.key]=v[f.key];
  }
  pending=true;el('apply').disabled=true;el('groups').style.pointerEvents='none';el('defaults').disabled=true;
+// @if desktop
+ request('settings',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(patch)}).then(function(d){pending=false;liveSequence++;saved=d.values;fill(saved);el('msg').textContent=patch.Wled?'Connected · '+saved.Leds+' LEDs mapped · Check Strip → Wiring':'Settings saved';}).catch(function(e){pending=false;change();el('msg').textContent=e.message;}).then(function(){el('groups').style.pointerEvents='';el('defaults').disabled=false;});};
+// @else
  request('settings',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(patch)}).then(function(d){pending=false;liveSequence++;saved=d.values;fill(saved);el('msg').textContent='Settings saved';}).catch(function(e){pending=false;change();el('msg').textContent=e.message;}).then(function(){el('groups').style.pointerEvents='';el('defaults').disabled=false;});};
+// @end
 var lastRecovery="",captureBusy=false, liveSequence=0;
+// @if desktop
 el('tryOutput').onclick=async function(){
  this.disabled=true;
  try{await guidePost('capture-action',{action:'try-output'});live();}
  catch(error){el('captureMsg').textContent=error.message;}
  finally{this.disabled=false;}
 };
+// @end

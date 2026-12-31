@@ -11,6 +11,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     var panelURL:URL?
     var requestID=0
     var busy=false
+    var pendingActions:[(String,[String:Any])]=[]
     var updateStatus:String?
     var updateInstallTimer:Timer?
     var pendingUpdate:Updates.Candidate?
@@ -27,6 +28,8 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
     }
     var pending=""
     var chart:NSWindow?
+    lazy var simplePill = SimplePill { [weak self] route, body in self?.send(route, body) }
+    @objc func openSimplePill(){simplePill.show(panelURL);refresh()}
     let root=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Ambilight Studio")
 
     func displayMode()->String {
@@ -58,6 +61,12 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
         updateInstallTimer=Timer.scheduledTimer(withTimeInterval:0.5,repeats:true){[weak self] _ in
             Task { @MainActor in self?.consumeUpdateInstallRequest() }
         }
+        Timer.scheduledTimer(withTimeInterval:1,repeats:true){[weak self] _ in
+            Task { @MainActor in
+                guard let self,self.simplePill.panel.isVisible,!self.busy else{return}
+                self.refresh()
+            }
+        }
         render("Starting…")
         server.terminationHandler={_ in
             DispatchQueue.main.async {
@@ -65,8 +74,8 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
                 self.render("Service stopped. Quit and reopen.")
             }
         }
-        server.executableURL=Bundle.main.resourceURL!.appendingPathComponent("runtime/node/bin/node")
-        server.arguments=[Bundle.main.resourceURL!.appendingPathComponent("index.js").path,Bundle.main.executableURL!.path,displayMode()]
+        server.executableURL=Bundle.main.resourceURL!.appendingPathComponent("studio-host")
+        server.arguments=["--server",Bundle.main.executableURL!.path,displayMode()]
         server.standardInput=input
         server.standardOutput=pipe
         server.currentDirectoryURL=root
@@ -78,7 +87,8 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
                 while let n=self.pending.firstIndex(of:"\n"){
                     let line=String(self.pending[..<n])
                     self.pending.removeSubrange(...n)
-                    if line.hasPrefix("chart "){self.reference(String(line.dropFirst(6)))}
+                    if line=="simple-pill"{self.openSimplePill()}
+                    else if line.hasPrefix("chart "){self.reference(String(line.dropFirst(6)))}
                     else if line.hasPrefix("http://127.0.0.1:"),let url=URL(string:line){self.panelURL=url;self.refresh();self.openPanel()}
                 }
             }
@@ -112,6 +122,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
         }
         item("Ambilight Studio · "+title)
         item("Open Web App…",panelURL == nil ? nil : #selector(openPanel))
+        item("Simple Mode Pill",panelURL == nil ? nil : #selector(openSimplePill))
         menu.addItem(.separator())
         if let state=state {
             let inactive=["failed","stopped","validation-backoff"].contains(state)
@@ -146,7 +157,11 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
         if !busy {send("live",nil)}
     }
     func send(_ endpoint:String,_ body:[String:Any]?){
-        guard let base=panelURL,!busy else{return}
+        guard let base=panelURL else{return}
+        if busy {
+            if let body=body {pendingActions.append((endpoint,body))}
+            return
+        }
         requestID+=1
         let id=requestID
         var request=URLRequest(url:base.deletingLastPathComponent().appendingPathComponent(endpoint),timeoutInterval:8)
@@ -161,6 +176,11 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
             DispatchQueue.main.async {
                 guard id==self.requestID,self.panelURL != nil else{return}
                 self.busy=false
+                if !self.pendingActions.isEmpty {
+                    let (route,patch)=self.pendingActions.removeFirst()
+                    self.send(route,patch)
+                    return
+                }
                 guard let data=data,let result=try? JSONSerialization.jsonObject(with:data) as? [String:Any],
                       (response as? HTTPURLResponse)?.statusCode==200 else{
                     self.render("Request failed")
@@ -171,6 +191,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
                 let sync=(result["controls"] as? [String:Any])?["Sync"] as? Bool ?? true
                 let title=["running":sync ? "Syncing":"Paused","waiting":"Choose WLED","share-needed":"Select a share in Capture","preview":"Preview only","failed":"Capture failed"][state] ?? state.capitalized
                 let source=result["source"] as? String == "chrome" ? "Chrome · " : ""
+                self.simplePill.update(result)
                 self.render(source+title,state:state,sync:sync)
             }
         }.resume()
@@ -213,7 +234,7 @@ final class Studio:NSObject,NSApplicationDelegate,NSMenuDelegate {
         }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ app:NSApplication)->Bool{false}
-    func applicationWillTerminate(_ notification:Notification){if server.isRunning{server.terminate()}}
+    func applicationWillTerminate(_ notification:Notification){if server.isRunning{try? input.fileHandleForWriting.close()}}
 }
 
 extension Studio {
@@ -273,7 +294,7 @@ extension Studio {
             installing=true
             defer { installing=false }
             try await staged.activate {
-                if server.isRunning {server.terminate();server.waitUntilExit()}
+                if server.isRunning {try? input.fileHandleForWriting.close();server.waitUntilExit()}
                 let config=NSWorkspace.OpenConfiguration()
                 config.createsNewApplicationInstance=true
                 _=try await NSWorkspace.shared.openApplication(at:Updates.app,configuration:config)

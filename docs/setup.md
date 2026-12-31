@@ -47,6 +47,15 @@ Keep the sharing Studio tab open. Switching tabs is fine. **Change Chrome share�
 
 ## WLED connectivity
 
+Studio remembers strip layouts by controller IP address. When you switch to a different LED count, Studio starts with a proportional edge split and no assigned objects. A new controller with the same count can reuse your existing layout. Returning to a saved address restores its layout if it fits. Confirm the physical counts in **Advanced → Strip → Wiring**. If you replaced only the controller, check the total LED count in WLED before switching.
+
+Open **Advanced → Connections → Connection health**. Studio keeps the last 60 checks in memory for the saved WLED address. Changing controllers or quitting Studio clears the history. The panel refreshes with local status about every five seconds. When capture is stopped, choose **Test connection** for a fresh reading.
+
+- **Wi-Fi** measures the controller’s link to its access point. Taller bars mean a stronger signal. A reading of −55 dBm is stronger than −75 dBm. The panel flags −67 dBm or lower as a reason to investigate, not proof of a fault.
+- **HTTP response** measures a status request. Jitter averages the absolute difference between consecutive successful response times. A run of missed checks counts as one interruption. LED packets use a separate UDP stream, so a missed check alone does not prove an LED frame was lost.
+- **Uptime** dropping suggests a restart. If this coincides with bright scenes, check controller power as well as reception. **Free heap** is available controller memory. **WLED FPS** is the measured LED rate and may drop during still scenes.
+- Missing readings appear as dashes. Studio requests [WLED state and info](https://kno.wled.ge/interfaces/json-api/) together and can fall back to power checks on older controllers.
+
 In **Connections**, choose **Open WLED settings ↗** to open the controller’s configuration in a new tab. The link uses the address currently in the field, even before you save it. It works independently of Studio’s status check.
 
 With a valid controller address saved, capture and local preview can start while WLED is unreachable. Studio waits for the controller to report power on before sending lighting data. When status is unavailable, **Send without power confirmation** tries direct streaming for the current session. This may turn the strip on. During streaming, a missing HTTP reply leaves the existing DDP or DNRGB stream running. A confirmed power-off stops the stream. Studio keeps checking and resumes once WLED reports power on. If HTTP is unreachable, use Pause Sync or Stop Capture to stop sending immediately. Capture diagnostics shows HTTP response time, missed checks and recovery events. UDP has no delivery acknowledgement.

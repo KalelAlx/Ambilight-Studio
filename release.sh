@@ -19,13 +19,14 @@ codesign --verify --deep --strict "$bundle"
 plutil -lint "$bundle/Contents/Info.plist"
 test -s "$res/Studio.icns"
 test "$(plutil -extract CFBundleIconFile raw "$bundle/Contents/Info.plist")" = Studio.icns
-for binary in "$bundle/Contents/MacOS/Studio" "$res/runtime/node/bin/node" "$res/runtime/dotnet/dotnet" "$res"/runtime/dotnet/shared/*/*/*.dylib "$res"/runtime/dotnet/host/fxr/*/*.dylib; do
+for binary in "$bundle/Contents/MacOS/Studio" "$res/studio-host" "$res/studio-engine"; do
     test "$(lipo -archs "$binary")" = arm64
     if otool -L "$binary" | tail -n +2 | grep -qE '/opt/homebrew|/Users/'; then exit 1; fi
 done
 mkdir "$work/profile"
 cd "$work/profile"
 export HOME="$PWD" PATH=/usr/bin:/bin
-unset DOTNET_ROOT NODE_PATH
-"$res/runtime/dotnet/dotnet" "$res/Engine.dll" --check-output
-"$res/runtime/node/bin/node" -e 'console.log(process.arch,process.version);require(process.argv[1]);require(process.argv[2])' "$res/node_modules/ws" "$res/node_modules/mqtt"
+"$res/studio-engine" --check-output
+test -x "$res/studio-host"
+test ! -e "$res/runtime"
+test ! -e "$res/node_modules"

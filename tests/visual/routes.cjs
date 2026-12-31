@@ -5,9 +5,9 @@ let job
 const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'studio-preview-'))
 const screens=[{id:'a',name:'Desk',width:5120,height:1440,primary:true,hz:60,hdr:'sdr'},{id:'b',name:'Ultra',width:5120,height:1440,primary:false,hz:120,hdr:'edr'}]
 const list=s=>Buffer.from(JSON.stringify(s)).toString('base64')
-const host=path.resolve(process.argv[2]||'.','index.js')
+const host=path.resolve(process.argv[2]||'.cache/dev','studio-host')
 const start=async()=>{
- job=spawn(process.execPath,[host,'stub',list(screens)],{cwd:dir,stdio:['pipe','pipe','inherit']})
+ job=spawn(host,['--server','stub',list(screens)],{cwd:dir,stdio:['pipe','pipe','inherit']})
  return new Promise(resolve=>job.stdout.once('data',line=>resolve(line.toString().trim())))
 }
 try{
@@ -71,6 +71,45 @@ try{
  assert(await p.isVisible('#AudioReaction'))
  assert(await p.isVisible('#AudioBlend'))
  assert(await p.isVisible('#PictureAudioReaction'))
+ const history=require('../../health')('192.168.1.20')
+ history.record(10,{wifi:{rssi:-52},uptime:210},true)
+ history.record(4000,null,false)
+ history.record(48,{wifi:{rssi:-77},uptime:4,leds:{fps:59},freeheap:131072},true)
+ await p.route('**/live',async route=>{
+  const response=await route.fetch()
+  await route.fulfill({response,json:{...await response.json(),health:history.snapshot()}})
+ })
+ await p.getByRole('button',{name:'Connections',exact:true}).click()
+ await p.fill('#Wled','192.168.1.20')
+ await p.evaluate(()=>live())
+ await p.getByText('Weak Wi-Fi',{exact:true}).waitFor()
+ assert.match(await p.innerText('#healthSummary'),/1 of 3 HTTP checks missed · 1 possible restart/)
+ assert.match(await p.innerText('#healthAdvice'),/Uptime dropped/)
+ assert.match(await p.innerText('#healthReadings'),/128 KiB/)
+ const pillRequest=p.waitForResponse(r=>r.url().endsWith('/simple-pill'))
+ await p.click('#openPill')
+ assert.equal((await pillRequest).status(),200)
+ const monitor=await b.newPage({viewport:{width:384,height:188}})
+ await monitor.goto(url+'#pill')
+ await monitor.waitForSelector('#guideArt')
+ assert(await monitor.evaluate(()=>{
+  const canvas=document.querySelector('#guideArt')
+  const box=canvas.getBoundingClientRect()
+  const render=color=>{
+   receiveStrip({rgb:btoa(color.repeat(48))})
+   guideArt()
+   return canvas.toDataURL()
+  }
+  return box.top>=0&&box.bottom<=innerHeight&&box.height>100&&
+   render(String.fromCharCode(255,0,0))!==render(String.fromCharCode(0,0,255))
+ }))
+ await monitor.close()
+ console.log('Simple pill launch and live monitor passed')
+ await p.setViewportSize({width:320,height:900})
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await p.fill('#Wled','192.168.1.21')
+ assert(!await p.isVisible('#healthReadings'))
+ console.log('Controller health and address isolation passed')
  console.log('Paired assignment, reload, responsive layout and simultaneous effects passed')
 }finally{job?.stdin.end();await b.close();fs.rmSync(dir,{recursive:true,force:true})}
 })()

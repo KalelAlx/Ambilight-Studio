@@ -29,11 +29,16 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
  require.cache[controller]={loaded:true,exports:(ip,url,timeout,body,cb)=>{
   if(url==='/settings/leds')return cb(null,200,'<input type=number name=FR class=s max=60 min=0>')
   if(url==='/json/info')return cb(null,200,'{"brand":"WLED","ver":"16","leds":{"count":495}}')
-  assert.equal(url,'/json/state')
+  if(ip==='192.168.1.21'){
+   if(url==='/json/si')return cb(null,404,'')
+   assert.equal(url,'/json/state')
+   return cb(null,200,JSON.stringify({on:reply}))
+  }
+  assert.equal(url,'/json/si')
   assert.equal(timeout,4000)
-  if(reply==='pending'){release=(on=true)=>cb(null,200,JSON.stringify({on}));return}
+  if(reply==='pending'){release=(on=true)=>cb(null,200,JSON.stringify({state:{on}}));return}
   if(reply instanceof Error)return cb(reply)
-  cb(null,200,JSON.stringify({on:reply}))
+  cb(null,200,JSON.stringify({state:{on:reply},info:{wifi:{rssi:-72},uptime:700}}))
  }}
  const crypto=require('node:crypto')
  const original=crypto.randomBytes
@@ -95,6 +100,11 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
   assert.ok(children.every(p=>!p.killed))
  }
  assert.match((await call('live')).powerStatus,/12 missed/)
+ const health=(await call('live')).health
+ assert.equal(health.device.rssi,-72)
+ assert.equal(health.samples.at(-1).ms,null)
+ assert.equal(health.samples.filter(s=>s.ms===null).length,13)
+ assert.equal(health.gaps,2)
  reply=true;await poll()
  assert.equal(children.length,2)
  assert.match((await call('live')).powerStatus,/confirmed/)
@@ -210,6 +220,10 @@ test('power confirmation, stale HTTP checks, explicit off, restart and manual st
  assert.equal(target(),'192.168.1.20')
  assert.equal((await call('live')).unconfirmed,true)
  await call('settings',{Wled:'192.168.1.21'})
+ const fresh=(await call('live')).health
+ assert.equal(fresh.address,'192.168.1.21')
+ assert.equal(fresh.device.rssi,undefined)
+ assert.ok(fresh.samples.length<=1)
  assert.equal(target(),false)
  assert.equal((await call('live')).unconfirmed,false)
  await call('capture-action',{action:'stop'})

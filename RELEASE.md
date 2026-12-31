@@ -1,8 +1,36 @@
-## Ambilight Studio · 2026.12.0-beta.51
+## Ambilight Studio · 2026.12.0-beta.69
 
-Bring screen colors and sound to your WLED strip. This beta supports **Windows x64 (preview)** and **macOS 14+ on Apple Silicon**. Both packages include Node.js and .NET.
+Bring screen colors and sound to your WLED strip. This beta supports **Windows x64 (preview)** and **macOS 14+ on Apple Silicon**. Both packages include the Rust server and lighting engine. Neither requires Node.js or .NET.
 
-### New in beta 51 · macOS update notifications
+### WLED streaming and mode switching
+
+Studio sends changed frames at the selected rate and refreshes unchanged colors every 250 ms to reduce controller traffic. Switching between screen and audio modes keeps the renderer and UDP socket alive while capture changes. Pause output before editing colors or effects in WLED, then resume when finished. WLED realtime input can take priority over those edits.
+
+### Floating Simple controls
+
+Open the desktop pill for live output, mode selection, brightness and playback controls. Drag the preview or background to move it. Hide the preview for a compact controller or pin the window to keep it visible.
+
+### Verification
+
+Local tests covered repeated mode changes, helper recovery and DDP and DNRGB over loopback. Concurrent settings edits on physical WLED hardware and hands-on Windows capture still need verification.
+
+### Native desktop runtime
+
+Rust now serves the existing Studio interface, saves controller layouts, monitors WLED and manages capture, previews and Home Assistant. The Windows tray, screen capture, system audio and hardware test also run in Rust. The existing browser UI and configuration files carry over.
+
+### Rust lighting engine
+
+Screen sampling, audio analysis, calibration, segment effects and WLED output now run in Rust on both platforms. The Mac package no longer includes .NET.
+
+### Switching WLED controllers
+
+Studio saves strip wiring and objects by IP address. A new controller with a different LED count starts with a fresh edge split. Switch back to restore the previous layout when it fits. Check **Advanced → Strip → Wiring** after connecting a new device.
+
+### Connection health
+
+Open **Advanced → Connections** for a history of the last 60 WLED checks. See Wi-Fi strength, HTTP response time and jitter, missed checks, possible restarts, uptime, free heap and WLED FPS. The panel suggests what to investigate when the signal weakens or the controller stops responding. A missed status check alone cannot tell you whether an LED frame arrived.
+
+### macOS update notifications
 
 The update icon now appears in an open Studio tab as soon as the local check reports an available release. Returning to the tab refreshes the status. Dismissing the Mac installation prompt keeps the update available for later.
 
@@ -16,7 +44,7 @@ Choose **Follow main mode**, **Screen only**, **Audio only** or **Screen + audio
 
 The desk backlight stays behind the monitor and fades near the speakers. Speaker light falls onto the tabletop. The preview reads individual LED values for assigned objects so short segments keep their own colors.
 
-[View the layout editor](https://github.com/KalelAlx/Ambilight-Studio/blob/v2026.12.0-beta.51/docs/images/segment-designer.png) · [View fullscreen lighting](https://github.com/KalelAlx/Ambilight-Studio/blob/v2026.12.0-beta.51/docs/images/fullscreen.png)
+[View the layout editor](https://github.com/KalelAlx/Ambilight-Studio/blob/v2026.12.0-beta.69/docs/images/segment-designer.png) · [View fullscreen lighting](https://github.com/KalelAlx/Ambilight-Studio/blob/v2026.12.0-beta.69/docs/images/fullscreen.png)
 
 ### Layout editor
 
@@ -46,13 +74,13 @@ Choose **Theme** in the header to switch between Studio, Glacier, Ember, Graphit
 
 ### Install
 
-**Windows x64** — Download **Ambilight-Studio-2026.12.0-beta.51-win-x64.zip**. Extract the entire folder and launch **Ambilight Studio.exe**. Double-click the tray icon to reopen the controls. Right-click it to start, stop or restart capture, or quit Studio. The Windows executable is unsigned and Windows may warn when opening it.
+**Windows x64** — Download **Ambilight-Studio-2026.12.0-beta.69-win-x64.zip**. Extract the entire folder and launch **Ambilight Studio.exe**. Double-click the tray icon to reopen the controls. Right-click it to start, stop or restart capture, or quit Studio. The Windows executable is unsigned and Windows may warn when opening it.
 
 Windows supports selected-display SDR edge capture, WASAPI system audio and Chrome sharing. The package was cross-compiled and its web panel tested on macOS. Native capture, audio and tray behavior still need testing on Windows. [Report a Windows issue](https://github.com/KalelAlx/Ambilight-Studio/issues/new) with your Windows version, display resolution and capture mode.
 
-**macOS arm64** — Download **Ambilight-Studio-v2026.12.0-beta.51-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls.
+**macOS arm64** — Download **Ambilight-Studio-v2026.12.0-beta.69-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls.
 
-Each ZIP has a matching SHA-256 file. The Mac app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v2026.12.0-beta.51#development) are available.
+Each ZIP has a matching SHA-256 file. The Mac app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v2026.12.0-beta.69#development) are available.
 
 ### Combined screen and audio sync
 

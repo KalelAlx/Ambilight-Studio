@@ -38,7 +38,7 @@ Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Us
 | **macOS 14+ · Apple Silicon** | ScreenCaptureKit and system audio. Optional HDR on macOS 15+. | Extract the ZIP and move **Ambilight Studio.app** to Applications. Open it and allow capture permissions. |
 | **Windows x64 · Experimental** | Selected display in SDR and WASAPI system audio. | Extract the entire ZIP to a folder and run **Ambilight Studio.exe**. Double-click the tray icon to reopen Studio. |
 
-Both packages include Node.js and .NET. The Mac app is locally signed and unnotarized. The Windows app is unsigned. Your OS may warn or block launch. The Windows engine and local web panel passed a smoke test on a GitHub Windows runner. Native Windows capture, audio and tray controls still need testing on Windows. [Build from source](docs/development.md) · [Report a problem](https://github.com/KalelAlx/Ambilight-Studio/issues/new)
+The linked beta 51 packages include Node.js and .NET. Current source builds run the desktop server and lighting engine in Rust and ship without either runtime. The Mac app is locally signed and unnotarized. The Windows app is unsigned. Your OS may warn or block launch. The earlier Windows engine and local web panel passed a smoke test on a GitHub Windows runner. The new Rust Windows host still needs a Windows run. Native Windows capture, audio and tray controls still need testing on Windows. [Build from source](docs/development.md) · [Report a problem](https://github.com/KalelAlx/Ambilight-Studio/issues/new)
 
 ## Connect your WLED strip
 

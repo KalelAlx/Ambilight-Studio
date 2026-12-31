@@ -12,14 +12,5 @@ if sys.argv[1]=='icon':
     Path('.cache/windows/Studio.ico').write_bytes(data+pixels)
 else:
     folder=Path(sys.argv[1])
-    for name in ('panel.html','controls.json'):
-        path=folder/name
-        content=path.read_text().replace('macOS sends','Windows sends').replace('HDR requires macOS 15','Windows capture uses SDR').replace('Mac','Windows').replace('live TV sound','system sound')
-        content=content.replace('your Windows.', 'your PC.').replace('/Windows audio sync active/', '/audio sync active/')
-        if name=='controls.json':
-            controls=json.loads(content)
-            for item in controls:
-                if item['key']=='Hdr':
-                    item.update(options={'off':'SDR'},hint='Windows capture supports SDR.')
-            content=json.dumps(controls,ensure_ascii=False)
-        path.write_text(content)
+    import subprocess
+    subprocess.run(['node','scripts/ui.cjs',str(folder),'windows'],check=True)

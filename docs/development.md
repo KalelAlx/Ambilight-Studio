@@ -2,6 +2,10 @@
 
 [Back to Ambilight Studio](../README.md)
 
+## Build targets
+
+Run `./build.sh` or `npm run build` on the configured build Mac. This runs the shared checks, browser tests, TV helper tests, packaging and archive verification. Outputs go to `dist/`. The command does not publish or install them. For a single platform use `./build.sh macos`, `./build.sh windows` or `./build.sh vetro`. The Windows cross-build can run without signing a Mac app.
+
 ## Short development loop
 
 Run `npm ci --ignore-scripts` in a clean checkout. See the [source map](architecture.md) for the files to edit.
@@ -11,7 +15,7 @@ Run `npm ci --ignore-scripts` in a clean checkout. See the [source map](architec
 | `npm run dev` | Assemble UI under `.cache/dev` and build and test the shared engine. No signing, version bump or change to the installed app. |
 | `npm run check` | Syntax, unit tests, dev build, synthetic video and audio, Chrome sharing and macOS HDR tests. |
 | `npm run test:preview` | Compare four Chrome screenshots and exercise persistent settings and responsive controls against the local server. |
-| `npm run build:all` | Create and verify both versioned ZIPs and their checksums on the signing Mac. |
+| `npm run build:all` | Build and verify all three packages with checksums on the signing Mac. |
 | `npm run release` | Run all checks, package locally and test both packaged web interfaces on the Mac. Uploading to GitHub remains separate. |
 
 Each step writes a separate log in `.cache/logs`. Open only the failed step. The preview suite needs local Chrome and installs its pinned Playwright driver under `tests/visual` on first use. The driver and screenshot fixtures stay outside both app bundles.
@@ -20,13 +24,13 @@ Visual checks use synthetic signals, stable fixture text and a fixed viewport. D
 
 ## Build the Apple Silicon app
 
-Install Xcode Command Line Tools, Node.js with npm, the .NET 8 SDK, Python 3 and OpenSSL 3. On a new development Mac, run `./setup-signing.sh` once to create the local signing identity. Then run `./build.sh`. The build downloads and verifies pinned Node.js and .NET ARM64 runtimes. Run `./release.sh` to package the app, generate a SHA-256 checksum and test the extracted ZIP.
+Install Xcode Command Line Tools, Node.js with npm, stable Rust with Cargo, Python 3 and OpenSSL 3. On a new development Mac, run `./setup-signing.sh` once to create the local signing identity. For macOS alone run `./build.sh macos`. Cargo builds the locked Rust host and engine. Node.js is used for development scripts and browser tests only. That runs `./release.sh` to package the app, generate a SHA-256 checksum and test the extracted ZIP.
 
 The script compiles and tests the engine, signs the staged app using the existing local identity, and verifies it against the previous signed release before swapping bundles. Run it with access to the login Keychain. If signing fails, the current app stays in place.
 
 ## Build the Windows x64 package
 
-Run `./build-windows.sh` on the development Mac configured above. It runs the shared build and version checks, then cross-compiles the Windows Forms tray host, capture helper and engine. The first run requires NuGet access. The script verifies the Windows Node.js runtime checksum and outputs a self-contained ZIP under `dist/`.
+Install the Rust target with `rustup target add x86_64-pc-windows-gnullvm`. Put LLVM-MinGW’s `x86_64-w64-mingw32-clang` and `x86_64-w64-mingw32-windres` on PATH. Run `./build-windows.sh` on the development Mac. The script extracts the app icon, cross-compiles the Rust tray application and engine, and creates a ZIP under `dist/`. The Windows CI job builds with the native Rust MSVC toolchain and Python. Neither package requires Node.js or .NET at runtime.
 
 Extract the ZIP on Windows. Run `./smoke.ps1` in PowerShell from the extracted folder to check the engine and local web panel with a temporary profile. Separately test the tray menu, native screen capture, system audio, combined mode and Chrome sharing with a controller. Windows packaging currently produces an unsigned build.
 
@@ -75,3 +79,17 @@ Extract the Windows ZIP on an interactive Windows desktop with a working default
 The test checks resolution, edge order and luminance for six frames per monitor in screen and combined modes. It checks for the tone in at least six loopback audio blocks in combined and audio-only modes. Only test results are printed. If an edge fails, check for overlays or display filters. For a missing tone, check the default playback endpoint. Repeat with a secondary display left of the primary, mixed scaling and the playback devices you intend to support.
 
 Separately open Studio, switch displays in Capture, check live edges and the calibration chart on the selected monitor, disconnect it and verify that Studio waits. Reconnect and check recovery. Record Windows version, monitor arrangement, scaling, audio output and individual results. A successful cross-build does not establish hardware compatibility.
+
+## Compare the Rust engine with the previous implementation
+
+On the development Mac with the .NET 8 SDK installed, run `dotnet build -c Release`, `npm run dev` and `python3 tests/parity.py`. This optional test runs both engines in temporary profiles with synthetic edge strips and stereo samples. It compares the LED channels, preview thumbnails, band levels and audio meters after the final input has settled. Neither engine receives an output address. Live timing, physical output and native capture still need hardware validation.
+
+## Vetro
+
+Use Node 20 or later, `npm ci --ignore-scripts` and .NET SDK 8.0.100 exactly. Install the SDK on PATH or under `.sdk/vetro` at the project root. The first restore needs NuGet access for the TV reference assemblies. Run `npm run build:vetro`. No signing identity, TV, or separate catalog checkout is needed.
+
+- All platforms render the root `panel.html` with `scripts/ui.cjs`. Edit shared components under `ui/`. Use line directives `// @if desktop`, `// @else`, `// @end` for differences. Flags live in `scripts/targets.cjs`. Use `// @ui` for common includes and `// @tv` for Samsung overrides. Samsung capture, MQTT and root-agent integration remain in the TV service and helper.
+- Define settings in the root `controls.json`. New fields are inherited automatically. Put only TV attribute differences in `platforms/vetro/controls.json`. Exclusions and ordering live in `scripts/targets.cjs`. Implement support in each applicable engine before enabling new features.
+- The TV build fingerprints the packaged files excluding the version fields and advances the numeric patch when content changes. Keep `platforms/vetro/version.json`, the service manifest and README together in source control. A higher manual version takes precedence. The build checks ES5, package size and helper behavior and writes the plugin and checksum.
+- `dist/vetro-catalog/` contains only Ambilight files arranged for the Vetro catalog. To publish, merge that tree into a clean catalog branch, run `npm run build`, `npm run check` and `npm run test:runtime` there, and compare the packaged checksum before submitting. Keep other catalog entries intact. Never edit the generated export as source.
+- Build logs are under `.cache/logs/`. The isolated TV stage is `.cache/vetro/`. No build uploads, installs, pushes or publishes.

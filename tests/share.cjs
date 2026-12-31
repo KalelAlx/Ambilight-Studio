@@ -7,7 +7,7 @@ async function test(){
  Object.assign(cfg,{Wled:'192.168.1.20',Lighting:'screen-audio',AudioBlend:50})
  fs.writeFileSync(dir+'/config.json',JSON.stringify(cfg))
  fs.writeFileSync(dir+'/capture-heartbeat','1')
- const engine=spawn('dotnet',[root+'/bin/Release/net8.0/Engine.dll','--status-dir',dir],{cwd:dir,stdio:['pipe','ignore','inherit']})
+ const engine=spawn(root+'/.cache/dev/studio-engine',['--status-dir',dir],{cwd:dir,stdio:['pipe','ignore','inherit']})
  const server=http.createServer()
  server.listen(0,'127.0.0.1')
  await once(server,'listening')
