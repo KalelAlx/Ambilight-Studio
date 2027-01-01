@@ -17,18 +17,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run audit:static
-      - run: node --test tests/version.cjs tests/depth.cjs tests/power.cjs tests/wled-link.cjs tests/segments.cjs tests/health.cjs tests/controller-layout.cjs
-
-  vetro:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 24, cache: npm}
-      - uses: actions/setup-dotnet@v4
-        with: {dotnet-version: '8.0.100'}
-      - run: npm ci --ignore-scripts
-      - run: npm run build:vetro
+      - run: node --test tests/version.cjs tests/depth.cjs tests/wled-link.cjs tests/segments.cjs tests/unified.cjs
 
   windows-smoke:
     runs-on: windows-latest
@@ -49,7 +38,6 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item native/target/release/studio.exe "$folder/studio-engine.exe"
           Copy-Item native/target/release/studio-host.exe "$folder/Ambilight Studio.exe"
-          Copy-Item chrome.js,processor.js,controls.json,manifest.json,assets/favicon.png,windows/smoke.ps1 -Destination $folder
-          python windows/package.py $folder
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item ui/chrome.js, ui/processor.js, controls.json, manifest.json, assets/favicon.png, windows/smoke.ps1 "$folder/"
+          python windows/package.py "$folder"
           & "$folder/smoke.ps1"

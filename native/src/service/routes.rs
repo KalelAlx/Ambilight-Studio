@@ -213,8 +213,8 @@ pub async fn handle(State(app): State<Shared>, req: Request<Body>) -> Response {
         if sub == "share" {
             return match WebSocketUpgrade::from_request_parts(&mut parts, &()).await {
                 Ok(ws) => ws
-                    .max_message_size(8 + 4 * 8192 * 48 * 3 / 2)
-                    .max_frame_size(8 + 4 * 8192 * 48 * 3 / 2)
+                    .max_message_size(12 + 4 * 8192 * 48 * 3 / 2)
+                    .max_frame_size(12 + 4 * 8192 * 48 * 3 / 2)
                     .on_upgrade(move |socket| capture::share(app, socket)),
                 Err(e) => e.into_response(),
             };

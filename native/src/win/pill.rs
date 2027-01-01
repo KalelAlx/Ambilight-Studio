@@ -342,7 +342,7 @@ unsafe extern "system" fn handle(w: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> L
     let rgb=(*ptr).frame.lock().unwrap().clone();
     label(20,6,125,"OUTPUT MONITOR",false);
     let streaming=sync&&!stopped&&rgb.len()==144;
-    label(264,6,120,if streaming{"Streaming"}else if !sync{"Paused"}else{"Standby"},streaming);
+    label(264,6,120,if streaming{data["network"]["label"].as_str().unwrap_or("Streaming")}else if !sync{"Paused"}else{"Standby"},streaming);
     // Place the 48 output samples around the monitor, fading into the glass.
     if streaming {
         for d in (1..=18).rev(){
@@ -368,7 +368,23 @@ unsafe extern "system" fn handle(w: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> L
         let v=(y as u32)/3;
         fill(51,51+y,302,1,0x302119+v*0x010101);
     }
+    let status=data["stdout"].as_str().unwrap_or("");
+    let inset=|key:&str|status.split_once(key).and_then(|(_,tail)|tail.split_whitespace().next()?.parse::<f64>().ok()).unwrap_or(0.).clamp(0.,46.)/100.;
+    let x=(302.*inset("side inset ")).round() as i32;
+    let y=(94.*inset("top/bottom inset ")).round() as i32;
+    if streaming && (x>0 || y>0) {
+        if x>0 {for left in [51,353-x]{fill(left,51,x,94,0x090504);}}
+        if y>0 {for top in [51,145-y]{fill(51,top,302,y,0x090504);}}
+        if x>0 {for left in [51+x,352-x]{fill(left,51+y,2,94-2*y,0xd7f491);}}
+        if y>0 {for top in [51+y,144-y]{fill(51+x,top,302-2*x,2,0xd7f491);}}
+        let position=status.split_once("strip offset ").and_then(|(_,v)|v.split_whitespace().next()).unwrap_or("0");
+        if x>0 && y>0 {
+            let axes=status.split_once("axis offsets ").and_then(|(_,v)|v.split_whitespace().next()).unwrap_or("");
+            label(95,88,214,&format!("Sides / top + bottom · {axes} px"),true);
+        }else{label(95,88,214,&format!("{} · {position} px",if x>0{"Left + right"}else{"Top + bottom"}),true);}
+    } else {
     label(132,88,140,match v["Lighting"].as_str(){Some("tv-audio")=>"Audio",Some("screen-audio")=>"Screen + Audio",_=>"Screen"},false);
+    }
     }
     SetViewportOrgEx(dc,0,px(offset),null_mut());
     for (i, (x, width, t)) in [

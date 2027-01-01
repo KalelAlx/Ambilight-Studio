@@ -5,7 +5,7 @@ try{
 const root='./'
 const fields=JSON.parse(fs.readFileSync(root+'controls.json')),values=Object.fromEntries(fields.map(f=>[f.key,f.default]))
 Object.assign(values,{UiView:'simple',Sync:true,SetupDone:true,Wled:'192.168.1.20',Lighting:'screen',Brightness:78,Blend:12,Depth:32,SendHz:60,TopCount:173,BottomCount:224,Leds:495,LeftCount:49,RightCount:49,StartCorner:'bottom-left',Direction:'reverse'})
-values.Segments=require(path.resolve(root+'desk.js')).deskPreset(values)
+values.Segments=require(path.resolve(root+'ui/desk.js')).deskPreset(values)
 const colors=[[1,172,226],[55,12,166],[244,49,110],[172,19,222],[79,19,250],[12,119,221],[1,172,226]]
 const rgb=Buffer.from(Array.from({length:48},(_,i)=>colors[i>>3].map((c,j)=>Math.round(c+(colors[1+(i>>3)][j]-c)*(i%8)/8))).flat()).toString('base64')
 const data={settings:{fields,values,version:'fixture'},live:{source:'mac',state:'running',display:{id:'1',width:5120,height:1440,hz:144,hdr:'edr'},maxFPS:250,controls:{Sync:true,SendHz:60},stdout:'5120x1440 video plane, 495 regions, capture 60.0/s, changed 58.2/s, SDR BT.709'}}
@@ -15,7 +15,7 @@ await page.addInitScript(frame=>{window.EventSource=class{constructor(){this.id=
 await page.route('**/*',async r=>{
  const name=r.request().url().split('/').pop().split('?')[0]
  if(name==='live')await new Promise(resolve=>setTimeout(resolve,150))
- const file={ui:'panel.html','chrome.js':'chrome.js','desk.js':'desk.js','favicon.png':'assets/favicon.png'}[name]
+ const file={ui:'panel.html','chrome.js':'ui/chrome.js','desk.js':'desk.js','favicon.png':'assets/favicon.png'}[name]
  if(file==='panel.html'||file==='desk.js')return r.fulfill({body:require('../../scripts/ui.cjs')(file),contentType:file==='panel.html'?'text/html':'application/javascript'})
  return file?r.fulfill({path:root+file}):r.fulfill({json:data[name]||{}})
 })

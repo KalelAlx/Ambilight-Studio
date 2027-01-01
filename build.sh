@@ -2,23 +2,22 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
-    vetro) exec node scripts/vetro.cjs --test ;;
-    windows) exec ./build-windows.sh ;;
+    windows) exec scripts/build-windows.sh ;;
     ""|all) exec node scripts/tasks.cjs build:all ;;
-    macos) "$0" --app && exec ./release.sh ;;
+    macos) "$0" --app && exec scripts/release.sh ;;
     --app|--dev) ;;
-    *) echo "Usage: ./build.sh [macos|windows|vetro|all|--dev]" >&2; exit 2 ;;
+    *) echo "Usage: ./build.sh [macos|windows|all|--dev]" >&2; exit 2 ;;
 esac
 if [[ "${1:-}" == --dev ]]; then
     # Local checks only. Leave the signed release and version inputs intact.
     node scripts/ui.cjs .cache/dev
-    cp chrome.js processor.js controls.json manifest.json assets/favicon.png .cache/dev/
+    cp ui/chrome.js ui/processor.js controls.json manifest.json assets/favicon.png .cache/dev/
     scripts/engine.sh host .cache/dev/studio-engine
     exit 0
 fi
 pin="$HOME/Library/Application Support/Ambilight Studio/signing.sha1"
 if [[ ! -r "$pin" ]]; then
-    echo "Missing signing identity pin. Restore it on an existing Mac or run ./setup-signing.sh once on a new Mac." >&2
+    echo "Missing signing identity pin. Restore it on an existing Mac or run scripts/setup-signing.sh once on a new Mac." >&2
     exit 1
 fi
 identity=$(cat "$pin")
@@ -32,10 +31,10 @@ app="$stage/$target"
 res="$app/Contents/Resources"
 mkdir -p "$app/Contents/MacOS" "$res"
 scripts/engine.sh host "$res/studio-engine"
-swiftc -target arm64-apple-macos14.0 -O -module-cache-path .cache main.swift SimplePill.swift Capture.swift HDR.swift Updates.swift -o "$app/Contents/MacOS/Studio"
-cp Info.plist "$app/Contents/"
+swiftc -target arm64-apple-macos14.0 -O -module-cache-path .cache macos/main.swift macos/SimplePill.swift macos/Capture.swift macos/HDR.swift macos/Updates.swift -o "$app/Contents/MacOS/Studio"
+cp macos/Info.plist "$app/Contents/"
 cp .cache/source.sha256 "$res/"
-cp chrome.js processor.js controls.json manifest.json "$res/"
+cp ui/chrome.js ui/processor.js controls.json manifest.json "$res/"
 node scripts/ui.cjs "$res"
 cp native/NOTICES.txt assets/Studio.icns assets/favicon.png LICENSE "$res/"
 for binary in "$app/Contents/MacOS/Studio" "$res/studio-host" "$res/studio-engine"; do

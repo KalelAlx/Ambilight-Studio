@@ -1,4 +1,3 @@
-// @if desktop
 function sourceSize(){
  return (sourceMode==='chrome'&&sharedSize)||displayInfo||{width:Math.round(screen.width*devicePixelRatio),height:Math.round(screen.height*devicePixelRatio)};
 }
@@ -40,28 +39,16 @@ function updateDimensions(v){
  }
 }
 var captureInfo={width:0,height:0,rows:null,columns:null,hdr:null},captureArt;
-// @else
-var captureInfo={width:960,height:540,rows:null,columns:null,hdr:null},captureArt;
-// @end
 function previewSignature(){
  return [captureInfo.width,captureInfo.height,captureInfo.rows,captureInfo.columns,captureInfo.hdr].join('/');
 }
-// @if desktop
 function captureLayout(v,leds,activeHDR){
-// @else
-function captureLayout(v,leds,tvHdr){
-// @end
  var sampler=v.Source==='sampler',hybrid=v.Source==='hybrid';
  return {sampler:sampler,hybrid:hybrid,
-// @if desktop
   hdr:!sampler&&activeHDR===true,
-// @else
-  hdr:!sampler&&(v.Hdr==='on'||(v.Hdr==='auto'&&tvHdr===true)),
-// @end
   zones:v.ZonesMode==='match'?Math.min(538,v.TopCount+v.RightCount+v.BottomCount+v.LeftCount||leds):v.Zones,
   probes:sampler?v.Fallback:hybrid?4:0};
 }
-// @if desktop
 var displayListKey='';
 function listDisplays(data){
  var select=el('nativeDisplay'),choices=data.displays||[],preferred=data.preferred||'primary';
@@ -83,9 +70,7 @@ el('nativeDisplay').onchange=async function(){
  catch(error){el('sourceNote').textContent=error.message;}
  finally{this.disabled=false;displayListKey='';live();}
 };
-// @end
 function captureSummary(data,text){
-// @if desktop
  listDisplays(data);
  sourceMode=data.source||'mac';
  if(inputs.SendHz&&data.maxFPS){
@@ -95,56 +80,35 @@ function captureSummary(data,text){
  displayInfo=data.displays?data.display:data.display||displayInfo;
  sharedSize=data.sharedSize||null;
  actualFPS=(text.match(/capture ([\d.]+)\/s/)||[])[1]||null;
-// @end
- function inset(match){return match?Math.min(.34,parseFloat(match[1].replace(',','.'))/100):null;}
+ var maxInset=.46;
+ function inset(match){return match?Math.min(maxInset,parseFloat(match[1].replace(',','.'))/100):null;}
  var plane=text.match(/(\d+)x(\d+) video plane/);
-// @if desktop
  captureInfo.hdr=/HDR EDR/.test(text);
  captureInfo.fallback=data.hdrFallback;
  if(fields.length)updateDimensions(values());
-// @else
- if(typeof data.tvHdr==='boolean')captureInfo.hdr=data.tvHdr;
-// @end
  if(plane){captureInfo.width=+plane[1];captureInfo.height=+plane[2];}
  var rows=inset(text.match(/top\/bottom inset ([\d.,]+)\s*%/)),columns=inset(text.match(/side inset ([\d.,]+)\s*%/));
- if(rows!==null)captureInfo.rows=rows;
- if(columns!==null)captureInfo.columns=columns;
+ captureInfo.rows=plane?rows||0:0;
+ captureInfo.columns=plane?columns||0:0;
  var regions=text.match(/(\d+) regions/);
-// @if desktop
  var inactive={stopped:'Capture stopped',starting:'Starting capture',waiting:'No controller',failed:'Capture failed',checking:'Checking capture',stopping:'Stopping capture',backoff:'Retrying capture','validation-backoff':'Checking controller','stop-failed':'Stop failed'};
-// @else
- var inactive={stopped:'Capture stopped',starting:'Starting capture',waiting:'No controller',failed:'Capture failed',checking:'Checking capture',stopping:'Stopping capture','power-wait':'Waiting for power',backoff:'Retrying capture','validation-backoff':'Checking controller','stop-failed':'Stop failed'};
-// @end
  var mode=inactive[data.state];
  if(!mode){
   if(/output suspended|waiting for picture|trying full-picture recovery/.test(text))mode='Waiting for picture';
-// @if desktop
   else if(/Mac audio sync active/.test(text))mode='Mac audio';
   else if(/display sampled RGB/.test(text))mode='display sampler';
-// @else
-  else if(/TV audio sync active/.test(text))mode='TV audio';
-  else if(/TV sampled RGB/.test(text))mode='TV sampler';
-// @end
   else if(/Hybrid active/.test(text))mode='Hybrid';
   else if(/video plane/.test(text))mode='Full picture';
   else mode='Waiting for capture';
  }
  captureMode=mode;
-// @if desktop
  activeZones=regions&&['Full picture','Hybrid','display sampler'].indexOf(mode)>=0?Number(regions[1]):0;
-// @else
- activeZones=regions&&['Full picture','Hybrid','TV sampler'].indexOf(mode)>=0?Number(regions[1]):0;
-// @end
 }
 function showsOutput(){
  return activeGroup==='Lighting'||(activeGroup==='Color'&&!!step);
 }
 function needsPreview(){
-// @if desktop
  return fields.length&&!document.hidden&&(soundRun||showsOutput()||sceneActive()||activeGroup==='Mac audio'||
-// @else
- return fields.length&&!document.hidden&&(soundRun||showsOutput()||activeGroup==='TV audio'||
-// @end
   (!el('diagnosticsPanel').hidden&&el('diagnosticsPanel').open));
 }
 // Precompute the wall illumination once. Only the 48 source colors and

@@ -174,6 +174,7 @@ pub struct Config {
     pub limits: V,
     layouts: V,
     pub saved: V,
+    pub ports: V,
 }
 impl Config {
     pub fn load(fields: V, mut old: V) -> Self {
@@ -192,6 +193,9 @@ impl Config {
             } else {
                 f["default"].clone()
             }
+        }
+        if let Some(mode)=old["Bars"].as_str() {
+            v["Bars"]=(mode!="off").into();
         }
         if !old["SetupDone"].is_boolean() {
             v["SetupDone"] = v
@@ -280,12 +284,20 @@ impl Config {
                 json!({})
             }
         };
+        let mut ports = old["controllerPorts"].clone();
+        if old["NetworkInterface"] == "fallback" {
+            ports = json!({"ethernet":v["Wled"],"wifi":old["WifiAddress"],"mac":old["pairedMac"]});
+        }
+        if !network::valid_pair(&ports, strv(&v["Wled"])) {
+            ports = V::Null;
+        }
         Self {
             fields,
             v,
             limits,
             layouts: obj("controllerLayouts"),
             saved: obj("savedWledStates"),
+            ports,
         }
     }
     pub fn max(&self) -> u64 {
@@ -293,6 +305,7 @@ impl Config {
     }
     pub fn save(&self) -> Result<(), String> {
         let mut data = self.v.clone();
+        data["controllerPorts"] = self.ports.clone();
         data["savedWledStates"] = self.saved.clone();
         data["controllerLayouts"] = self.layouts.clone();
         if self.limits.get(strv(&data["Wled"])).is_some() {
@@ -362,6 +375,9 @@ impl Config {
             return Err("The four sides must total 1 to 4096 LEDs.".into());
         }
         segments(&v["Segments"], Some(&v))?;
+        if addr != previous {
+            self.ports = V::Null;
+        }
         self.v = v;
         self.v["SendHz"] = self.max().min(n(&self.v, "SendHz")).into();
         Ok(())
@@ -376,6 +392,23 @@ mod tests {
             serde_json::from_str(include_str!("../../../controls.json")).unwrap(),
             old,
         )
+    }
+    #[test]
+    fn single_address_preference_survives_reload() {
+        let mut c = config(json!({"Wled":"192.168.1.20"}));
+        for mode in ["wifi", "ethernet", "auto"] {
+            c.apply(&json!({"NetworkInterface":mode}), None).unwrap();
+            c = config(c.v.clone());
+            assert_eq!(c.v["NetworkInterface"], mode);
+        }
+    }
+    #[test]
+    fn automatic_bars_migrate() {
+        for old in ["rows","columns","both","off"] {
+            let c=config(json!({"Bars":old}));
+            assert_eq!(c.v["Bars"],old!="off");
+            assert_eq!(config(c.v.clone()).v["Bars"],c.v["Bars"]);
+        }
     }
     #[test]
     fn default_values_and_persistence() {

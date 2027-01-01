@@ -1,7 +1,6 @@
 var fields=[], saved={}, inputs={}, pending=false, customProfile=false, syncBusy=false, syncEpoch=0;
 var el=function(id){return document.getElementById(id)};
 function request(url,opts){return fetch(url,opts).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Request failed');return d;});});}
-// @if desktop
 // @ui components/icons.js
 icon(document.getElementById('signalTitle'),'signal');
 var expandPreview=el('expandPreview');
@@ -23,10 +22,15 @@ function refreshSignal(data){
  var state=el('signalState');
  state.dataset.on=String(active);
  state.textContent=active?'Streaming':data.state==='preview'?'Preview':data.state==='running'?'Paused':({stopped:'Stopped',failed:'Offline',waiting:'Waiting',starting:'Starting'})[data.state]||'Standby';
+ var link=data.network;
+ if(active&&link?.label)state.textContent=(innerWidth<500?'':'Streaming · ')+link.label;
+ if(active&&!link&&saved.NetworkInterface&&saved.NetworkInterface!=='auto'){
+  state.textContent='No interface';state.dataset.on='false';
+ }
+ state.title=link?link.label+' · '+link.name+' · '+link.ip:'Connection health';
  var size=sourceSize(),picture=sourcesFor(saved).picture;
  el('signalSize').textContent=!picture?'Audio':displayInfo||sharedSize?size.width+'×'+size.height:'—';
  el('signalRate').textContent=picture&&actualFPS?Number(actualFPS).toFixed(1)+' fps':'—';
  el('signalCount').textContent=saved.Leds||'—';
 }
-// @end
 function node(tag,parent,txt){var n=document.createElement(tag);parent.appendChild(n);if(txt!==undefined)n.textContent=txt;return n;}

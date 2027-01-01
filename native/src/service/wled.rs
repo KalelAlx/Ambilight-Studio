@@ -71,6 +71,8 @@ async fn request(c: &Client, ip: &str, path: &str, off: bool) -> Result<Vec<u8>,
     } else {
         c.get(url)
     };
+    #[cfg(test)]
+    let req = req.header("X-Test-Controller", ip);
     let error = |e: reqwest::Error| {
         if e.is_timeout() {
             "WLED timed out".to_owned()
@@ -147,7 +149,7 @@ pub async fn probe(app: &Shared, ip: &str) -> Result<V, String> {
     let result = info(&c, ip).await;
     {
         let mut s = app.lock().unwrap();
-        if s.cfg.v["Wled"] == ip {
+        if s.route["ip"] == ip || (s.route.is_null() && s.cfg.v["Wled"] == ip) {
             s.health.record(
                 start.elapsed().as_millis() as u64,
                 result.as_ref().unwrap_or(&V::Null),
@@ -169,25 +171,80 @@ pub async fn probe(app: &Shared, ip: &str) -> Result<V, String> {
         json!({"address":ip,"name":v["name"].as_str().unwrap_or("WLED"),"leds":v["leds"]["count"],"version":v["ver"],"rgbw":v["leds"]["rgbw"].as_bool(),"outputs":outputs}),
     )
 }
-pub async fn check(app: Shared, epoch: u64, c: Client, ip: String, state_only: bool) {
-    let started = Instant::now();
-    let response = get(
-        &c,
-        &ip,
-        if state_only {
-            "/json/state"
+pub async fn check(app: Shared, epoch: u64, c: Client, ip: String, state_only: bool, mode: String) {
+    let (ports, previous) = {
+        let s = app.lock().unwrap();
+        (s.cfg.ports.clone(), s.route.clone())
+    };
+    let dual = network::valid_pair(&ports, &ip);
+    let path = if state_only && !dual {
+        "/json/state"
+    } else {
+        "/json/si"
+    };
+    let mut started = Instant::now();
+    let mut response = Err("ESP32 connection unavailable".to_string());
+    let mut dest = ip.clone();
+    let eth = if dual { strv(&ports["ethernet"]) } else { &ip };
+    let wifi = strv(&ports["wifi"]);
+    for addr in [eth, wifi] {
+        if !private(addr)
+            || (dual && ((addr == eth && mode == "wifi") || (addr == wifi && mode == "ethernet")))
+        {
+            continue;
+        }
+        started = Instant::now();
+        response = if dual {
+            tokio::time::timeout(Duration::from_millis(1250), get(&c, addr, path))
+                .await
+                .unwrap_or_else(|_| Err("WLED timed out".into()))
         } else {
-            "/json/si"
-        },
-    )
-    .await;
+            get(&c, addr, path).await
+        };
+        if let Ok(v) = &response {
+            if !dual || (v["info"]["mac"] == ports["mac"] && v["state"]["on"].is_boolean()) {
+                dest = addr.to_owned();
+                break;
+            }
+            response = Err("Check ESP32 connection type and device ID".into());
+        }
+    }
     let ms = started.elapsed().as_millis() as u64;
+    let mut route = V::Null;
+    if let Ok(v) = &response {
+        if previous["ip"] == dest
+            && previous["mac"] == v["info"]["mac"]
+            && previous["until"].as_u64().unwrap_or(0) > now()
+        {
+            route = previous;
+        } else {
+            let kind = if dual {
+                if dest == eth {
+                    "Ethernet"
+                } else {
+                    "Wi-Fi"
+                }
+            } else {
+                network::label(&dest, &v["info"]).await
+            };
+            route = json!({"name":"ESP32","label":kind,"ip":dest,"mac":v["info"]["mac"],"until":now()+30000});
+        }
+    }
     {
         let mut s = app.lock().unwrap();
         if s.epoch != epoch {
             return;
         }
         s.checking = false;
+        if response.is_err() {
+            s.route = V::Null;
+        }
+        if response.is_err() && dual {
+            s.dual = false;
+            remove("output-target");
+            s.output = false;
+            s.status = "preview".into();
+        }
         let v = response.as_ref().unwrap_or(&V::Null);
         if v["on"].is_boolean()
             || matches!(
@@ -198,7 +255,11 @@ pub async fn check(app: Shared, epoch: u64, c: Client, ip: String, state_only: b
             s.state_only = true
         }
         let on = v["state"]["on"].as_bool().or(v["on"].as_bool());
-        s.health.record(ms, &v["info"], on.is_some());
+        let mut readings = v["info"].clone();
+        if route["label"] == "Ethernet" && readings.is_object() {
+            readings["wifi"] = V::Null;
+        }
+        s.health.record(ms, &readings, on.is_some());
         let Some(on) = on else {
             s.misses += 1;
             let action = if s.manual {
@@ -222,6 +283,29 @@ pub async fn check(app: Shared, epoch: u64, c: Client, ip: String, state_only: b
             }
             return;
         };
+        if dual && dest == eth && !s.dual && s.route["ip"] == wifi {
+            s.next_ports = 0;
+        }
+        if dual && dest == wifi && mode == "auto" {
+            s.dual = false;
+            s.next_ports = s.next_ports.min(now() + 5000);
+        }
+        s.route = route;
+        let required = match mode.as_str() {
+            "wifi" => "Wi-Fi",
+            "ethernet" => "Ethernet",
+            _ => "",
+        };
+        if on && !required.is_empty() && s.route["label"] != required {
+            remove("output-target");
+            s.output = false;
+            s.manual = false;
+            s.off = false;
+            s.misses = 0;
+            s.status = "preview".into();
+            s.power = format!("Preview only · Waiting for a verified {required} address");
+            return;
+        }
         if !on {
             if s.output {
                 s.log("WLED reported power off · Local capture continues")
@@ -240,7 +324,9 @@ pub async fn check(app: Shared, epoch: u64, c: Client, ip: String, state_only: b
                     s.misses
                 ))
             }
-            if !s.output && store("runtime/output-target", &ip).is_err() {
+            if (!s.output || read("runtime/output-target") != dest)
+                && store("runtime/output-target", &dest).is_err()
+            {
                 return;
             }
             s.output = true;
@@ -255,7 +341,7 @@ pub async fn check(app: Shared, epoch: u64, c: Client, ip: String, state_only: b
         }
         s.probe = now() + 60000;
     }
-    if let Ok(data) = request(&c, &ip, "/settings/leds", false).await {
+    if let Ok(data) = request(&c, &dest, "/settings/leds", false).await {
         let text = String::from_utf8_lossy(&data);
         let tags = regex::Regex::new(r"(?i)<input\b[^>]*>").unwrap();
         let field = regex::Regex::new(r#"(?i)\sname\s*=\s*["']?FR["']?(?:\s|/?>)"#).unwrap();

@@ -25,6 +25,10 @@ struct State {
     cfg: Arc<Value>,
     raw: [u8; 1614],
     video: String,
+    frames: u32,
+    changes: u32,
+    edge_report: Option<(Instant, [u32; 6])>,
+    bars: [usize; 4],
     video_at: Option<Instant>,
     sound: Audio,
     audio_at: Option<Instant>,
@@ -38,13 +42,12 @@ fn read_input(
     tx: std::sync::mpsc::SyncSender<String>,
     output: thread::Thread,
 ) -> io::Result<()> {
-    let mut window = Instant::now();
-    let mut frames = 0;
-    let mut changes = 0;
-    let mut stats = String::new();
     // A slow browser may drop a preview. It must never hold up LED sampling.
     let (frames_tx, frames_rx) = sync_channel::<(Format, Vec<u8>)>(1);
     let (free_tx, free_rx) = sync_channel(2);
+    let control = tx.clone();
+    let mut requested = None;
+    let mut last_command = Instant::now();
     thread::spawn(move || {
         for (format, data) in frames_rx {
             let _ = tx.try_send(format.preview(&data).to_string());
@@ -66,6 +69,15 @@ fn read_input(
     loop {
         input.read_exact(&mut header)?;
         let (w, h) = pair(header);
+        if header == [255; 4] {
+            let mut report = [0u32; 6];
+            for word in &mut report {
+                input.read_exact(&mut header)?;
+                *word = u32::from_le_bytes(header);
+            }
+            shared.lock().unwrap().edge_report = Some((Instant::now(), report));
+            continue;
+        }
         if w == 0 {
             let mut block = [0; 1920];
             input.read_exact(&mut block)?;
@@ -84,7 +96,7 @@ fn read_input(
         }
         input.read_exact(&mut header)?;
         let (depth, flags) = pair(header);
-        let mask = flags & 32767;
+        let mask = flags & 0x3fff;
         if !(128..=8192).contains(&w)
             || !(128..=8192).contains(&h)
             || w * h > 8192 * 4320
@@ -94,7 +106,23 @@ fn read_input(
         {
             return Err(io::ErrorKind::InvalidData.into());
         }
-        let f = Format { w, h, depth, mask };
+        let offset = if flags & 0x4000 != 0 {
+            input.read_exact(&mut header)?;
+            let (x, y) = pair(header);
+            if x > w * 46 / 100 || y > h * 46 / 100 {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            [x, y]
+        } else {
+            [0, 0]
+        };
+        let f = Format {
+            w,
+            h,
+            depth,
+            mask,
+            offset,
+        };
         data.resize(f.bytes(), 0);
         input.read_exact(&mut data)?;
         let (cfg, fps) = {
@@ -102,6 +130,18 @@ fn read_input(
             (s.cfg.clone(), s.preview)
         };
         let raw = sampler.sample(&cfg, f, &data);
+        let desired = sampler.insets();
+        if desired == offset {
+            requested = None;
+        } else if requested != Some((desired, w, h, offset))
+            || last_command.elapsed() >= Duration::from_secs(2)
+        {
+            last_command = Instant::now();
+            let [x, y] = desired;
+            if control.send(format!("C{x} {y} {w} {h}")).is_ok() {
+                requested = Some((desired, w, h, offset));
+            }
+        }
         let color = if flags > 32767 {
             "HDR EDR mapped to BT.709"
         } else {
@@ -109,26 +149,17 @@ fn read_input(
         };
         {
             let mut s = shared.lock().unwrap();
-            frames += 1;
+            s.frames += 1;
             if raw != s.raw {
-                changes += 1
-            }
-            let dt = window.elapsed().as_secs_f64();
-            if dt >= 1. {
-                stats = format!(
-                    "capture {:.1}/s, changed {:.1}/s, ",
-                    frames as f64 / dt,
-                    changes as f64 / dt
-                );
-                frames = 0;
-                changes = 0;
-                window = Instant::now();
+                s.changes += 1;
             }
             s.video_at = Some(Instant::now());
             s.raw = raw;
+            let [x, y] = offset;
+            s.bars = [x, y, w, h];
             s.video = format!(
-                "{w}x{h} video plane, {} regions, {stats}{color}",
-                sample::zones(&cfg)
+                "{w}x{h} video plane, {} regions, {color}, side inset {:.3} %, top/bottom inset {:.3} %, strip offset {} px, axis offsets {x}/{y} px",
+                sample::zones(&cfg),100.*x as f64/w as f64,100.*y as f64/h as f64,x.max(y)
             );
             if s.immediate {
                 output.unpark()
@@ -267,6 +298,10 @@ fn main() -> io::Result<()> {
         cfg: cfg.clone(),
         raw: [0; 1614],
         video: String::new(),
+        frames: 0,
+        changes: 0,
+        edge_report: None,
+        bars: [0; 4],
         video_at: None,
         sound: Audio::default(),
         audio_at: None,
@@ -302,11 +337,14 @@ fn main() -> io::Result<()> {
     });
     let clock = Instant::now();
     let mut socket = None;
+    let mut reported = Value::Null;
     let mut sender = wire::Sender::default();
     let mut refresh = wire::Refresh::default();
     let (mut poll, mut status, mut snapshot, mut strip, mut send) = (0., 0., 0., 0., 0.);
     let mut address = None;
     let mut pattern = None;
+    let mut window = Instant::now();
+    let mut feed_state = "";
     let mut monitor = health::Monitor::default();
     let mut awaiting = None;
     let mut feeds = inputs(&pixels);
@@ -329,7 +367,21 @@ fn main() -> io::Result<()> {
                 feeds = next;
                 engine.configure(&cfg, &pixels, now);
             }
-            address = wire::destination(text(&cfg, "Wled"), target, &read(dir, "output-target"));
+            let gate = read(dir, "output-target");
+            let ports = &cfg["controllerPorts"];
+            address = if ports.is_object() && target == text(&cfg, "Wled") {
+                let mode = text(&cfg, "NetworkInterface");
+                let ethernet =
+                    wire::destination(text(ports, "ethernet"), arg("--ethernet-target"), &gate);
+                let wifi = wire::destination(text(ports, "wifi"), arg("--wifi-target"), &gate);
+                match mode {
+                    "ethernet" => ethernet,
+                    "wifi" => wifi,
+                    _ => ethernet.or(wifi),
+                }
+            } else {
+                wire::destination(text(&cfg, "Wled"), target, &gate)
+            };
             pattern = pattern::calibration(&read(dir, "calibration"), &cfg);
             let rate = |k| read(dir, k).trim().parse::<usize>().unwrap_or(0).min(120);
             fps = rate("strip-fps");
@@ -340,8 +392,8 @@ fn main() -> io::Result<()> {
             s.sound_on = solo || mixed && num(&cfg, "AudioBlend") > 0;
             s.immediate = cfg["ImmediatePicture"] == true;
         }
-        let (raw, sound, audio_on, ready, video_gap) = {
-            let s = shared.lock().unwrap();
+        let (raw, sound, audio_on, ready, video_gap, bars) = {
+            let mut s = shared.lock().unwrap();
             if s.ended {
                 break;
             }
@@ -359,7 +411,39 @@ fn main() -> io::Result<()> {
                     awaiting = None;
                 }
             }
+            let report = s.edge_report.filter(|(at, _)| at.elapsed() < Duration::from_millis(2500));
+            let quiet = report.is_some_and(|(_, [_, incoming, _, _, invalid, sent])| {
+                incoming == 0 && invalid == 0 && sent == 0
+            });
             if now >= status {
+                let dt = window.elapsed().as_secs_f64().max(0.001);
+                window = Instant::now();
+                let frames = std::mem::take(&mut s.frames);
+                let changes = std::mem::take(&mut s.changes);
+                let mut rates = String::new();
+                if picture {
+                    rates = format!(", capture {:.1}/s, changed {:.1}/s", frames as f64 / dt, changes as f64 / dt);
+                    if let Some((_, [ms, incoming, idle, dropped, invalid, sent])) = report {
+                        let scale = 1000. / ms.max(1) as f64;
+                        let state = if sent > 0 {
+                            "receiving"
+                        } else if incoming > 0 {
+                            "waiting for complete edge set"
+                        } else if invalid > 0 {
+                            "incomplete callbacks"
+                        } else if idle > 0 {
+                            "idle"
+                        } else {
+                            "no callbacks"
+                        };
+                        if state != feed_state {
+                            if tx.try_send(format!("!Edge input {state} · incoming {incoming}, idle {idle}, invalid {invalid}, emitted {sent}")).is_ok() {
+                                feed_state = state;
+                            }
+                        }
+                        rates.push_str(&format!(", {state}, incoming {:.1} fps (busiest edge), dropped {:.1}/s (worst edge), idle callbacks {idle}, invalid {invalid}", incoming as f64 * scale, dropped as f64 * scale));
+                    }
+                }
                 let video = if picture {
                     s.video.as_str()
                 } else {
@@ -373,7 +457,7 @@ fn main() -> io::Result<()> {
                 write(
                     dir,
                     "rate.txt",
-                    &format!("{video}, {audio_text}{}", monitor.motion),
+                    &format!("{video}{rates}, {audio_text}{}", monitor.motion),
                 );
                 status = now + 1000.;
             }
@@ -382,7 +466,8 @@ fn main() -> io::Result<()> {
                 audio,
                 s.sound_on,
                 cfg["Sync"] != false && (pattern.is_some() || !picture || !s.video.is_empty()),
-                picture && s.video_at.is_none_or(|v| v.elapsed().as_millis() > 250),
+                picture && !quiet && s.video_at.is_none_or(|v| v.elapsed().as_millis() > 250),
+                if picture { s.bars } else { [0; 4] },
             )
         };
         // Hold the last frame briefly during input startup. The normal power,
@@ -403,6 +488,10 @@ fn main() -> io::Result<()> {
             refresh.reset();
             monitor.idle()
         }
+        if (!ready || address.is_none()) && !reported.is_null() {
+            write(dir, "active-route", "null");
+            reported = Value::Null;
+        }
         if now >= send {
             if let Some(ip) = address.filter(|_| ready) {
                 if socket.is_none() {
@@ -413,7 +502,18 @@ fn main() -> io::Result<()> {
                     let result = sender.send(socket.as_ref().unwrap(), ip, raw, bytes);
                     if result.is_ok() {
                         refresh.delivered(ip, raw, bytes, now);
+                        let bound_route = json!(ip);
+                        if reported != bound_route {
+                            write(dir, "active-route", &bound_route.to_string());
+                            reported = bound_route.clone();
+                        }
                     } else {
+                        if !reported.is_null() {
+                            write(dir, "active-route", "null");
+                            reported = Value::Null;
+                        }
+                        socket = None;
+                        address = None;
                         // A partial multi-packet frame must be repaired even if
                         // the next color matches the last successful frame.
                         refresh.reset();
@@ -455,7 +555,7 @@ fn main() -> io::Result<()> {
                 );
                 let _ = tx.try_send(format!(
                     "S{}",
-                    json!({"rgb":rgb,"bands":bands,"meter":meter,"leds":leds})
+                    json!({"rgb":rgb,"bands":bands,"meter":meter,"leds":leds,"bars":bars})
                 ));
                 let interval = 1000. / fps as f64;
                 strip = (strip + interval).max(now + interval * 0.5);

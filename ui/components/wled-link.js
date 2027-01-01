@@ -6,7 +6,12 @@ function wledSettingsUrl(address){
  if(!(a===10||a===172&&b>=16&&b<=31||a===192&&b===168))return '';
  return 'http://'+address+'/settings';
 }
+function activeControllerAddress(address){
+ const h=controllerHealth;
+ return h?.address===address&&h.network?.ip&&wledSettingsUrl(h.network.ip)?h.network.ip:address;
+}
 function updateWledLink(address){
+ address=activeControllerAddress(address);
  var link=el('openWled'),url=wledSettingsUrl(address);
  if(url)link.href=url;else link.removeAttribute('href');
  link.setAttribute('aria-disabled',String(!url));

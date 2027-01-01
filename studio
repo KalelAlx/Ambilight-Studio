@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+'use strict'
+const fs = require('node:fs'), path = require('node:path')
+const { spawnSync } = require('node:child_process')
+process.chdir(__dirname)
+const [command = 'status', ...args] = process.argv.slice(2)
+
+function run(tool, ...argv) {
+  const child = spawnSync(tool, argv, { stdio: 'inherit' })
+  if (child.error) throw child.error
+  if (child.status !== 0) process.exit(child.status || 1)
+}
+
+function search(target, word) {
+  const common = ['ui', 'controls.json', 'native/src/service', ...fs.readdirSync('native/src').filter(n => n.endsWith('.rs')).map(n => 'native/src/' + n), 'scripts/targets.cjs']
+  const roots = {
+    mac: [...common, 'macos'],
+    windows: [...common, 'native/src/win', 'windows'],
+    desktop: ['ui', 'macos', 'native/src', 'windows', 'scripts', 'tests', 'controls.json', 'manifest.json', 'build.sh']
+  }
+  if (!Object.hasOwn(roots, target) || !word) throw Error('Use ./studio find desktop|mac|windows "phrase"')
+  let hits = 0
+  function visit(file) {
+    if (!fs.existsSync(file)) return
+    const stat = fs.lstatSync(file)
+    if (stat.isSymbolicLink()) return
+    if (stat.isDirectory()) {
+      for (const entry of fs.readdirSync(file).sort()) {
+        if ((entry === 'bin' && file === 'native/src') || !['node_modules', 'target', '.cache', 'runtime', 'package-lock.json', 'config.json', 'mqtt.json'].includes(entry)) visit(path.join(file, entry))
+      }
+    } else if (/\.(swift|rs|js|cjs|py|sh|html|css|json|ps1|plist)$/.test(file)) {
+      fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+        const at = line.toLowerCase().indexOf(word.toLowerCase())
+        if (at < 0 || ++hits > 16) return
+        const from = Math.max(0, at - 40)
+        console.log(file + ':' + (i + 1) + ' ' + line.slice(from, from + 132).trim())
+      })
+    }
+  }
+  roots[target].forEach(visit)
+  if (!hits) console.log('No matches')
+  if (hits > 16) console.log((hits - 16) + ' more matches. Narrow the phrase.')
+}
+
+switch (command) {
+  case 'status': {
+    const version = require('./manifest.json').version
+    console.log('Ambilight Studio ' + version)
+    if ([require('./package.json'), require('./package-lock.json')].some(p => p.version !== version)) {
+      console.error('Version mismatch between manifest.json and package*.json')
+      process.exitCode = 1
+    }
+    break
+  }
+  case 'find': search(...args); break
+  case 'check': run(process.execPath, 'scripts/tasks.cjs', 'check'); break
+  case 'preview': run(process.execPath, 'scripts/tasks.cjs', 'test:preview'); break
+  case 'clean': run('python3', 'scripts/clean.py', ...args); break
+  default: console.error('Use status, find, check, preview or clean'); process.exitCode = 1
+}

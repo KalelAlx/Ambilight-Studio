@@ -1,4 +1,4 @@
-## Ambilight Studio · 2026.12.0-beta.69
+## Ambilight Studio · 2027.1.0-beta.3
 
 Bring screen colors and sound to your WLED strip. This beta supports **Windows x64 (preview)** and **macOS 14+ on Apple Silicon**. Both packages include the Rust server and lighting engine. Neither requires Node.js or .NET.
 
@@ -44,7 +44,7 @@ Choose **Follow main mode**, **Screen only**, **Audio only** or **Screen + audio
 
 The desk backlight stays behind the monitor and fades near the speakers. Speaker light falls onto the tabletop. The preview reads individual LED values for assigned objects so short segments keep their own colors.
 
-[View the layout editor](https://github.com/KalelAlx/Ambilight-Studio/blob/v2026.12.0-beta.69/docs/images/segment-designer.png) · [View fullscreen lighting](https://github.com/KalelAlx/Ambilight-Studio/blob/v2026.12.0-beta.69/docs/images/fullscreen.png)
+[View the layout editor](https://github.com/KalelAlx/Ambilight-Studio/blob/v2027.1.0-beta.3/docs/images/segment-designer.png) · [View fullscreen lighting](https://github.com/KalelAlx/Ambilight-Studio/blob/v2027.1.0-beta.3/docs/images/fullscreen.png)
 
 ### Layout editor
 
@@ -74,13 +74,13 @@ Choose **Theme** in the header to switch between Studio, Glacier, Ember, Graphit
 
 ### Install
 
-**Windows x64** — Download **Ambilight-Studio-2026.12.0-beta.69-win-x64.zip**. Extract the entire folder and launch **Ambilight Studio.exe**. Double-click the tray icon to reopen the controls. Right-click it to start, stop or restart capture, or quit Studio. The Windows executable is unsigned and Windows may warn when opening it.
+**Windows x64** — Download **Ambilight-Studio-2027.1.0-beta.3-win-x64.zip**. Extract the entire folder and launch **Ambilight Studio.exe**. Double-click the tray icon to reopen the controls. Right-click it to start, stop or restart capture, or quit Studio. The Windows executable is unsigned and Windows may warn when opening it.
 
 Windows supports selected-display SDR edge capture, WASAPI system audio and Chrome sharing. The package was cross-compiled and its web panel tested on macOS. Native capture, audio and tray behavior still need testing on Windows. [Report a Windows issue](https://github.com/KalelAlx/Ambilight-Studio/issues/new) with your Windows version, display resolution and capture mode.
 
-**macOS arm64** — Download **Ambilight-Studio-v2026.12.0-beta.69-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls.
+**macOS arm64** — Download **Ambilight-Studio-v2027.1.0-beta.3-macOS-arm64.zip** from Assets. Extract the ZIP, move Ambilight Studio to Applications and open it. Use the gradient square in the menu bar to open the controls.
 
-Each ZIP has a matching SHA-256 file. The Mac app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v2026.12.0-beta.69#development) are available.
+Each ZIP has a matching SHA-256 file. The Mac app is locally signed and has not been notarized by Apple. macOS may block it. [Source build instructions](https://github.com/KalelAlx/Ambilight-Studio/tree/v2027.1.0-beta.3#development) are available.
 
 ### Combined screen and audio sync
 

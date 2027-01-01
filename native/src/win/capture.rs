@@ -248,6 +248,26 @@ pub fn run(args: &[String]) -> Result<(), String> {
         edges.push(unsafe { Edge::new(ew, eh, crop)? });
         packet.resize(packet.len() + ew * eh * 3 / 2, 0)
     }
+    let initial: Vec<_> = edges.iter().map(|e| e.src).collect();
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lines().map_while(Result::ok) {
+            let a: Vec<usize> = line
+                .split_whitespace()
+                .filter_map(|v| v.parse().ok())
+                .collect();
+            if let [x, y, cw, ch] = a[..] {
+                if (cw, ch) == (w, h)
+                    && x <= w * 46 / 100
+                    && y <= h * 46 / 100
+                    && tx.send((x, y)).is_err()
+                {
+                    break;
+                }
+            }
+        }
+    });
+    let mut header = 8;
     let mut next = Instant::now();
     unsafe {
         windows_sys::Win32::Media::timeBeginPeriod(1);
@@ -257,12 +277,41 @@ pub fn run(args: &[String]) -> Result<(), String> {
             std::thread::sleep(Duration::from_millis(100));
             continue;
         }
+        if let Some((x, y)) = rx.try_iter().last() {
+            let dx = ((sw * x + w / 2) / w) as i32;
+            let dy = ((sh * y + h / 2) / h) as i32;
+            for ((edge, base), i) in edges
+                .iter_mut()
+                .zip(&initial)
+                .zip((0..4).filter(|i| mask & (1 << i) != 0))
+            {
+                let (a, b) = match i {
+                    0 => (0, dy),
+                    1 => (-dx, 0),
+                    2 => (0, -dy),
+                    _ => (dx, 0),
+                };
+                edge.src = RECT {
+                    left: base.left + a,
+                    right: base.right + a,
+                    top: base.top + b,
+                    bottom: base.bottom + b,
+                };
+            }
+            if header == 8 {
+                packet.resize(packet.len() + 4, 0);
+                header = 12;
+            }
+            packet[7] |= 0x40;
+            packet[8..10].copy_from_slice(&(x as u16).to_le_bytes());
+            packet[10..12].copy_from_slice(&(y as u16).to_le_bytes());
+        }
         unsafe {
             let dc = GetDC(null_mut());
             if dc.is_null() {
                 return Err("No desktop context".into());
             }
-            let mut offset = 8;
+            let mut offset = header;
             let result = edges.iter().try_for_each(|edge| {
                 let r = edge.grab(dc, &mut packet[offset..]);
                 offset += edge.w * edge.h * 3 / 2;

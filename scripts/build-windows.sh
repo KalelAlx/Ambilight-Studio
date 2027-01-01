@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 if [[ "${1:-}" != --reuse-mac ]]; then
     node scripts/version.cjs build
 fi
@@ -8,12 +8,14 @@ version=$(node -p 'require("./manifest.json").version')
 cache="$PWD/.cache/windows"
 mkdir -p "$cache" dist
 stage=$(mktemp -d "$cache/build.XXXXXXXX")
+# Remove only this run's private packaging directory on success or failure.
+trap 'cd / && /bin/rm -rf -- "${stage:?}"' EXIT
 app="$stage/Ambilight Studio"
 mkdir -p "$app"
 iconutil -c iconset assets/Studio.icns -o "$cache/icons.iconset"
 python3 windows/package.py icon
 scripts/engine.sh windows "$app/studio-engine.exe"
-cp native/NOTICES.txt chrome.js processor.js controls.json manifest.json assets/favicon.png LICENSE windows/smoke.ps1 "$app/"
+cp native/NOTICES.txt ui/chrome.js ui/processor.js controls.json manifest.json assets/favicon.png LICENSE windows/smoke.ps1 "$app/"
 cp windows/hardware.cmd "$app/Test Windows hardware.cmd"
 python3 windows/package.py "$app"
 file "$app/Ambilight Studio.exe" | grep 'PE32+.*x86-64'

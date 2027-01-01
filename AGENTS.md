@@ -1,11 +1,27 @@
-Build and test in the workspace. Leave the copy in /Applications alone unless the user specifically asks to install or restart it.
+# Ambilight Studio
 
-Use ./build.sh for app changes. It maintains YYYY.M.0-beta.N versions and syncs the app manifest, package files, macOS bundle and release notes. Verify the version before publishing. Keep the README download link pointing to an available release until the new release is published.
+Desktop WLED ambilight app for macOS (Apple Silicon) and Windows (x64).
 
-Start with PROJECT_STATE.md and the relevant row of docs/architecture.md. Read only the affected sources. Avoid dumping generated HTML, bundles or full logs.
+## Quick commands
+- `./studio` — verify local version sync
+- `./studio find desktop|mac|windows "phrase"` — scoped search (max 16 hits)
+- `./studio check` — syntax, unit tests, Rust build + tests, synthetic input, MQTT/host integration, macOS HDR tests
+- `./studio preview` — Playwright desktop UI & visual snapshot tests
+- `./studio clean [--apply]` — inspect or prune old packaging stages
+- `./build.sh --dev` — fast local dev build into `.cache/dev`
+- `./build.sh [macos|windows|all]` — build verified release package(s) in `dist/`
 
-Edit ui/ fragments in place. panel.html and desk.js define their order. Preserve LED indexing, edge-only capture, user settings, platform labels and the signing identity. Check both shared and platform-specific paths when a change crosses that boundary.
+## Layout
+- `native/src/` — Rust engine (`main.rs`, `sample.rs`, `render.rs`, `layout.rs`, `wire.rs`, `audio.rs`, `pattern.rs`), loopback service (`service/`), Windows host (`win/`)
+- `macos/` — Swift app, capture, HDR, pill, updater, `Info.plist`
+- `windows/` — Windows packaging, smoke test, hardware check
+- `ui/` — Browser UI (`panel.html`, `desk.js`, `chrome.js`, `processor.js`, `components/`, `calibration/`, `layout/`, `preview/`, `styles/`)
+- `scripts/` — Build, UI assembly, versioning, packaging, cleanup
+- `tests/` — Unit, integration (`native/`), synthetic (`test-input.py`), Swift (`HDRTests.swift`), Playwright (`visual/`)
+- `controls.json`, `manifest.json` — Shared settings schema and version manifest
 
-Use npm run dev (./build.sh --dev) for unversioned engine and UI iteration, npm run check for behavioral tests and npm run test:preview for visual changes. Investigate mismatches before updating any reference image. npm run release checks, builds and verifies both local archives. Publishing is separate. Read only failed logs in .cache/logs/. Keep PROJECT_STATE.md current at handoff.
-
-Vetro is a third local target. Use `./build.sh vetro` for Samsung changes and `./build.sh all` for shared changes. Read the Vetro section of docs/development.md. Keep TV-specific features in platforms/vetro and shared UI in ui. Preserve the Vetro numeric version scheme and never edit the generated export as source.
+## Rules
+- Read `PROJECT_STATE.md` and `docs/architecture.md` before broad searches. Read only matching sections; avoid logs unless a step fails.
+- Edit UI fragments under `ui/`; never edit generated bundles in `.cache/dev`.
+- Preserve physical LED order, edge-only capture, controller settings, automatic Ethernet preference, native pill behavior, and macOS signing identity.
+- Leave `/Applications` alone unless explicitly asked. Keep `PROJECT_STATE.md` short and current.

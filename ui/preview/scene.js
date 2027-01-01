@@ -1,10 +1,7 @@
 function guideArt(){
  if(!fields.length)return;
-// @if desktop
  fullscreenGradient();
-// @end
  var group=guiding?guidePage().groups[0]:activeGroup;
-// @if desktop
  var canPreview=group==='Capture'&&!guiding;
  if(!canPreview&&edgeSession)closeEdges();
  if(el('liveControls'))el('liveControls').hidden=!canPreview;
@@ -14,13 +11,9 @@ function guideArt(){
   el('liveEdges').setAttribute('aria-pressed',String(!!edgeSession));
   el('edgePrivacy').textContent=(sourceMode==='chrome'?
    'Chrome shares the selected surface. Only enabled edges are sent to Studio.':
-   'macOS sends only enabled edges to Studio.')+' Black-bar detection stays within those edges.';
+   'macOS sends only enabled edges to Studio.')+' Black-bar detection uses only these strips. Narrow strips move to the detected picture boundary.';
  }
-// @else
- el('zoneInspect').hidden=group!=='Capture'||guiding;
-// @end
  el('calStart').hidden=guiding||group!=='Color'||!!step;
-// @if desktop
  var editing=sceneActive(),layout=editing?parts:activeGroup==='Lighting'&&!guiding?saved.Segments:null;
  var arranged=!!layout?.length;
  var desktop=arranged&&layout.some(s=>s.icon==='Desk');
@@ -40,12 +33,10 @@ function guideArt(){
   art.onpointerdown=art.onpointermove=art.onlostpointercapture=null;
   dragPart=null;
  }
-// @end
  var review=showsOutput(),v=review&&!step?saved:values();
  function swatch(r,g,b,primary){return 'rgb('+previewRgb(v,r,g,b,primary).join(',')+')';}
  el('guideArt').setAttribute('aria-label','Setup illustration');
  var c=el('guideArt').getContext('2d'),caption='',detail='';
-// @if desktop
  var size=edgeImage||sourceSize(),bounds=monitorBounds(size);
  var X=bounds.x,Y=bounds.y,W=bounds.w,H=bounds.h,B=bounds.bottom,C=Y+H/2;
  var physical=arranged&&layout.some(s=>s.icon==='Desk'||s.icon==='Speaker')?sceneScale(v,layout,W,H):null;
@@ -74,19 +65,11 @@ function guideArt(){
   c.scale(zoom,zoom);c.translate(-200,-Y);
  }
  el('calStart').style.top=el('edgeCalibrate').style.top=(100*(C+margin)/canvasHeight)+'%';
-// @else
- c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,400,274);
-// @end
  function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
  function gradient(colors){
-// @if desktop
   var g=c.createLinearGradient(X,Y,X+W,B);
-// @else
-  var g=c.createLinearGradient(42,40,358,205);
-// @end
   colors.forEach(function(color,i){g.addColorStop(i/(colors.length-1),color);});return g;
  }
-// @if desktop
  function label(text,x,y,points,color,maxWidth){
   c.save();c.textAlign='center';c.textBaseline='middle';c.fillStyle=color||'#f8f5ff';
   var limit=maxWidth||W-14;
@@ -94,24 +77,12 @@ function guideArt(){
   var measured=c.measureText(text).width;
   if(measured>limit)c.font='600 '+(points*limit/measured)+'px system-ui';
   c.fillText(text,x,y);c.restore();
-// @else
- function label(text,x,y,size,color){
-  c.font='600 '+size+'px system-ui';c.fillStyle=color||'#f8f5ff';c.textAlign='center';c.fillText(text,x,y);
-// @end
  }
  function dot(x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();}
-// @if desktop
  var screen=gradient([previewTheme.base,'#080912',previewTheme.base]);
  var lighting=group==='Lighting',capture=group==='Capture',audio=group==='Mac audio',color=group==='Color';
  // Sample the glass illustration once per settings change, never the display framebuffer.
  var scene=capture&&!edgeSession?captureExample(v):null;
-// @else
- var spectrum=['#41d6cc','#589cfa','#b481ff','#ff7897','#ffbd6d'];
- var screen=gradient(['#393450','#151523','#262440']);
- var lighting=group==='Lighting',capture=group==='Capture',audio=group==='TV audio',color=group==='Color';
- // Sample an illustrated sunset once per settings change, never the TV framebuffer.
- var scene=capture?captureExample(v):null;
-// @end
  function captureExample(v){
   var model=captureLayout(v,saved.Leds,captureInfo.hdr);
   var sampler=model.sampler,hybrid=model.hybrid,hdr=model.hdr,zones=model.zones,probes=model.probes;
@@ -123,27 +94,16 @@ function guideArt(){
   var inspecting=!guiding&&el('zoneInspect').open;
   var selected=Number(selector.value)-1,focus=[],selectedEdge=0,selectedColor;
   var probeSelected=hybrid&&selected>=count;
-// @if desktop
   var dims=scaledSize(sourceSize(),v.CaptureScale);
   var pw=dims.width,ph=dims.height;
-// @else
-  var pw=captureInfo.width||960,ph=captureInfo.height||540;
-// @end
-  var cropX=/both|columns/.test(v.Bars)?captureInfo.columns||0:0;
-  var cropY=/both|rows/.test(v.Bars)?captureInfo.rows||0:0;
-  var left=Math.round(pw*Math.min(.25,cropX)),top=Math.round(ph*Math.min(.25,cropY));
-// @if desktop
+  var cropX=v.Bars?captureInfo.columns||0:0;
+  var cropY=v.Bars?captureInfo.rows||0:0;
+  var left=Math.round(pw*cropX),top=Math.round(ph*cropY);
   var dx=W*(sampler?cropX:left/pw),dy=H*(sampler?cropY:top/ph);
   var w=W-2*dx,h=H-2*dy;
   var artKey=[W,H,density,hdr].join('/');
   if(!captureArt||captureArt.key!==artKey)captureArt=paintScene();
-// @else
-  var dx=316*(sampler?cropX:left/pw),dy=178*(sampler?cropY:top/ph);
-  var w=316-2*dx,h=178-2*dy;
-  if(!captureArt||captureArt.hdr!==hdr)captureArt=paintScene(hdr);
-// @end
   var art=captureArt.canvas,pixels=captureArt.pixels;
-// @if desktop
   function paintScene(){
    // Keep the demonstration colors stable across UI themes. Zone probes
    // and black-bar detection use the very same pixels as the illustration.
@@ -152,41 +112,13 @@ function guideArt(){
    var g=art.getContext('2d');g.scale(density,density);
    glassFolds(g,W,H,['#4bfde2','#3982eb','#855aff','#ff89ab',hdr?'#fff2be':'#ffb477']);
    return {canvas:art,key:artKey,pixels:g.getImageData(0,0,art.width,art.height).data};
-// @else
-  function paintScene(hdr){
-   var art=document.createElement('canvas');art.width=632;art.height=356;
-   var g=art.getContext('2d');g.scale(2,2);
-   var sky=g.createLinearGradient(30,0,95,178);
-   (hdr?['#10265e','#6551ee','#ff5897','#ffb35c','#321450']:['#172754','#6258bf','#d56396','#ffa771','#42285e']).forEach(function(col,i){sky.addColorStop(i/4,col);});
-   g.fillStyle=sky;g.fillRect(0,0,316,178);
-   var sun=g.createRadialGradient(222,85,12,222,85,91);
-   sun.addColorStop(0,'#fff1a7');sun.addColorStop(.28,'#ffb76cd9');sun.addColorStop(1,'#ff536000');
-   g.fillStyle=sun;g.fillRect(0,0,316,178);
-   g.fillStyle=hdr?'#fffef2':'#ffeab1';g.beginPath();g.arc(222,85,24,0,Math.PI*2);g.fill();
-   for(var star=0;star<34;star++){g.fillStyle='#ffffff97';g.fillRect((star*79.7)%316,6+(star*31)%55,1,1);}
-   ['#824689','#50337b','#25214e'].forEach(function(col,i){
-    g.beginPath();g.moveTo(0,178);
-    for(var x=0;x<=316;x+=2)g.lineTo(x,84+i*19+15*Math.sin(x/38+i*1.4)+6*Math.cos(x/12+i)+2*Math.sin(x/4));
-    g.lineTo(316,178);g.fillStyle=col;g.fill();
-   });
-   var water=g.createLinearGradient(0,135,0,178);
-   water.addColorStop(0,'#b05690');water.addColorStop(1,'#343788');
-   g.fillStyle=water;g.fillRect(0,135,316,43);
-   for(var r=0;r<42;r++){g.fillStyle=r%2?'#ffbd827f':'#ffc9b248';g.fillRect(221+Math.sin(r*47)*(8+r*.6)-r*.4,135+r,5+r*.9,.85);}
-   g.fillStyle='#171933';g.beginPath();g.moveTo(0,109);g.lineTo(88,148);g.lineTo(148,178);g.lineTo(0,178);g.fill();
-   return {canvas:art,hdr:hdr,pixels:g.getImageData(0,0,632,356).data};
-// @end
   }
   var frame='',nativeColors=[],markers=[],edges=[];
   var lengths=[172,97,172,97],starts=[0,172,269,441],mode=v.SampleMode;
   function xy(side,t,d){return [[w*t,d],[w-d,h*t],[w*(1-t),h-d],[d,h*(1-t)]][side];}
   function sample(point){
    var pt=[dx+point[0],dy+point[1]];
-// @if desktop
    var p=4*(Math.min(art.height-1,Math.floor(pt[1]*density))*art.width+Math.min(art.width-1,Math.floor(pt[0]*density)));
-// @else
-   var p=4*(Math.min(355,Math.floor(pt[1]*2))*632+Math.min(631,Math.floor(pt[0]*2)));
-// @end
    return [pixels[p],pixels[p+1],pixels[p+2]];
   }
   // Mirror Colour.cs: integer plane coordinates, then four inward reads per zone.
@@ -194,11 +126,7 @@ function guideArt(){
   var edgeRows=[],extension=mode==='extension'&&!sampler;
   function edgePoint(side,i,d){
    var x=[i,width-1-d,width-1-i,d][side],y=[d,i,height-1-d,height-1-i][side];
-// @if desktop
    return [(x+.5)*W/pw,(y+.5)*H/ph];
-// @else
-   return [(x+.5)*316/pw,(y+.5)*178/ph];
-// @end
   }
   if(!sampler)for(var z=0;z<zones;z++){
    var id=Math.floor(z*538/zones),edge=id<172?0:id<269?1:id<441?2:3;
@@ -221,19 +149,11 @@ function guideArt(){
    }
    var reads=[];
    for(var k=0;k<4;k++){
-// @if desktop
     var available=Math.max(1,depth-(edge%2?left:top));
     var d=Math.round(k*(available-1)/3);
-// @else
-    var d=1+Math.floor(k*depth/4);
-// @end
     var x=[along,width-1-d,width-1-along,d][edge];
     var y=[d,along,height-1-d,height-1-along][edge];
-// @if desktop
     var point=[(x+.5)*W/pw,(y+.5)*H/ph];
-// @else
-    var point=[(x+.5)*316/pw,(y+.5)*178/ph];
-// @end
     if(inspecting&&z===selected&&(mode!=='inner'||k===3)){
      selectedEdge=edge;
      focus.push(point);
@@ -277,32 +197,18 @@ function guideArt(){
     (mode==='side'?'Edge average':'Zone color')+' · '+(extension?'Projected edge':mode==='inner'||depth===0?'One position':'Four reads')+' · '+pw+' × '+ph;
   }
   return {frame:frame,draw:function(){
-// @if desktop
    c.translate(X,Y);c.drawImage(art,0,0,art.width/density,art.height/density);
    // Only shade margins actually detected on the display. Never shrink the artwork.
-// @else
-   c.translate(42,38);c.drawImage(art,0,0,316,178);
-   // Only shade margins actually detected on the TV. Never shrink the artwork.
-// @end
    if(dx||dy){
-// @if desktop
     c.beginPath();c.rect(0,0,W,H);c.rect(dx,dy,w,h);
-// @else
-    c.beginPath();c.rect(0,0,316,178);c.rect(dx,dy,w,h);
-// @end
     c.fillStyle='#0b081b99';c.fill('evenodd');
    }
    c.translate(dx,dy);
    c.beginPath();c.rect(0,0,w,h);c.clip();
    if(!sampler){
     // Show the footprint up to the deepest of the four native reads.
-// @if desktop
     var reach=extension?14:Math.max(1,depth);
     var u=Math.max(1,reach-left)*W/pw,b=Math.max(1,reach-top)*H/ph;
-// @else
-    var reach=extension?13.5:1.5+Math.floor(3*depth/4);
-    var u=reach*316/pw,b=reach*178/ph;
-// @end
     if(mode!=='inner'){
      c.beginPath();c.rect(0,0,w,h);c.rect(u,b,w-2*u,h-2*b);
      c.fillStyle='#bdedff32';c.fill('evenodd');
@@ -344,11 +250,7 @@ function guideArt(){
     var first=(order?order.indexOf(i):i)<2;
     dot(x,y,first?6:5,'#ffffff32');
     dot(x,y,first?4.5:3.5,'#ffffffeb');
-// @if desktop
     var px=4*(Math.floor(density*(dy+y))*art.width+Math.floor(density*(dx+x)));
-// @else
-    var px=4*(Math.floor(2*(dy+y))*632+Math.floor(2*(dx+x)));
-// @end
     dot(x,y,first?3:2.2,'rgb('+pixels[px]+','+pixels[px+1]+','+pixels[px+2]+')');
    });
    if(inspecting&&focus.length){
@@ -359,20 +261,11 @@ function guideArt(){
     c.strokeStyle='#fff';c.lineWidth=3;c.stroke();
     dot(q[0],q[1],3,'#fff');dot(q[0],q[1],1.8,'#271c39');
    }
-// @if desktop
   },caption:sampler?'display sampler':hybrid?'Hybrid':'Full picture',
-// @else
-  },caption:sampler?'TV sampler':hybrid?'Hybrid':'Full picture',
-// @end
   detail:(sampler?probes+' zones · '+(v.InterleaveSampler?'Interleaved':'Clockwise')+' · '+(v.InterpolateSampler&&probes>4?'Blended':'Discrete')+' · '+inputs.SamplerSpeed.field.options[v.SamplerSpeed]:
-// @if desktop
     zones+' zones · '+(extension?v.ExtensionDistance+' px extension':v.Depth+' px')+' · '+(hdr?'HDR':v.Hdr==='auto'&&captureInfo.hdr===null?'Follow display':'SDR')+(hybrid?' · 4 probes':''))+
-// @else
-    zones+' zones · '+(extension?v.ExtensionDistance+' px extension':v.Depth+' px')+' · '+(hdr?'HDR10':v.Hdr==='auto'&&captureInfo.hdr===null?'Follow TV':'SDR')+(hybrid?' · 4 probes':'')+' · '+v.Fallback+' fallback zones')+
-// @end
-    ' · '+(sampler?(probes===4?'One zone per side':mode==='accent'?'Most colorful per side':mode==='highlight'?'Brightest per side':mode==='side'?'One color per side':'Per zone'):inputs.SampleMode.main.selectedOptions[0].textContent)+' · '+(v.Bars==='off'?'Bars off':'Detect bars · '+inputs.Bars.field.options[v.Bars])};
+    ' · '+(sampler?(probes===4?'One zone per side':mode==='accent'?'Most colorful per side':mode==='highlight'?'Brightest per side':mode==='side'?'One color per side':'Per zone'):inputs.SampleMode.main.selectedOptions[0].textContent)+' · '+(v.Bars?'Automatic black bar detection':'Black bar detection off')};
  }
-// @if desktop
  function plate(x,y,w,h,r,fill,stroke){
   c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
   if(stroke){c.lineWidth=.7;c.strokeStyle=stroke;c.stroke();}
@@ -385,12 +278,7 @@ function guideArt(){
   var height=stacked?(H-2*pad-2*gap)/3:H-pad*2;
   c.save();c.beginPath();c.rect(X,Y,W,H);c.clip();
   var levels=[];
-// @else
- function meters(combined){
-  var count=combined?10:13;
-// @end
   ['Bass','Mid','Treble'].forEach(function(name,i){
-// @if desktop
    var x=X+pad+(stacked?0:i*(width+gap)),y=Y+pad+(stacked?i*(height+gap):0);
    var accent=previewTheme.accents[i],series=bandTrail.data[i];
    var level=audioBands?audioBands[i]/255:0;
@@ -417,13 +305,7 @@ function guideArt(){
    var rail=width-inset*2;
    plate(x+inset,bottom+5,rail,2.6,1.3,'#ffffff19');
    if(level)plate(x+inset,bottom+5,level*rail,2.6,1.3,accent);
-// @else
-   var level=audioBands?Math.round(audioBands[i]*count/255):0;
-   for(var j=0;j<count;j++)box(89+i*86,160-j*8,50,5,j<level?spectrum[i*2]:'#48435e');
-   label(name,114+i*86,191,15);
-// @end
   });
-// @if desktop
   c.restore();
   el('guideArt').setAttribute('aria-label',audioBands?levels.join(', '):'Waiting for audio levels');
  }
@@ -440,18 +322,10 @@ function guideArt(){
   plate(200-width/2,C-height/2,width,height,12,'#070815b8','#ffffff50');
   label(editing?ratioText(size.width,size.height):modeText,200,activeZones&&!editing?C-10:C,12,'#ffffff',width-12);
   if(activeZones&&!editing)label(zoneText,200,C+9,14,'#ffffff',width-12);
-// @end
  }
  function illustratedScreen(){
-// @if desktop
   c.save();c.beginPath();c.rect(X,Y,W,H);c.clip();
-// @else
-  var draft=v;
-  c.save();
-  c.beginPath();c.rect(42,38,316,178);c.clip();
-// @end
   if(group==='Connections'){
-// @if desktop
    var lineY=C-9,space=Math.min(95,W*.31),chip=Math.min(72,space*.85);
    label('Mac',200-space,lineY,17,previewTheme.text,chip);
    label(v.Protocol.toUpperCase(),200,lineY-8,11,previewTheme.accents[1],space-4);
@@ -459,52 +333,20 @@ function guideArt(){
    plate(200+space-chip/2,lineY-14,chip,28,8,'#ffffff0d',previewTheme.accents[1]+'88');
    label('WLED',200+space,lineY,13,null,chip-6);
    label(v.Wled||'WLED controller',200,C+20,13,previewTheme.text);
-// @else
-   c.translate(0,12);
-   label('TV',115,100,21);
-   label(draft.Protocol.toUpperCase(),200,86,13,'#c7b0fe');
-   for(var i=0;i<6;i++)dot(153+i*18,106,3,'#72d9e1');
-   box(253,83,80,44,'#625782');box(255,85,76,40,'#242038');
-   dot(265,105,3,'#57dcd0');label('WLED',298,110,14);
-   label(draft.Wled||'WLED controller',200,153,15,'#e5dbfa');
-// @end
   }else if(color){
    var samples=[[216,54,72],[57,198,114],[60,110,226],[180,180,180],[185,118,80]];
-// @if desktop
    samples.forEach(function(rgb,i){box(X+W*i/5,Y,W/5+.3,H*.8,swatch.apply(null,rgb));});
-// @else
-   samples.forEach(function(rgb,i){
-    box(42+64*i,38,64,144,swatch.apply(null,rgb));
-   });
-   // The shadow ramp exposes the black cutoff even with bright color bars.
-// @end
    for(var shade=0;shade<158;shade++){
     var level=shade<60?Math.round(shade*.8):Math.round(49+(shade-60)*206/97);
-// @if desktop
     box(X+W*shade/158,Y+H*.8,W/158+.3,H*.2,swatch(level,level,level));
-// @else
-    box(42+2*shade,182,2,34,swatch(level,level,level));
-// @end
    }
    if(hdrAvailable(v))[25,50,100,203,400,1000].forEach(function(nits,i){
-// @if desktop
     var gray=referenceGray(nits,v.Reference,v.HdrCurve);
     box(X+W*i/6,Y,W/6+.3,H*.12,swatch(gray,gray,gray));
-// @else
-    var gray=referenceGray(nits,v.Reference);
-    box(42+53*i,38,53,19,swatch(gray,gray,gray));
-// @end
    });
-// @if desktop
   }else if(scene)scene.draw();
-// @else
-  }else{
-   if(scene)scene.draw();
-  }
-// @end
   c.restore();
  }
-// @if desktop
  var mapped,liveGlow=review||audio;
  if(!edgeSession&&(editing||group!=='Strip')&&(!liveGlow||stripFrame)){
   var geometry=W+'/'+H;
@@ -515,17 +357,8 @@ function guideArt(){
    c.save();c.globalAlpha=.27;
   }
   if(liveGlow||editing&&stripFrame)mapped=wallLight(c,stripFrame,editing?{...v,Segments:parts}:saved,true);
-// @else
- if(group!=='Strip'&&(!review||stripFrame)){
-  if(!wallLight)wallLight=createWallLight();
-  if(review&&stripFrame)wallLight(c,stripFrame,v,true);
-// @end
   else {
-// @if desktop
    var palette=scene?[]:color?['ff6879','6de2aa','639dff','f3ad84']:[1,0,1,2].map(function(i){return previewTheme.accents[i].slice(1);});
-// @else
-   var palette=scene?[]:color?['ff6879','6de2aa','639dff','f3ad84']:['9584dd','72d9e1','9584dd','72d9e1'];
-// @end
    var example=scene?scene.frame:'';
    palette.forEach(function(hex,i){
     var rgb=parseInt(hex,16);
@@ -537,11 +370,8 @@ function guideArt(){
    });
    wallLight(c,example,{TopCount:16,RightCount:8,BottomCount:16,LeftCount:8,StartCorner:'top-left',Offset:0});
   }
-// @if desktop
   if(desktop&&!stripFrame)c.restore();
-// @end
  }
-// @if desktop
  // Keep the bezel outside the sampled image, even at unusual aspect ratios.
  if(withStand&&!desktop){
   var base=Math.min(105,W*.55),metal=c.createLinearGradient(0,B,0,B+30);
@@ -558,118 +388,55 @@ function guideArt(){
  box(X,Y,W,H,screen);
  plate(193,B+1.6,14,1.3,.65,'#ffffff36');
  dot(X+W-8,B+2.3,.83,stripFrame?previewTheme.accents[0]:'#90929c');
-// @else
- box(181,214,38,22,'#595971');box(140,235,120,5,'#828298');
- box(38,34,324,186,'#080912');box(42,38,316,178,screen);
-// @end
  if(review){
   var selected=lighting&&el('Lighting')?el('Lighting').value:saved.Lighting;
   var outputMode=lighting||!group;
   var zoneText=activeZones+' active zone'+(activeZones===1?'':'s');
-// @if desktop
   var modeText=captureMode+(activeZones&&audioActive(saved)?' + audio':'');
-// @else
-  var modeText=captureMode+(activeZones&&saved.Lighting==='screen-audio'&&audioActive(saved)?' + audio':'');
-// @end
   var summary=modeText+(activeZones?' · '+zoneText:'');
-// @if desktop
   caption=previewOnly?'Local preview':stripFrame?'Live strip preview':'Strip preview';
-// @else
-  caption=stripFrame?'Live strip preview':'Strip preview';
-// @end
   detail=stripFrame?'Live edges · illustrated screen':previewState;
   if(color&&step){
    var patch=calibrationSteps()[step-1];
-// @if desktop
    label(patch[0],200,Y+12,13);
-// @else
-   label(patch[0],200,69,18);
-// @end
    if(patch[4]||patch[1]===4){
     var testRgb=[[160,0,0],[0,160,0],[0,0,160],[160,160,160],null,[160,104,72]][patch[1]-1];
-// @if desktop
     box(X+12,Y+23,W-24,H-45,swatch(testRgb[0],testRgb[1],testRgb[2],patch[1]<=3));
-// @else
-    box(63,84,274,81,swatch(testRgb[0],testRgb[1],testRgb[2],patch[1]<=3));
-// @end
    }else{
     var ticks=patch[1]===7?[25,50,100,203,400,1000]:[1,2,3,4,5,6];
     [64,96,128,160,200,248].forEach(function(y,i){
-// @if desktop
      if(patch[1]===7)y=referenceGray(ticks[i],v.Reference,v.HdrCurve);
      box(X+8+i*(W-16)/6,Y+22,(W-16)/6-2,H-56,swatch(y,y,y));
      label(String(ticks[i]),X+8+(i+.5)*(W-16)/6,B-25,10,'white',(W-16)/6-2);
-// @else
-     if(patch[1]===7)y=referenceGray(ticks[i],v.Reference);
-     box(57+i*48,83,45,80,swatch(y,y,y));
-     label(String(ticks[i]),79+i*48,175,13,'white');
-// @end
     });
    }
-// @if desktop
    label(patch[1]===7?'Simulated HDR · nits':patch[1]===5?'Dim to bright':patch[1]===6?'Warm peach':patch[1]===4?'Neutral white':patch[0]+' channel only',200,B-10,11,'#dad4e8');
-// @else
-   label(patch[1]===7?'Simulated HDR10 · nits':patch[1]===5?'Dim to bright':patch[1]===6?'Warm peach':patch[1]===4?'Neutral white':patch[0]+' channel only',200,193,14,'#dad4e8');
-// @end
    caption=patch[0]+' · '+step+' of '+lastStep();
    detail=summary+' · '+(stripFrame?'Live strip':previewState);
-// @if desktop
   }else if(audio||(outputMode&&audioActive(saved)&&(selected==='tv-audio'||(selected==='screen-audio'&&Number(inputs.AudioBlend.main.value)>0)||!sourcesFor(saved).picture))){
    meters();
    detail=selected!==saved.Lighting?'Apply this mode to update audio capture':!audioBands?'Waiting for audio levels':stripFrame?(previewOnly?'Local audio and color preview':'Live audio levels and strip colors'):previewState;
-// @else
-  }else if(audio||(outputMode&&(selected==='tv-audio'||(selected==='screen-audio'&&Number(inputs.AudioBlend.main.value)>0)))){
-   var combined=selected==='screen-audio';
-   if(combined){
-    c.font='600 16px system-ui';c.textAlign='center';c.fillStyle='#ede6ff';
-    c.fillText(summary,200,69,296);
-   }
-   meters(combined);
-   detail=selected!==saved.Lighting?'Apply this mode to update audio capture':!audioBands?'Waiting for audio levels':stripFrame?'Live audio levels and strip colors':previewState;
-// @end
   }else if(outputMode){
-// @if desktop
    screenIllustration();
    detail=stripFrame?(previewOnly?'Local colors · No frames sent to WLED':'Illustration from 48 live LED samples'):previewState;
-// @else
-   label(modeText,200,activeZones?109:133,19,'#d8c9fa');
-   if(activeZones)label(zoneText,200,150,25);
-   detail=stripFrame?'48 strip samples · refreshed every second':previewState;
-// @end
   }
-// @if desktop
   if(outputMode&&saved.Segments?.some(s=>s.source&&s.source!=='Follow main mode'))caption=stripFrame?'Live segment preview':'Segment preview';
   if(!showMeters)el('guideArt').setAttribute('aria-label',summary+' · '+caption);
   if(showMeters&&selected==='screen-audio'&&audioBands&&stripFrame)detail=summary+' · '+detail;
-// @else
-  el('guideArt').setAttribute('aria-label',summary+' · '+caption);
-// @end
  }else if(audio){
-// @if desktop
   meters();
   caption=!audioActive(v)?'Audio off':audioBands?'Live Mac audio':'Waiting for audio';
   detail=!audioActive(v)&&sourcesFor(v).combined&&!v.AudioBlend?'Raise audio intensity to enable accents.':
    audioBands?'2.4 s history · Current levels shown as percentages':'Play audio to see the band levels.';
-// @else
-  meters(v.Lighting==='screen-audio');
-  caption=!audioActive(v)?'Audio off':audioBands?'Live TV audio':'Waiting for audio';
-  detail=v.Lighting==='screen-audio'&&!v.AudioBlend?'Raise audio intensity to enable accents.':el('audioLevel').textContent;
-// @end
  }else{
-// @if desktop
   if(editing){
    screenIllustration();
    caption=stripFrame?'Live layout':'Layout preview';
    detail=parts.length?'Select an object in the preview and drag to move it.':'Add an object to see it here.';
   }else if(group==='Strip'){
    detail=drawTape(c,v,bounds);
-// @else
-  if(group==='Strip'){
-   detail=drawTape(c,v);
-// @end
    caption='Strip layout';
   }else{
-// @if desktop
    if(edgeSession){
     box(X,Y,W,H,screen);
     caption='Live screen edges';
@@ -690,36 +457,46 @@ function guideArt(){
     label(edgeImage?'Center excluded':!sourcesFor(saved).picture?'Audio only':'Waiting for capture',locked?210:200,C,12,previewTheme.text,pill-(locked?40:12));
    }else illustratedScreen();
    if(capture&&!edgeSession){
-// @else
-   illustratedScreen();
-   if(capture){
-// @end
     caption=scene.caption+' preview';
     detail=scene.detail;
-// @if desktop
    }else if(edgeSession){
     el('guideArt').setAttribute('aria-label',caption);
-// @end
    }else if(color){
     caption='Color preview';
     detail=hdrAvailable(v)?'HDR highlights above · Shadow detail below':'Shadow detail below';
    }else{
     caption='Controller connection';
-// @if desktop
     detail='Use the same network as your Mac.';
-// @else
-    detail='Use the same network as your TV.';
-// @end
    }
   }
-// @if desktop
   if(!edgeSession)el('guideArt').setAttribute('aria-label',caption+' illustration');
-// @else
-  el('guideArt').setAttribute('aria-label',caption+' illustration');
-// @end
  }
-// @if desktop
  if(capture&&!review&&!edgeSession)detail=pwLabel()+' · '+detail;
+ var cut=edgeSession&&edgeImage&&edgeImage.offset?[...edgeImage.offset,edgeImage.width,edgeImage.height]:review?liveBars:[captureInfo.columns,captureInfo.rows,1,1];
+ var cutX=cut&&cut[2]?cut[0]/cut[2]:0,cutY=cut&&cut[3]?cut[1]/cut[3]:0;
+ if((review&&outputMode||capture)&&!step&&!editing&&sourcesFor(saved).picture&&(cutX||cutY)){
+  var bx=W*cutX,by=H*cutY,edge=previewTheme.accents[0];
+  var where=cutX&&cutY?'All sides':cutX?'Left + right':'Top + bottom';
+  c.save();
+  c.beginPath();c.rect(X,Y,W,H);c.clip();
+  if(bx){box(X,Y,bx,H,'#03040be8');box(X+W-bx,Y,bx,H,'#03040be8');}
+  if(by){box(X,Y,W,by,'#03040be8');box(X,B-by,W,by,'#03040be8');}
+  c.strokeStyle=edge;c.lineWidth=1.25;
+  c.beginPath();
+  if(bx)for(var x of [X+bx,X+W-bx]){c.moveTo(x,Y+by);c.lineTo(x,B-by);}
+  if(by)for(var y of [Y+by,B-by]){c.moveTo(X+bx,y);c.lineTo(X+W-bx,y);}
+  c.stroke();
+  var tagW=Math.min(W-6,136),tagY=Y+Math.min(13,H/4);
+  plate(200-tagW/2,tagY-9,tagW,18,9,'#080b17f2',edge+'70');
+  var pixels=cut[2]>1?Math.max(cut[0],cut[1]):Math.round(Math.max(cutX*scaledSize(size,v.CaptureScale).width,cutY*scaledSize(size,v.CaptureScale).height));
+  if(bx&&by){
+   var axes=cut[2]>1?{width:cut[2],height:cut[3]}:scaledSize(size,v.CaptureScale);
+   pixels=Math.round(cutX*axes.width)+' px · ↕ '+Math.round(cutY*axes.height);
+  }
+  label((bx&&by?'↔ ':where+' · ')+pixels+' px',200,tagY,11,edge,tagW-10);
+  c.restore();
+  detail+=' · Black bars excluded · '+where+' · '+pixels+' px';
+ }
  function pwLabel(){
   var target=scaledSize(size,v.CaptureScale);
   return target.width+' × '+target.height+' · '+ratioText(size.width,size.height)+' · '+v.SendHz+' fps target';
@@ -731,8 +508,7 @@ function guideArt(){
   art.setAttribute('aria-label',caption+' · '+names);
   if(!editing)detail+=(stripFrame?' · ':' · Illustrated layout · ')+names;
  }
- el('guideArt').setAttribute('aria-description',size.width+' × '+size.height+' · '+ratioText(size.width,size.height));
-// @end
+ el('guideArt').setAttribute('aria-description',size.width+' × '+size.height+' · '+ratioText(size.width,size.height)+(where?' · Black bars excluded · '+where+' · '+pixels+' px':''));
  el('artTitle').textContent=caption;el('artDetail').textContent=detail;
 }
 

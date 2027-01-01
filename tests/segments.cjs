@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { segmentError, deskPreset, wireIndex } = require('../desk')
+const { segmentError, deskPreset, wireIndex } = require('../ui/desk')
 const strip={TopCount:173,BottomCount:224,RightCount:49,LeftCount:49,
  StartCorner:'bottom-left',Direction:'reverse',Offset:0}
 
@@ -36,7 +36,7 @@ test('Segments are bounded and exclusive on the same edge',()=>{
   assert.ok(segmentError([{...base,...patch}],strip))
 })
 test('Desk, cabinets and monitor use a shared scale and accept fractional inches',()=>{
- const {sceneScale}=require('../desk')
+ const {sceneScale}=require('../ui/desk')
  const layout=deskPreset(strip)
  layout[1].inches=10.5
  assert.equal(segmentError(layout,strip),'')
@@ -49,7 +49,7 @@ test('Desk, cabinets and monitor use a shared scale and accept fractional inches
  assert.ok(segmentError(layout,strip))
 })
 test('Fitting speakers to corners preserves wiring and tracks the rear edge',()=>{
- const {fitCorners,cornerPosition}=require('../desk')
+ const {fitCorners,cornerPosition}=require('../ui/desk')
  const list=deskPreset(strip)
  const wiring=()=>list.map(({edge,start,count,mode})=>[edge,start,count,mode])
  const before=wiring()
@@ -69,7 +69,7 @@ test('Fitting speakers to corners preserves wiring and tracks the rear edge',()=
   assert.ok(segmentError([{...list[1],...patch}],strip))
 })
 test('Stand width and base remain independent of placement and wiring',()=>{
- const {standGeometry,standStyle,fitCorners}=require('../desk')
+ const {standGeometry,standStyle,fitCorners}=require('../ui/desk')
  const list=deskPreset(strip)
  const speaker=list[1]
  Object.assign(speaker,{stem:40,base:true,mount:'Free'})
@@ -81,7 +81,7 @@ test('Stand width and base remain independent of placement and wiring',()=>{
   assert.ok(segmentError([{...speaker,...patch}],strip))
 })
 test('Segment overrides capture only active inputs and picture edges',()=>{
- const {lightingPlan}=require('../desk')
+ const {lightingPlan}=require('../ui/desk')
  const Segments=deskPreset(strip)
  const v={...strip,Top:true,Right:true,Bottom:true,Left:true,Lighting:'screen',AudioBlend:0,Segments}
  assert.equal(lightingPlan(v).mode,'screen')

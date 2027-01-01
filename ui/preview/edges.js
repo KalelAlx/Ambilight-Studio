@@ -14,16 +14,10 @@ function previewRgb(v,r,g,b,primary){
  var scale=peak>220&&Math.max.apply(null,gains)>100?(255-1225/(peak-185))/peak:1;
  return relativeToWhite(rgb.map(function(x){return x*scale;}),saved);
 }
-// @if desktop
 function referenceGray(nits,reference,curve){
  var light=nits/Math.max(1,reference),knee=curve==='detail'?.4:curve==='clip'?1:.75;
  var x=light<=knee?light:1-(1-knee)*(1-knee)/(light+1-2*knee);
  return Math.round(255*(x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055));
-// @else
-function referenceGray(nits,reference){
- var light=nits/Math.max(1,reference);
- return Math.round(255*Math.pow(light<=.8?light:1-.04/(light-.6),1/2.4));
-// @end
 }
 // The example starts as RGB artwork. Convert to limited-range video samples
 // before applying the same four-read rules as Colour.AggregateSamples.
@@ -121,7 +115,6 @@ function edgeColor(colors,method,sampler){
  return null;
 }
 var zoneLayout='';
-// @if desktop
 function closeEdges(){
  if(edgeSession){
   edgeSession.close();
@@ -132,7 +125,8 @@ function closeEdges(){
 function edgePreviewRects(frame,bounds){
  var {x,y,w,h}=bounds;
  var d=frame.band*w/frame.width;
- return [[x,y,w,d],[x+w-d,y,d,h],[x,y+h-d,w,d],[x,y,d,h]];
+ var [left,top]=frame.offset||[0,0],dx=left*w/frame.width,dy=top*h/frame.height;
+ return [[x,y+dy,w,d],[x+w-d-dx,y,d,h],[x,y+h-d-dy,w,d],[x+dx,y,d,h]];
 }
 function decodeEdge(data,i,frame){
  if(!data)return null;
@@ -166,7 +160,7 @@ function streamEdges(){
    var frame=JSON.parse(session.latest);
    if(!frame){edgeImage=null;guideArt();return;}
    var same=edgeImage&&frame.width===edgeImage.width&&frame.height===edgeImage.height&&
-    frame.band===edgeImage.band&&frame.edges.every(function(data,i){return !!data===!!edgeImage.edges[i];});
+    String(frame.offset)===String(edgeImage.offset)&&frame.band===edgeImage.band&&frame.edges.every(function(data,i){return !!data===!!edgeImage.edges[i];});
    frame.edges=frame.edges.map(function(data,i){return decodeEdge(data,i,frame);});
    edgeImage=frame;
    // The monitor and caption only need a redraw when the geometry changes.
@@ -187,6 +181,5 @@ el('liveEdges').onclick=function(){
 document.addEventListener('visibilitychange',function(){
  if(document.hidden&&edgeSession){closeEdges();guideArt();}
 });
-// @end
 el('zoneIndex').oninput=function(){guideArt();};
 el('zoneInspect').ontoggle=function(){if(activeGroup==='Capture')guideArt();};

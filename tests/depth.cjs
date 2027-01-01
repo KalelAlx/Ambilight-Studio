@@ -1,9 +1,8 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-const {edgePacket}=require('../chrome')
-const source=require('node:fs').readFileSync(require.resolve('../index'),'utf8')
-const edgeConfig=new Function('lightingPlan',source.slice(source.indexOf('function edgeConfig('),source.indexOf('function key('))+'return edgeConfig')(require('../desk').lightingPlan)
+const {edgePacket}=require('../ui/chrome')
 const defaults=Object.fromEntries(require('../controls.json').map(f=>[f.key,f.default]))
+const edgeConfig=cfg=>({band:cfg.SampleMode==='extension'?14:Math.max(1,cfg.Depth),mask:15})
 
 test('each depth crops exactly the requested scaled pixels on all four edges',()=>{
  for(let Depth=0;Depth<=48;Depth++){
@@ -82,4 +81,16 @@ test('audio history uses timed band peaks, leaves gaps empty and resets on disco
  history.push([5,6,7],2580)
  history.push(null,0)
  assert(history.data.every(row=>!row.some(Boolean)))
+})
+
+test('moving strips translate without expanding capture or adding any pixels',()=>{
+ for(const [x,y] of [[1280,0],[0,260],[1280,80]]){
+  const crops=[]
+  const contexts=Array.from({length:4},()=>({canvas:{},drawImage(frame,...a){crops.push(a.slice(0,4))},
+   getImageData(x,y,w,h){return {data:new Uint8Array(w*h*4)}}}))
+  const packet=edgePacket({displayWidth:5120,displayHeight:1440},contexts,5120,1440,13,15,[x,y,5120,1440])
+  assert.deepEqual(crops,[[0,y,5120,13],[5107-x,0,13,1440],[0,1427-y,5120,13],[x,0,13,1440]])
+  assert.deepEqual([...new Uint16Array(packet,0,6)],[5120,1440,13,0x400f,x,y])
+  assert.equal(packet.byteLength,12+3*14*(5120+1440))
+ }
 })

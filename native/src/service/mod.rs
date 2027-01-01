@@ -19,6 +19,7 @@ use tokio::sync::{mpsc, watch};
 mod capture;
 mod config;
 mod mqtt;
+mod network;
 mod routes;
 mod wled;
 use config::{plan, Config};
@@ -119,6 +120,9 @@ struct App {
     serial: Arc<tokio::sync::Mutex<()>>,
     epoch: u64,
     probe: u64,
+    route: V,
+    next_ports: u64,
+    dual: bool,
     state_only: bool,
     next_check: u64,
     checking: bool,
@@ -178,7 +182,28 @@ impl App {
         } else {
             self.message.clone()
         };
-        json!({"state":self.status,"stdout":text,"powerStatus":self.power,"canTryOutput":self.job.is_some()&&!self.off&&!self.output&&self.misses>0&&self.cfg.v["Sync"]==true,"unconfirmed":self.manual,"source":if self.browser.is_some(){"chrome"}else{"mac"},"display":self.display,"displays":self.displays,"preferred":self.preferred,"sharedSize":self.shared_size,"maxFPS":self.cfg.max(),"controls":controls,"mqtt":self.mqtt,"hdrFallback":self.hdr_failed&&self.wants_hdr(),"health":self.health.snapshot(&self.cfg.v["Wled"])})
+        let mut health = self.health.snapshot(&self.cfg.v["Wled"]);
+        let network = if self.route.is_null() {
+            V::Null
+        } else {
+            json!({"label":self.route["label"],"name":"ESP32","ip":self.route["ip"]})
+        };
+        health["network"] = network.clone();
+        health["dual"] = self.dual.into();
+        health["preference"] = self.cfg.v["NetworkInterface"].clone();
+        let active = if !self.output || self.cfg.v["Sync"] != true || self.job.is_none() {
+            V::Null
+        } else if self.cfg.ports.is_null() {
+            network.clone()
+        } else {
+            let confirmed = json_file("runtime/active-route");
+            if confirmed == self.route["ip"] {
+                network
+            } else {
+                V::Null
+            }
+        };
+        json!({"network":active,"state":self.status,"stdout":text,"powerStatus":self.power,"canTryOutput":self.cfg.v["NetworkInterface"]=="auto"&&self.cfg.ports.is_null()&&self.job.is_some()&&!self.off&&!self.output&&self.misses>0&&self.cfg.v["Sync"]==true,"unconfirmed":self.manual,"source":if self.browser.is_some(){"chrome"}else{"mac"},"display":self.display,"displays":self.displays,"preferred":self.preferred,"sharedSize":self.shared_size,"maxFPS":self.cfg.max(),"controls":controls,"mqtt":self.mqtt,"hdrFallback":self.hdr_failed&&self.wants_hdr(),"health":health})
     }
     fn change(&mut self, cfg: Config) -> Result<(), String> {
         cfg.save()?;
@@ -188,6 +213,14 @@ impl App {
             remove("calibration")
         }
         if old.v["Wled"] != self.cfg.v["Wled"] {
+            self.next_ports = 0;
+            self.dual = false;
+        }
+        if old.ports != self.cfg.ports
+            || ["Wled", "NetworkInterface"]
+                .iter()
+                .any(|k| old.v[*k] != self.cfg.v[*k])
+        {
             self.reset();
             self.health = Default::default();
             self.probe = 0;
@@ -308,6 +341,9 @@ pub async fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         serial: Default::default(),
         epoch: 0,
         probe: 0,
+        route: V::Null,
+        next_ports: 0,
+        dual: false,
         state_only: false,
         next_check: 0,
         checking: false,

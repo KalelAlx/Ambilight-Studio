@@ -17,18 +17,22 @@ function packFrame(rgb,w,h){
  return data.buffer
 }
 // Chrome supplies the selected surface. Only crop rectangles enter JS pixel buffers.
-function edgePacket(frame,contexts,w,h,band,mask){
+function edgePacket(frame,contexts,w,h,band,mask,crop=[]){
+ const valid=crop[2]===w&&crop[3]===h&&Number.isInteger(crop[0])&&Number.isInteger(crop[1])&&crop[0]>=0&&crop[1]>=0&&crop[0]<=w*.46&&crop[1]<=h*.46
+ const [x,y]=valid?crop:[0,0],extra=x||y?4:0
  const span=[w,h,w,h].reduce((sum,n,i)=>sum+((mask>>i)&1)*n,0)
  const packed=band+(band&1)
- const packet=new Uint8Array(8+span*packed*3/2)
- new Uint16Array(packet.buffer,0,4).set([w,h,band,mask])
- let offset=8
+ const packet=new Uint8Array(8+extra+span*packed*3/2)
+ new Uint16Array(packet.buffer,0,4).set([w,h,band,mask|(extra?0x4000:0)])
+ if(extra)new Uint16Array(packet.buffer,8,2).set([x,y])
+ let offset=8+extra
  for(let i=0;i<4;i++){
   if(!(mask&(1<<i)))continue
   const ctx=contexts[i],cw=i%2?packed:w,ch=i%2?h:packed
   if(ctx.canvas.width!==cw||ctx.canvas.height!==ch){ctx.canvas.width=cw;ctx.canvas.height=ch}
   const sw=i%2?band*frame.displayWidth/w:frame.displayWidth,sh=i%2?frame.displayHeight:band*frame.displayHeight/h
-  ctx.drawImage(frame,i===1?frame.displayWidth-sw:0,i===2?frame.displayHeight-sh:0,sw,sh,0,0,cw,ch)
+  const dx=x*frame.displayWidth/w,dy=y*frame.displayHeight/h
+  ctx.drawImage(frame,i===1?frame.displayWidth-sw-dx:i===3?dx:0,i===2?frame.displayHeight-sh-dy:i===0?dy:0,sw,sh,0,0,cw,ch)
   const bytes=new Uint8Array(packFrame(ctx.getImageData(0,0,cw,ch).data,cw,ch),4)
   packet.set(bytes,offset);offset+=bytes.length
  }
@@ -79,7 +83,7 @@ else (()=>{
     }
     const {width:w,height:h}=scaledSize(source,s.scale)
     if(w>8192||h>8192||w*h>8192*4320)throw Error('Choose a smaller capture resolution and apply it before sharing.')
-    const buffer=edgePacket(frame,contexts,w,h,s.band,s.mask)
+    const buffer=edgePacket(frame,contexts,w,h,s.band,s.mask,s.crop)
     if(s.ws.readyState===1)s.ws.send(buffer)
    }finally{frame.close()}
   }
@@ -116,6 +120,7 @@ else (()=>{
    ws.onmessage=({data})=>{
     const config=JSON.parse(data)
     if(config.audio&&!media.getAudioTracks().length)note.textContent='Share again with audio to activate audio segments.'
+    s.crop=config.crop
     s.scale=config.scale
     s.band=config.band;s.mask=config.mask;s.audio=config.audio
     track.enabled=!!s.mask

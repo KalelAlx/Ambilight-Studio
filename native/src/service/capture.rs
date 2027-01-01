@@ -6,16 +6,28 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 
 // Never splice a partial NV12 or PCM record into the next helper's stream.
 fn relay(mut src: impl Read, dst: &Mutex<impl Write>) -> io::Result<()> {
-    let mut buf = vec![0; 8];
+    let mut buf = vec![0; 12];
     loop {
         src.read_exact(&mut buf[..4])?;
-        let size = if buf[..4] == [0; 4] {
-            1924
+        let (start, size) = if buf[..4] == [0; 4] {
+            (4, 1924)
+        } else if buf[..4] == [255; 4] {
+            (4, 28)
         } else {
             src.read_exact(&mut buf[4..8])?;
-            video_size(&buf).ok_or(io::ErrorKind::InvalidData)?
+            // The optional coordinates precede NV12. Never validate against
+            // the previous record's pixels in the reusable buffer.
+            let start = if buf[7] & 0x40 != 0 {
+                src.read_exact(&mut buf[8..12])?;
+                12
+            } else {
+                8
+            };
+            (
+                start,
+                video_size(&buf[..start]).ok_or(io::ErrorKind::InvalidData)?,
+            )
         };
-        let start = if buf[..4] == [0; 4] { 4 } else { 8 };
         if buf.len() < size {
             buf.resize(size, 0);
         }
@@ -82,7 +94,8 @@ impl App {
         let hdr = self
             .wants_hdr()
             .then(|| json!([v["Reference"], v["HdrCurve"]]));
-        json!([hdr, plan(v), v["Wled"]])
+        // Reset strip coordinates even when a static desktop emits no frames.
+        json!([hdr, plan(v), v["Wled"],v["Bars"]])
     }
     pub fn close_job(&mut self) {
         self.job = None;
@@ -90,6 +103,7 @@ impl App {
         self.strip.send_replace("null".into());
         self.rates = [0; 2];
         for f in [
+            "active-route",
             "strip-fps",
             "preview-fps",
             "preview.b64",
@@ -104,6 +118,7 @@ impl App {
         self.checking = false;
         self.next_check = 0;
         self.close_job();
+        self.route = V::Null;
         remove("output-target");
         remove("capture-heartbeat");
         self.misses = 0;
@@ -117,7 +132,8 @@ impl App {
     pub fn action(&mut self, a: &str) -> Result<V, String> {
         match a {
             "try-output" => {
-                if self.job.is_none()
+                if self.cfg.v["NetworkInterface"] != "auto" || !self.cfg.ports.is_null()
+                    || self.job.is_none()
                     || self.off
                     || self.output
                     || self.misses == 0
@@ -168,7 +184,8 @@ impl App {
         } else {
             0
         };
-        host.arg("--capture")
+        host.stdin(Stdio::piped())
+            .arg("--capture")
             .arg(strv(&p["mode"]))
             .arg(audio.to_string())
             .arg(v["CaptureScale"].to_string())
@@ -236,6 +253,14 @@ impl App {
             "studio-engine"
         }));
         cmd.args(["--status-dir", "runtime", "--target", strv(&v["Wled"])]);
+        if self.cfg.v["NetworkInterface"] != "auto" || !self.cfg.ports.is_null() {
+            cmd.args([
+                "--ethernet-target",
+                strv(&self.cfg.ports["ethernet"]),
+                "--wifi-target",
+                strv(&self.cfg.ports["wifi"]),
+            ]);
+        }
         let mut capture = if self.browser.is_none() {
             Some(self.helper_process(&p, hdr)?)
         } else {
@@ -285,11 +310,32 @@ impl App {
         std::thread::spawn(move || {
             for line in BufReader::new(stdout).lines().map_while(Result::ok) {
                 let Some(app) = weak.upgrade() else { break };
-                let s = app.lock().unwrap();
+                let mut s = app.lock().unwrap();
                 if s.job.as_ref().is_none_or(|j| j.engine.id() != pid) {
                     break;
                 }
-                if let Some(event) = line.strip_prefix('!') {
+                if let Some(cmd) = line.strip_prefix('C') {
+                    let args: Vec<usize> = cmd
+                        .split_whitespace()
+                        .filter_map(|v| v.parse().ok())
+                        .collect();
+                    if let [x, y, w, h] = args[..] {
+                        if w > 8192 || h > 8192 || x > w * 46 / 100 || y > h * 46 / 100 {
+                            continue;
+                        }
+                        if s.cfg.v["Bars"]==false && (x!=0 || y!=0) {continue;}
+                        if s.browser.is_some() {
+                            s.chrome.send_modify(|p| p["crop"] = json!(args));
+                        } else if let Some(input) = s
+                            .job
+                            .as_mut()
+                            .and_then(|j| j.capture.as_mut())
+                            .and_then(|p| p.stdin.as_mut())
+                        {
+                            let _ = writeln!(input, "{cmd}");
+                        }
+                    }
+                } else if let Some(event) = line.strip_prefix('!') {
                     s.log(event)
                 } else if line.starts_with("S{") && s.strip.receiver_count() > 0 {
                     s.strip.send_replace(line[1..].to_owned());
@@ -331,6 +377,15 @@ impl App {
         self.retry = if denied { u64::MAX } else { now() + 1500 }
     }
     fn tick(&mut self, app: &Shared, heartbeat: bool) {
+        if private(strv(&self.cfg.v["Wled"])) && now() >= self.next_ports {
+            self.next_ports = now() + 30000;
+            tokio::spawn(network::detect(
+                app.clone(),
+                self.client.clone(),
+                strv(&self.cfg.v["Wled"]).to_owned(),
+                self.cfg.ports.clone(),
+            ));
+        }
         if !self.enabled || now() < self.retry {
             return;
         }
@@ -375,6 +430,7 @@ impl App {
                 && !read("runtime/rate.txt").contains("HDR EDR")
         {
             let note = job.diagnostic.lock().unwrap().clone();
+            let stalled = note.starts_with("Edge pipeline stalled");
             self.fail(
                 if !note.is_empty() {
                     note
@@ -383,7 +439,7 @@ impl App {
                 } else {
                     "No HDR edges received".into()
                 },
-                hdr,
+                hdr && !stalled,
             );
             return;
         }
@@ -415,6 +471,7 @@ impl App {
                 self.client.clone(),
                 strv(&self.cfg.v["Wled"]).into(),
                 self.state_only,
+                strv(&self.cfg.v["NetworkInterface"]).into(),
             ));
         }
     }
@@ -437,7 +494,7 @@ fn header(data: &[u8]) -> Option<(usize, usize)> {
     if w == 0 {
         return (h == 0 && data.len() == 1924).then_some((0, 0));
     }
-    (video_size(data)? == data.len() && word(6) <= 15).then(|| (word(4), word(6)))
+    (video_size(data)? == data.len() && word(6) < 32768).then(|| (word(4), word(6) & 15))
 }
 fn video_size(data: &[u8]) -> Option<usize> {
     let word = |i: usize| u16::from_le_bytes([data[i], data[i + 1]]) as usize;
@@ -453,7 +510,11 @@ fn video_size(data: &[u8]) -> Option<usize> {
     {
         return None;
     }
-    let (d, m) = (word(4), word(6) & 0x7fff);
+    let (d, m) = (word(4), word(6) & 0x3fff);
+    let extra = if word(6) & 0x4000 != 0 { 4 } else { 0 };
+    if extra != 0 && (data.len() < 12 || word(8) > w * 46 / 100 || word(10) > h * 46 / 100) {
+        return None;
+    }
     let span: usize = [w, h, w, h]
         .iter()
         .enumerate()
@@ -461,7 +522,7 @@ fn video_size(data: &[u8]) -> Option<usize> {
         .map(|(_, x)| x)
         .sum();
     ((1..=48).contains(&d) && (1..=15).contains(&m))
-        .then(|| 8 + span * d.next_multiple_of(2) * 3 / 2)
+        .then(|| 8 + extra + span * d.next_multiple_of(2) * 3 / 2)
 }
 pub async fn share(app: Shared, mut socket: WebSocket) {
     let (id, mut config) = {
@@ -554,15 +615,49 @@ mod tests {
         video[..8].copy_from_slice(&[64, 1, 180, 0, 13, 0, 1, 128]);
         let audio = vec![0; 1924];
         let output = Mutex::new(Vec::new());
-        for data in [&video, &audio] {
+        let report = vec![255; 28];
+        for data in [&video, &audio, &report] {
             for end in [1, 4, 8, data.len() - 1] {
                 assert!(relay(&data[..end], &output).is_err());
                 assert!(output.lock().unwrap().is_empty());
             }
         }
-        let records = [video.clone(), audio, video].concat();
+        let records = [video.clone(), report, audio, video].concat();
         assert!(relay(records.as_slice(), &output).is_err());
         assert_eq!(output.into_inner().unwrap(), records);
+    }
+    #[test]
+    fn relay_reads_fresh_offsets_on_fullscreen_changes() {
+        // Old pixel bytes (0x8080) are never valid offsets.
+        let mut frame = vec![128; 8 + (320 + 180) * 16 * 3];
+        frame[..8].copy_from_slice(&[64, 1, 180, 0, 16, 0, 15, 0]);
+        let mut records = frame.clone();
+        frame[7] = 64;
+        for (x, y) in [(80u16, 0u16), (80, 30), (0, 30), (0, 0)]
+            .into_iter()
+            .cycle()
+            .take(100)
+        {
+            records.extend_from_slice(&frame[..8]);
+            records.extend_from_slice(&x.to_le_bytes());
+            records.extend_from_slice(&y.to_le_bytes());
+            records.extend_from_slice(&frame[8..]);
+            records.extend_from_slice(&[0; 1924]);
+        }
+        let out = Mutex::new(Vec::new());
+        assert_eq!(
+            relay(records.as_slice(), &out).unwrap_err().kind(),
+            io::ErrorKind::UnexpectedEof
+        );
+        assert!(out.into_inner().unwrap() == records);
+        let mut bad = frame[..8].to_vec();
+        bad.extend_from_slice(&[80, 0, 90, 0]);
+        let out = Mutex::new(Vec::new());
+        assert_eq!(
+            relay(bad.as_slice(), &out).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert!(out.into_inner().unwrap().is_empty());
     }
     #[test]
     fn chrome_validation() {

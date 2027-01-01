@@ -1,8 +1,6 @@
 function draw(data){
-// @if desktop
  if(pillPreview){data.values.UiView='simple';data.values.SetupDone=true;}
  setupThemes(data);
-// @end
  el('version').textContent=data.version?'v'+data.version:'';
  fields=data.fields.filter(function(f){return !f.hidden&&f.key!=='Sync';});saved=data.values;var sections={};
  fields.forEach(function(f){
@@ -20,12 +18,8 @@ function draw(data){
    tab.onclick=function(){
     activeGroup=f.group;setView();
    };}
-// @if desktop
   if(f.group==='Strip'&&!section.id){section.id='stripSection';setupDesigner(section);section.appendChild(el('edgeMap'));}
   if(f.key==='CaptureScale')section.appendChild(el('sourceControls'));
-// @else
-  if(f.group==='Strip'&&!section.id){section.id='stripSection';section.appendChild(el('edgeMap'));}
-// @end
   if(f.key==='AudioSensitivity')addSound(section);
   if(f.key==='Saturation')addCalibration(section);
   if(f.key==='Blend')addProfiles(section);
@@ -53,11 +47,7 @@ function draw(data){
    };
   }
   var right=node('div',row);right.className='inputs';var i={field:f,heading:heading};inputs[f.key]=i;
-// @if desktop
   if(f.type==='count'){i.main=node('input',right);i.main.type='number';i.main.min=f.min;i.main.max=f.max;i.main.step=f.step||1;i.main.required=true;}
-// @else
-  if(f.type==='count'){i.main=node('input',right);i.main.type='number';i.main.min=f.min;i.main.max=f.max;i.main.required=true;}
-// @end
   else if(f.type==='toggle'){i.main=node('input',right);i.main.type='checkbox';}
   else if(f.type==='color'){i.main=node('input',right);i.main.type='color';}
   else if(f.type==='ipv4'){i.main=node('input',right);i.main.type='text';i.main.inputMode='decimal';i.main.autocomplete='off';i.main.pattern='(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?:\\.(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])){3}';i.main.required=true;}
@@ -68,11 +58,7 @@ function draw(data){
     (f.choices||Object.keys(f.options)).forEach(function(k){
      var o=node('option',i.main,f.options?f.options[k]:k);o.value=k;
      var card=node('button',cards);card.type='button';card.className='mode-card';card.dataset.value=k;icon(card,k);
-// @if desktop
      node('strong',card,f.options[k]);node('small',card,k==='screen'?'Picture colors':k==='screen-audio'?'Picture + live audio':'Live Mac audio');
-// @else
-     node('strong',card,f.options[k]);node('small',card,k==='screen'?'Picture colors':k==='screen-audio'?'Picture + live audio':'Live TV audio');
-// @end
      card.onclick=function(){i.main.value=k;change();cards.querySelectorAll('.mode-card').forEach(function(c){c.setAttribute('aria-pressed',String(c.dataset.value===i.main.value));c.classList.toggle('selected',c.dataset.value===k);});};
     });
     cards.querySelectorAll('.mode-card').forEach(function(c){c.setAttribute('aria-pressed',String(c.dataset.value===i.main.value));c.classList.toggle('selected',c.dataset.value===saved.Lighting);});
@@ -87,13 +73,8 @@ function draw(data){
   i.main.id=f.key;
 // @ui components/more-controls.js
   if(f.key==='Wled'){
-// @if desktop
    addDiscovery(right,i.main);
    addHealth(section);
-// @else
-   i.main.required=false;i.main.placeholder='Private IPv4 address';
-   addDiscovery(right,i.main);addHealth(section);
-// @end
    i.main.oninput=change;
   } else {
    if(i.range)i.main.oninput=function(){i.range.value=i.main.value;change();};
@@ -122,11 +103,7 @@ function draw(data){
  // Paused Sync redraws the preview, which needs every input to exist first.
  fill(saved);updateSync(saved.Sync);el('defaults').disabled=false;
  if(saved.SetupDone===false)beginGuide();
-// @if desktop
  if(!pillPreview&&saved.Wled!=='127.0.0.1'){
-// @else
- if(saved.Wled){
-// @end
   var addr=saved.Wled;
   guidePost('wled-probe',{address:addr}).then(function(info){if(el('Wled').value===addr&&!el('connectionResult').textContent)el('connectionResult').textContent=describeOutputs(info);}).catch(function(){});
  }
@@ -136,35 +113,19 @@ var setupSteps=[
  {title:'Connect your WLED controller',groups:['Connections'],keys:['Wled','Protocol'],help:'Find WLED or enter its address. Keep DDP unless you use DNRGB. Turn on WLED to start capture.'},
  {title:'Map your strip',groups:['Strip'],check:true,help:'Match the lights to the front view. The arrow marks LED 1 and strip direction. Count LEDs even on disabled edges.'},
  {title:'Choose your lighting',groups:['Lighting'],help:'Choose what drives the lights. Try Zen for softer transitions or Custom to tune the sliders.'},
-// @if desktop
  {title:'Choose picture capture',groups:['Capture'],keys:['CaptureScale','SendHz','Bars','SampleMode','Depth'],help:'Choose the Mac display or share from Chrome. Select the resolution and frame rate for picture sync.'},
  {title:'Tune the sound response',groups:['Mac audio'],help:'Play music or a video with sound. Choose a lighting effect and adjust sensitivity. In combined mode, raise audio intensity to make accents more visible.'},
-// @else
- {title:'Choose picture capture',groups:['Capture'],keys:['Source','Bars','Hdr','Fallback'],help:'Start with full picture and fallback. Use the TV sampler if full picture is unavailable.'},
- {title:'Tune the sound response',groups:['TV audio'],help:'Play music or a video with sound. Choose a lighting effect and adjust sensitivity. In combined mode, raise audio intensity to make accents more visible.'},
-// @end
  {title:'Calibrate the colors',groups:['Color'],help:'Choose Camera, Presets or Manual. Preview the colors on the strip before saving.'},
  {title:'Review your setup',groups:[],review:true,help:'Check your strip output. Go back to adjust a step or finish to return to settings.'}
 ];
 function guidePage(){return guidePages[page];}
 function pagesFor(v){
  return setupSteps.filter(function(item){
-// @if desktop
   return !(item.groups[0]==='Capture'&&!sourcesFor(v).picture||item.groups[0]==='Mac audio'&&!sourcesFor(v).audio);
-// @else
-  return !(item.groups[0]==='Capture'&&v.Lighting==='tv-audio'||item.groups[0]==='TV audio'&&v.Lighting==='screen');
-// @end
  });
 }
 var needsCapture=false,stripFrame='',audioBands=null;
-// @if desktop
 var previewOnly=false,previewState='Waiting for output…',captureMode='Connecting…',activeZones=0;
 // Only confirmed display signal changes affect Follow display. Runtime capture can
-// @else
-var previewState='Waiting for output…',captureMode='Connecting…',activeZones=0;
-// Only confirmed TV signal changes affect Follow TV. Runtime capture can
-// @end
 // fall back independently of the layout being edited.
-// @if desktop
 var sourceMode='mac',displayInfo=null,sharedSize=null,actualFPS=null;
-// @end

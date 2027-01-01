@@ -42,6 +42,7 @@ fn every_edge_mask() {
     for mask in 1..16 {
         for depth in [1, 13, 48] {
             let f = Format {
+                offset: [0, 0],
                 w: 320,
                 h: 180,
                 depth,

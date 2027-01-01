@@ -7,9 +7,7 @@ function renderGuide(v){
  el('guideTitle').textContent=item.title;
  el('guideHelp').textContent=item.groups[0]==='Lighting'&&v.Lighting==='tv-audio'?'Set the brightness, then choose how the lights respond to sound.':item.help;
  document.body.classList.toggle('mapping',!!item.check);
-// @if desktop
  el('designer').hidden=true;
-// @end
  el('edgeMap').hidden=!item.check;
  var host=item.check?el('edgeMap'):el('walk');
  if(el('visual').parentNode!==host)host.appendChild(el('visual'));
@@ -26,20 +24,12 @@ function renderGuide(v){
   entry('Wiring',inputs.Direction.field.options[v.Direction]);
   entry('Lighting',inputs.Lighting.field.options[v.Lighting]);
   entry('Brightness',v.Brightness+'%');
-// @if desktop
   if(sourcesFor(v).picture)entry('Capture',sourceMode==='chrome'?'Chrome share':'Mac display');
-// @else
-  if(v.Lighting!=='tv-audio')entry('Capture',inputs.Source.field.options[v.Source]);
-// @end
   if(audioActive(v))entry('Audio sensitivity',v.AudioSensitivity+'%');
  }
  guideArt();
  document.querySelector('.capture').hidden=!needsCapture||page===0;
-// @if desktop
  document.querySelector('.metrics').hidden=!item.review&&item.groups[0]!=='Mac audio';
-// @else
- document.querySelector('.metrics').hidden=!item.review&&item.groups[0]!=='TV audio';
-// @end
 }
 function guidePost(path,body){
  return request(path,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
@@ -69,15 +59,11 @@ function beginGuide(){
  el('guideTitle').focus();
 }
 var edgeColors={Top:'#ff5259',Right:'#48ed8a',Bottom:'#498aff',Left:'#ffda47'};
-// @if desktop
 function drawTape(c,v,bounds){
  var x0=bounds.x,x1=400-bounds.x,y0=bounds.y,y1=bounds.bottom;
  function orient(i){
   c.save();c.translate([x0,x1,x1,x0][i],[y0,y0,y1,y1][i]);c.rotate(i*Math.PI/2);
  }
-// @else
-function drawTape(c,v){
-// @end
  var sides=['Top','Right','Bottom','Left'],total=0,start=0;
  var corner=['top-left','top-right','bottom-right','bottom-left'].indexOf(v.StartCorner);
  var gap=Math.max(0,Math.min(100,v.CornerGap||0));
@@ -89,46 +75,23 @@ function drawTape(c,v){
  var reverse=v.Direction==='reverse',pos=((start+v.Offset-(reverse?1:0))%total+total)%total;
  var marker;
  sides.forEach(function(k,i){
-// @if desktop
   var n=counts[i],length=i%2?y1-y0:x1-x0;
-// @else
-  var n=counts[i],length=i%2?192:330;
-// @end
   if(!n)return;
   var inset=6+(length-12)*gap/(n+2*gap),span=length-2*inset;
   var pitch=span/n;
-// @if desktop
   orient(i);
-// @else
-  c.save();c.translate([35,365,365,35][i],[31,31,223,223][i]);c.rotate(i*Math.PI/2);
-// @end
   c.translate(inset,0);
-// @if desktop
   c.fillStyle='#07081266';c.fillRect(-2,-8,span+4,16);
   c.fillStyle='#171925';c.fillRect(0,-6.5,span,13);
   c.fillStyle='#3b3c4e';c.fillRect(0,-5.5,span,11);
   c.fillStyle='#11121e';c.fillRect(0,-4.25,span,8.5);
   // Keep one emitter per physical LED. Dense strips share a continuous colored base.
-// @else
-  c.fillStyle='#171825';c.fillRect(0,-6,span,12);
-  c.fillStyle='#66667b';c.fillRect(0,-5,span,10);
-  c.fillStyle='#272837';c.fillRect(0,-4,span,8);
-  // Keep one emitter per physical LED. Dense strips share a single halo.
-// @end
   if(pitch<8){
    var ink=v[k]?edgeColors[k]:'#625f72';
    if(v[k]){
-// @if desktop
     c.globalAlpha=.48;
-// @else
-    c.shadowColor=ink;c.shadowBlur=12;c.globalAlpha=.48;
-// @end
     c.fillStyle=ink;c.fillRect(0,-3,span,6);
-// @if desktop
     c.globalAlpha=1;
-// @else
-    c.shadowBlur=0;c.globalAlpha=1;
-// @end
    }
    for(var led=0;led<n;led++){
     var center=(led+.5)*pitch;
@@ -139,37 +102,17 @@ function drawTape(c,v){
    }
    c.restore();
   }else{
-// @if desktop
    var stride=pitch;
-// @else
-   c.scale(Math.min(1,pitch/11),1);
-   var stride=Math.max(11,pitch);
-// @end
    for(var j=0;j<n;j++){
-// @if desktop
     c.save();c.translate((j+.5)*stride,0);
     var emitter=Math.min(1,pitch/11);c.scale(emitter,emitter);
-// @else
-    var x=(j+.5)*stride;
-// @end
     c.fillStyle='#ba895e';
-// @if desktop
     for(var a=-3;a<=3;a+=3)c.fillRect(-5.3,a-.7,1.4,1.4);
     c.fillStyle='#cdcad7';c.fillRect(-3.5,-3.5,7,7);
-// @else
-    for(var a=-3;a<=3;a+=3)c.fillRect(x-5.3,a-.7,1.4,1.4);
-    c.fillStyle='#cdcad7';c.fillRect(x-3.5,-3.5,7,7);
-// @end
     c.fillStyle=v[k]?edgeColors[k]:'#494757';
-// @if desktop
     c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fill();
     if(v[k]){c.fillStyle='#ffffffa0';c.fillRect(-1,-1,2,2);}
     c.restore();
-// @else
-    if(v[k]){c.shadowColor=edgeColors[k];c.shadowBlur=13;}
-    c.beginPath();c.arc(x,0,3,0,Math.PI*2);c.fill();c.shadowBlur=0;
-    if(v[k]){c.fillStyle='#ffffffa0';c.fillRect(x-1,-1,2,2);}
-// @end
    }
    c.restore();
   }
@@ -178,21 +121,12 @@ function drawTape(c,v){
  });
  if(marker){
   var i=marker[0];
-// @if desktop
   orient(i);
-// @else
-  c.save();c.translate([35,365,365,35][i],[31,31,223,223][i]);c.rotate(i*Math.PI/2);
-// @end
   c.translate(marker[1],0);if(reverse)c.rotate(Math.PI);
   c.fillStyle='white';c.strokeStyle='#141320';c.lineWidth=1.6;
-// @if desktop
   c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill();c.stroke();
   c.beginPath();c.moveTo(8,-8);c.lineTo(24,0);c.lineTo(8,8);c.closePath();c.fill();c.stroke();
   c.beginPath();c.arc(0,0,2,0,Math.PI*2);c.fillStyle='#8ce5ea';c.fill();c.restore();
-// @else
-  c.beginPath();c.arc(0,0,5,0,Math.PI*2);c.fill();c.stroke();
-  c.beginPath();c.moveTo(7,-7);c.lineTo(21,0);c.lineTo(7,7);c.closePath();c.fill();c.stroke();c.restore();
-// @end
  }
  return total+' / '+(guiding?controllerCount:saved.Leds)+' LEDs · Arrow marks LED 1';
 }
@@ -289,11 +223,7 @@ function advanceGuide(exit){
    if(!input.main.checkValidity()){input.main.reportValidity();return;}
    if(v[key]!==saved[key])patch[key]=v[key];
   }
-// @if desktop
   if(page===0&&(!v.Wled||v.Wled==='127.0.0.1')){el('msg').textContent='Choose a WLED controller first.';return;}
-// @else
-  if(page===0&&!v.Wled){el('msg').textContent='Choose a WLED controller first.';return;}
-// @end
   if(page===1){
    var count=0,lit=0;
    ['Top','Right','Bottom','Left'].forEach(function(k){count+=v[k+'Count'];if(v[k])lit+=v[k+'Count'];});

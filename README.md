@@ -26,6 +26,12 @@ The desktop runtime now runs in Rust. Open the floating Simple pill for live out
 
 **Mac update notifications now appear in open Studio tabs.** Studio checks GitHub at startup and hourly while no update is pending. Returning to the tab refreshes the icon. If you dismiss the installation prompt, the update stays available for later.
 
+## ESP32 connection
+
+Automatic prefers Ethernet, switches to Wi-Fi when the wired address stops responding and returns to Ethernet when it recovers. **Advanced → Connections → ESP32 connection** is always available. Ethernet only and Wi-Fi only keep output in preview until Studio verifies the selected connection. The health pill shows the active connection.
+
+Studio uses local WLED hostname resolution and the network neighbour cache to find matching addresses and remembers verified pairs. Both connections must be configured in WLED. If only one address is visible, open both controller addresses from this computer to populate the cache. Studio checks again every 30 seconds.
+
 ## Lighting and layout
 
 - **Independent lighting for every segment.** Keep the monitor on screen sync, assign audio to both speakers and choose a separate mode for the desk.
@@ -91,7 +97,7 @@ The output monitor shows the source resolution, measured capture rate and LED co
 
 ## What does Studio capture?
 
-**Windows display** reads enabled edge strips from the selected display. **Mac display** requests those strips through ScreenCaptureKit. The center stays outside those crops. Choose **Capture → Show live edges** to inspect the sampled area. Black-bar detection works within the strips, so a wide border can leave an edge dark.
+**Windows display** reads enabled edge strips from the selected display. **Mac display** requests those strips through ScreenCaptureKit. The center stays outside those crops. Choose **Capture → Show live edges** to inspect the sampled area. Black-bar detection uses only those same strips. Studio uses the perpendicular strips to locate matching bars, then moves narrow strips to the active picture edges on either or both axes. These strips can be inside the physical display. With **Automatic black bar detection** enabled and all four edges dark on an ultrawide, Studio can briefly check the two expected 16:9 side positions and return to the perimeter if no picture is found. No wider scans are taken. Disable detection to lock capture to the physical perimeter. The preview marks excluded borders.
 
 **Chrome share** gives Chrome access to the tab, window or screen you select. Studio’s sharing page sends only enabled edge strips and requested audio to the local lighting engine. Choose a single tab to limit what Chrome receives.
 

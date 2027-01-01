@@ -4,27 +4,14 @@ function previewDelay(){
  if(document.hidden)return 1000;
  return capturePreviewFps>0?Math.max(16,Math.round(1000/Math.min(60,capturePreviewFps))):250;
 }
-// @if desktop
+var liveBars=null;
 function receiveStrip(data){
-// @else
-function preview(){
- if(!needsPreview()){
-  stripFrame='';audioBands=null;previewState='Waiting for output…';
-  el('clipping').textContent='';
-  setTimeout(preview,300);
-  return;
- }
- request('preview').then(function(data){
-// @end
+ liveBars=data.bars||null;
   soundSample(data.meter);
   audioBands=audioActive(saved)?data.bands||null:null;
-// @if desktop
   bandTrail.push(audioBands,performance.now());
-// @end
   var rgb=atob(data.rgb||'');
-// @if desktop
   objectFrame=atob(data.leds||'');
-// @end
   el('clipping').textContent='';
   stripFrame=rgb.length===144&&saved.Sync!==false?rgb:'';
   if(!stripFrame){previewState=saved.Sync===false?'Sync output paused':'No recent strip output';return;}
@@ -32,19 +19,10 @@ function preview(){
   for(var j=0;j<rgb.length;j++)if(rgb.charCodeAt(j)===255)peaks[j%3]++;
   for(var k=0;k<144;k+=3)if(Math.max(rgb.charCodeAt(k),rgb.charCodeAt(k+1),rgb.charCodeAt(k+2))>=245)near++;
   el('clipping').textContent='Clipping check · samples at 255 out of 48 · Red '+peaks[0]+' · Green '+peaks[1]+' · Blue '+peaks[2]+' · Near maximum (245+) '+near+'/48';
-// @if desktop
   previewState='48 live strip samples';
-// @else
-  previewState='48 live strip samples';
- }).catch(function(){el('clipping').textContent='';stripFrame='';audioBands=null;previewState='Preview unavailable';}).then(function(){
-  if(showsOutput()||activeGroup==='TV audio')guideArt();
-  var audioMode=audioActive(saved);
-  setTimeout(preview,previewDelay());
- });
-// @end
 }
-// @if desktop
 function stopStrip(){
+ liveBars=null;
  if(!stripSession)return;
  stripSession.close();cancelAnimationFrame(stripSession.paint);
  bandTrail.push(null,0);
@@ -93,7 +71,4 @@ function updateRate(){
 window.addEventListener('pagehide',stopStrip);
 document.addEventListener('visibilitychange',preview);
 setInterval(function(){preview();updateRate();},200);
-// @else
-preview();
-// @end
 request('settings').then(draw).catch(function(e){el('msg').textContent=e.message;});live();setInterval(live,typeof pillPreview!=="undefined"&&pillPreview?1000:5000);

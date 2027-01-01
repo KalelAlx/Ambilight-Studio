@@ -2,6 +2,28 @@ import Foundation
 
 @main struct HDRTests {
     static func main(){
+        var clock=EdgeClock()
+        let period=1.0/60
+        for i in 0..<600 {
+            let now=10+Double(i)*period+0.001
+            precondition(clock.delay(now,period)<0.00001)
+        }
+        precondition(clock.delay(100,period)==0)
+        var report=EdgeReport()
+        report.accept(1);report.accept(1);report.accept(3)
+        precondition(report.tick(1000,moving:false)[3]==1)
+        for _ in 0..<10 {
+            report.idle=60
+            precondition(report.tick(1000,moving:false)[2]==60 && report.blocked==0)
+        }
+        for _ in 0..<5 {
+            report.incoming[0]=60
+            _=report.tick(1000,moving:false)
+        }
+        precondition(report.blocked==5)
+        report.sent=1
+        _=report.tick(1000,moving:false)
+        precondition(report.blocked==0)
         let balanced=HDRMapper(reference:203,curve:"balanced")
         let detail=HDRMapper(reference:203,curve:"detail")
         let bright=HDRMapper(reference:203,curve:"clip")

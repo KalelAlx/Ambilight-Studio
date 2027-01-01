@@ -18,7 +18,7 @@
 {"group": "Capture", "key": "Source", "label": "Capture mode", "default": "auto", "options": {"auto": "Main display"}},
 {"group": "Capture", "key": "AutoGameRecovery", "label": "Automatic Game Mode recovery", "type": "toggle", "default": false, "hint": "After three consecutive rc=-2 or rc=-4 errors, briefly switch Game Mode and restore its previous setting. Picture and sound may cut out. Stay on the same input."},
 {"group": "Capture", "key": "FrameInterpolation", "label": "Adaptive frame interpolation", "type": "toggle", "default": false, "hint": "Spread color changes across output frames when captures are slow. Cuts to brighter scenes respond immediately. Dark transitions keep smoothing. Uses picture smoothing time, so zero turns it off."},
-{"group": "Capture", "key": "Bars", "label": "Black-bar detection", "default": "both", "options": {"both": "All borders", "rows": "Top and bottom", "columns": "Left and right", "off": "Off"}},
+{"group":"Capture","key":"Bars","label":"Automatic black bar detection","type":"toggle","default":true,"hint":"Move narrow sampling strips to the picture edges. Turn off to keep them at the display edges."},
 {"group": "Capture", "key": "SampleMode", "label": "Zone color sampling", "default": "average", "options": {"extension": "Screen Extension", "average": "Color-aware average", "inner": "Inner edge", "accent": "Color accent", "highlight": "Highlight", "side": "One color per side"}, "hint": "Screen Extension follows shapes beyond the active picture. Average ignores one conflicting color when the other three agree. Accent picks the most colorful sample. Highlight picks the brightest. "},
 {"group": "Capture", "key": "ZonesMode", "label": "Full-picture zone count", "default": "match", "options": {"match": "Match WLED LEDs", "custom": "Choose custom count"}, "hint": "Match uses up to 538 sampled zones, distributed over the strip."},
 {"group": "Capture", "key": "Zones", "label": "Custom full-picture zones", "default": 512, "choices": [4, 8, 16, 32, 64, 128, 256, 512], "hint": "Used when full-picture zone count is set to custom."},
@@ -55,6 +55,8 @@
 {"group": "Strip", "key": "Left", "label": "Left edge", "type": "toggle", "default": true},
 {"group": "Strip", "key": "LeftCount", "label": "Left LED count", "default": 97, "min": 0, "max": 4096, "unit": "LEDs", "type": "count"},
 {"group": "Connections", "key": "Wled", "label": "WLED controller", "default": "127.0.0.1", "type": "ipv4", "hint": "Choose a controller or enter its private IPv4 address. LED count is detected automatically."},
+{"group":"Connections","key":"NetworkInterface","label":"ESP32 connection","default":"auto","options":{"auto":"Automatic","ethernet":"Ethernet only","wifi":"Wi-Fi only"},"hint":"Automatic prefers Ethernet and falls back to Wi-Fi. A fixed choice waits for a verified address."},
+
 {"group": "Connections", "key": "Protocol", "label": "Receiver protocol", "default": "ddp", "options": {"ddp": "DDP · RGB", "dnrgb": "WLED UDP · DNRGB"}},
 {"group": "Connections", "key": "ImmediatePicture", "type": "toggle", "default": false, "label": "Send picture immediately", "hint": "Send fresh picture samples as soon as they are ready. Between samples, the stream target controls audio and smoothing updates."},
 {"group": "Connections", "key": "HaButtons", "type": "toggle", "default": false, "label": "Home Assistant MQTT controls", "hint": "Publish capture buttons, Sync and lighting controls using mqtt.json in ~/Library/Application Support/Ambilight Studio. Allow only trusted publishers."},

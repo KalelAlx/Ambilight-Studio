@@ -1,7 +1,7 @@
 #!/bin/bash
 # Package and verify the signed build. Publishing is a separate step.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 app="Ambilight Studio.app"
 node scripts/version.cjs release
 version=$(node -p 'require("./manifest.json").version')
@@ -12,6 +12,8 @@ cmp manifest.json "$app/Contents/Resources/manifest.json"
 ditto -c -k --keepParent --norsrc "$app" "dist/$file"
 (cd dist && shasum -a 256 "$file" > "$file.sha256" && shasum -a 256 -c "$file.sha256")
 work=$(mktemp -d "$PWD/.cache/release.XXXXXXXX")
+# Remove only this run's private packaging directory on success or failure.
+trap 'cd / && /bin/rm -rf -- "${work:?}"' EXIT
 ditto -xk "dist/$file" "$work"
 bundle="$work/$app"
 res="$bundle/Contents/Resources"

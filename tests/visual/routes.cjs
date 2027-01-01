@@ -11,7 +11,7 @@ const start=async()=>{
  return new Promise(resolve=>job.stdout.once('data',line=>resolve(line.toString().trim())))
 }
 try{
- fs.writeFileSync(dir+'/config.json',JSON.stringify({Segments:require('../../desk').deskPreset({BottomCount:224}).map(({mount,lift,overhang,inches,wall,stem,base,...s})=>s.icon==='Desk'?{...s,y:96,inches,wall:'Faceted'}:s),Wled:'127.0.0.1',UiView:'simple',SetupDone:true,Leds:495,TopCount:173,RightCount:49,BottomCount:224,LeftCount:49,StartCorner:'bottom-left',Direction:'reverse'}))
+ fs.writeFileSync(dir+'/config.json',JSON.stringify({Segments:require('../../ui/desk').deskPreset({BottomCount:224}).map(({mount,lift,overhang,inches,wall,stem,base,...s})=>s.icon==='Desk'?{...s,y:96,inches,wall:'Faceted'}:s),Wled:'127.0.0.1',UiView:'simple',SetupDone:true,Leds:495,TopCount:173,RightCount:49,BottomCount:224,LeftCount:49,StartCorner:'bottom-left',Direction:'reverse'}))
  let url=await start()
  const status=(tag,phase)=>fs.writeFileSync(path.join(dir,'runtime/update-status.json'),JSON.stringify({tag,phase,current:'1.0'}))
  status('','checking')
@@ -43,6 +43,16 @@ try{
  assert(!await mount.isVisible())
  await p.click('[data-view=advanced]')
  assert(!await mount.isVisible())
+ await p.getByRole('button',{name:'Capture',exact:true}).click()
+ const barsToggle=p.locator('#Bars')
+ assert.equal(await barsToggle.getAttribute('type'),'checkbox')
+ assert(await barsToggle.isChecked())
+ for(const enabled of [false,true]){
+  await barsToggle.evaluate(el=>el.click())
+  await p.click('#apply')
+  await p.waitForFunction(value=>saved.Bars===value,enabled)
+  assert.equal(await barsToggle.isChecked(),enabled)
+ }
  const strip=()=>p.getByRole('button',{name:'Strip',exact:true}).click()
  await strip()
  await p.click('#partList button:nth-child(2)')
@@ -71,16 +81,26 @@ try{
  assert(await p.isVisible('#AudioReaction'))
  assert(await p.isVisible('#AudioBlend'))
  assert(await p.isVisible('#PictureAudioReaction'))
- const history=require('../../health')('192.168.1.20')
- history.record(10,{wifi:{rssi:-52},uptime:210},true)
- history.record(4000,null,false)
- history.record(48,{wifi:{rssi:-77},uptime:4,leds:{fps:59},freeheap:131072},true)
+ const healthSnap={address:'192.168.1.20',age:0,deviceAge:0,samples:[{ms:10,ok:true},{ms:null,ok:false},{ms:48,ok:true}],misses:1,restarts:1,jitter:38,device:{rssi:-77,uptime:4,fps:59,heap:131072}}
+ let dual=false
  await p.route('**/live',async route=>{
   const response=await route.fetch()
-  await route.fulfill({response,json:{...await response.json(),health:history.snapshot()}})
+  await route.fulfill({response,json:{...await response.json(),health:{...healthSnap,dual}}})
  })
  await p.getByRole('button',{name:'Connections',exact:true}).click()
+ await p.waitForSelector('#NetworkInterface')
+ assert.equal(await p.locator('#WifiAddress').count(),0)
  await p.fill('#Wled','192.168.1.20')
+ dual=true
+ await p.evaluate(()=>live())
+ await p.waitForSelector('#NetworkInterface')
+ assert.deepEqual(await p.locator('#NetworkInterface option').evaluateAll(opts=>opts.map(o=>o.value)),['auto','ethernet','wifi'])
+ await p.selectOption('#NetworkInterface','wifi')
+ dual=false
+ await Promise.all([p.waitForResponse(r=>r.url().endsWith('/live')),p.evaluate(()=>live())])
+ await p.waitForSelector('#NetworkInterface')
+ assert.equal(await p.inputValue('#NetworkInterface'),'wifi')
+ await p.selectOption('#NetworkInterface','auto')
  await p.evaluate(()=>live())
  await p.getByText('Weak Wi-Fi',{exact:true}).waitFor()
  assert.match(await p.innerText('#healthSummary'),/1 of 3 HTTP checks missed · 1 possible restart/)
@@ -103,6 +123,24 @@ try{
   return box.top>=0&&box.bottom<=innerHeight&&box.height>100&&
    render(String.fromCharCode(255,0,0))!==render(String.fromCharCode(0,0,255))
  }))
+ for(const [bars,expected] of [[[1280,80,5120,1440],'All sides'],[[1280,0,5120,1440],'Left + right'],[[0,300,1920,1080],'Top + bottom'],[[0,0,1920,1080],'']]){
+  const description=await monitor.evaluate(bars=>{
+   receiveStrip({rgb:btoa('RGB'.repeat(48)),bars})
+   guideArt()
+   return document.querySelector('#guideArt').getAttribute('aria-description')
+  },bars)
+  assert.equal(description.includes('Black bars excluded'),!!expected)
+  assert(description.includes(expected))
+  if(expected==='All sides')assert(description.includes('80 px'))
+  if(expected)assert(description.includes(Math.max(bars[0],bars[1])+' px'))
+ }
+ for(const label of ['Ethernet','Wi-Fi']){
+  const badge=await monitor.evaluate(label=>{
+   refreshSignal({state:'running',network:{label,name:'test',ip:'192.168.1.4'}})
+   return document.querySelector('#signalState').textContent
+  },label)
+  assert.equal(badge,label)
+ }
  await monitor.close()
  console.log('Simple pill launch and live monitor passed')
  await p.setViewportSize({width:320,height:900})
