@@ -3,10 +3,10 @@
 <key>CFBundleExecutable</key><string>Studio</string>
 <key>CFBundleIdentifier</key><string>com.kalelalx.ambilightstudio</string>
 <key>CFBundleName</key><string>Ambilight Studio</string>
-<key>CFBundleVersion</key><string>2027.1.3</string>
+<key>CFBundleVersion</key><string>27.1.0.3</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>CFBundleIconFile</key><string>Studio.icns</string>
-<key>CFBundleShortVersionString</key><string>2027.1.0</string>
+<key>CFBundleShortVersionString</key><string>27.1.0</string>
 <key>LSUIElement</key><true/>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSLocalNetworkUsageDescription</key><string>Discover WLED controllers and send lighting data to your strip.</string>

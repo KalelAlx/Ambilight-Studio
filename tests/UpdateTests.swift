@@ -9,6 +9,7 @@ import Foundation
         let newer = try Updates.select([release],current:"0.9.138-beta.2")
         let older = try Updates.select([release],current:"0.9.138")
         precondition(newer != nil && older == nil && Updates.rank("v1.2.3/invalid")==nil)
+        precondition(Updates.rank("v2027.1.0-beta.3")!.lexicographicallyPrecedes(Updates.rank("v27.1.0-nightly.3")!))
         guard let offer = try await Updates.check(current:current) else {fatalError("Missing update")}
         print("Updating temporary copy from",current,"to",offer.tag)
         let corrupt=folder.appendingPathComponent("corrupt.zip")

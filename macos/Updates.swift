@@ -34,13 +34,20 @@ enum Updates {
         return try JSONDecoder().decode(Manifest.self,from:data).version
     }
 
-    // Production versions sort above all betas of the same release.
+    // Accept historical full-year beta tags and current YY.M.0-nightly.N tags.
     static func rank(_ tag: String) -> [Int]? {
-        guard tag.wholeMatch(of:#/v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?/#) != nil else { return nil }
-        let fields = tag.dropFirst().replacingOccurrences(of:"-beta.",with:".").split(separator:".")
+        guard tag.wholeMatch(of:#/v[0-9]+\.[0-9]+\.[0-9]+(-(beta|nightly)\.[0-9]+)?/#) != nil else { return nil }
+        let beta = tag.contains("-beta.")
+        let nightly = tag.contains("-nightly.")
+        let normalized = tag.dropFirst().replacingOccurrences(of:"-nightly.",with:".").replacingOccurrences(of:"-beta.",with:".")
+        let fields = normalized.split(separator:".")
         let numbers = fields.compactMap { Int($0) }
-        guard numbers.count == fields.count else { return nil }
-        return numbers.count == 3 ? numbers + [Int.max] : numbers
+        guard numbers.count == fields.count, numbers.count == ((beta || nightly) ? 4 : 3) else { return nil }
+        var result = numbers
+        if result[0] >= 1000 { result[0] %= 100 }
+        if beta { return [result[0], result[1], result[2], 0, result[3]] }
+        if nightly { return [result[0], result[1], result[2], 1, result[3]] }
+        return [result[0], result[1], result[2], 2, 0]
     }
 
     static func select(_ releases:[Release], current:String) throws -> Candidate? {

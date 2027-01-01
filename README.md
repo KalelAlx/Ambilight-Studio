@@ -8,9 +8,9 @@
 Match your monitor and desk to the screen while your speakers pulse to music, all on one WLED strip.</p>
 
 <p align="center">
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2027.1.0-beta.3/Ambilight-Studio-2027.1.0-beta.3-win-x64.zip"><strong>Download Windows x64</strong></a> ·
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v2027.1.0-beta.3/Ambilight-Studio-v2027.1.0-beta.3-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v2027.1.0-beta.3">2027.1.0-beta.3 · Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.3/Ambilight-Studio-27.1.0-nightly.3-win-x64.zip"><strong>Download Windows x64</strong></a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.3/Ambilight-Studio-v27.1.0-nightly.3-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v27.1.0-nightly.3">27.1.0-nightly.3 · Release notes &amp; checksums</a> ·
   <a href="docs/setup.md">Setup guide</a>
 </p>
 
@@ -20,7 +20,7 @@ Match your monitor and desk to the screen while your speakers pulse to music, al
 
 Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Use the Mac menu bar or Windows system tray to control capture, and open the local web app to adjust brightness, smoothing and color. Studio streams LED colors over your network using DDP or DNRGB.
 
-## New in beta 69
+## Recent changes
 
 The desktop runtime now runs in Rust. Open the floating Simple pill for live output and controls. Switching capture modes keeps the WLED output session alive. Unchanged frames refresh every 250 ms to reduce traffic. Use **Pause output** before editing effects in WLED and **Resume** when finished.
 

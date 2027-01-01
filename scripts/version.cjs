@@ -7,14 +7,16 @@ const read = file => fs.readFileSync(file, 'utf8')
 const files = ['manifest.json', 'package.json', 'package-lock.json', 'macos/Info.plist', 'RELEASE.md']
 
 function nextVersion(version, date, changed) {
-  const parts = /^(\d+)\.(\d+)\.0-beta\.(\d+)$/.exec(version)
-  if (!parts) throw Error('Expected YYYY.M.0-beta.N in manifest.json')
-  const year = date.getFullYear(), month = date.getMonth() + 1
+  const legacy = /^(\d{4})\.(\d+)\.0-beta\.(\d+)$/.exec(version)
+  const parts = /^(\d{2})\.(\d+)\.0-nightly\.(\d+)$/.exec(version)
+  if (legacy) return (Number(legacy[1]) % 100) + '.' + Number(legacy[2]) + '.0-nightly.' + Number(legacy[3])
+  if (!parts) throw Error('Expected YY.M.0-nightly.N or YYYY.M.0-beta.N in manifest.json')
+  const year = date.getFullYear() % 100, month = date.getMonth() + 1
   const elapsed = (year - Number(parts[1])) * 12 + month - Number(parts[2])
   if (elapsed < 0) throw Error('Local date is earlier than the project version. Check the system clock.')
-  const build = elapsed > 0 ? 1 : Number(parts[3]) + Number(changed)
-  if (build > 99) throw Error('Monthly macOS build limit reached')
-  return year + '.' + month + '.0-beta.' + build
+  const nightly = elapsed > 0 ? 1 : Number(parts[3]) + Number(changed)
+  if (nightly > 99) throw Error('Monthly nightly build limit reached')
+  return year + '.' + month + '.0-nightly.' + nightly
 }
 
 function sourceHash() {
@@ -58,8 +60,9 @@ function run(mode) {
     }
   }
   const version = nextVersion(old, new Date(), changed)
-  const [base, beta] = version.split('-beta.')
-  const build = base.replace(/\.0$/, '.' + beta)
+  const base = version.replace(/-nightly\.\d+$/, '')
+  const nightly = version.match(/-nightly\.(\d+)$/)?.[1] || '0'
+  const build = base + '.' + nightly
   const output = files.map(read)
   for (const i of [0, 1, 2]) {
     const json = JSON.parse(output[i])
@@ -69,7 +72,7 @@ function run(mode) {
   }
   output[3] = output[3].replace(/(CFBundleVersion<\/key><string>)[^<]+/, '$1' + build)
     .replace(/(CFBundleShortVersionString<\/key><string>)[^<]+/, '$1' + base)
-  output[4] = output[4].replace(/\d+\.\d+\.\d+-beta\.\d+/g, version)
+  output[4] = output[4].replace(/\d+\.\d+\.\d+-beta\.\d+/g, version).replace(/\d{2,4}\.\d+\.\d+(?:-nightly\.\d+)?/g, version)
   for (const [i, file] of files.entries()) {
     if (read(file) === output[i]) continue
     if (mode !== 'build') throw Error(file + ' needs a version update. Run ./build.sh first.')
