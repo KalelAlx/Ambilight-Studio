@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" package="org.ambilight.studio" version="27.1.41" api-version="4.0" install-location="internal-only">
+  <label>Ambilight Studio Service</label>
+  <description>WLED ambient lighting service for Samsung Tizen TVs</description>
+  <service-application appid="org.ambilight.studio.service" exec="bin/AmbilightTV.dll" nodisplay="true" multiple="false" type="dotnet" taskmanage="false">
+    <icon>icon.png</icon>
+    <label>Ambilight Studio Service</label>
+    <metadata key="http://tizen.org/metadata/appsvc/launch-on-boot" value="false"/>
+    <background-category>media</background-category>
+  </service-application>
+  <privileges>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+    <privilege>http://tizen.org/privilege/tv.inputdevice</privilege>
+    <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+  </privileges>
+  <profile name="tv-samsung"/>
+</manifest>

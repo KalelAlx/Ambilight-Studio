@@ -42,8 +42,10 @@ internal static class StandaloneServer
     private static string _selfDll = "";
     private static bool _isRoot = true;
     private static string _rootSource = "own-root";
+    private static bool _inProcessCapture;
     private static int _port = 8199;
     private static readonly DateTime _startedUtc = DateTime.UtcNow;
+    private static CancellationTokenSource _serverCts;
 
     private static bool DetectIsRoot()
     {
@@ -85,6 +87,8 @@ internal static class StandaloneServer
     private static Dictionary<string, object> _config = new Dictionary<string, object>(StringComparer.Ordinal);
     private static readonly object _workerLock = new object();
     private static Process _workerProc;
+    private static Thread _workerThread;
+    private static CancellationTokenSource _workerCts;
     private static string _workerTarget;
     private static bool _manualStop;
     private static string _captureState = "starting";
@@ -154,6 +158,7 @@ internal static class StandaloneServer
         _dataDir = Path.Combine(AppContext.BaseDirectory, "data");
         _isRoot = DetectIsRoot();
         _rootSource = _isRoot ? "own-root" : "non-root";
+        _inProcessCapture = false;
         _selfDll = typeof(StandaloneServer).Assembly.Location;
 
         string envPort = Environment.GetEnvironmentVariable("AMBILIGHT_PORT");
@@ -165,11 +170,12 @@ internal static class StandaloneServer
             if (args[i] == "--bind" && i + 1 < args.Length) bindIp = args[++i];
             else if (args[i] == "--port" && i + 1 < args.Length && int.TryParse(args[i + 1], out int p)) { _port = p; i++; }
             else if (args[i] == "--data-dir" && i + 1 < args.Length) _dataDir = args[++i];
+            else if (args[i] == "--in-process") _inProcessCapture = true;
         }
 
-        _runtimeDir = Directory.Exists("/tmp")
-            ? "/tmp/ambilight-tv-runtime"
-            : Path.Combine(_dataDir, "runtime");
+        _runtimeDir = _inProcessCapture
+            ? Path.Combine(_dataDir, "runtime")
+            : Directory.Exists("/tmp") ? "/tmp/ambilight-tv-runtime" : Path.Combine(_dataDir, "runtime");
         _configPath = Path.Combine(_dataDir, "config.json");
         Directory.CreateDirectory(_dataDir);
         try { Directory.CreateDirectory(_runtimeDir); }
@@ -183,6 +189,7 @@ internal static class StandaloneServer
         LoadOrInitConfig();
 
         var cts = new CancellationTokenSource();
+        _serverCts = cts;
         AppDomain.CurrentDomain.ProcessExit += (s, e) => { cts.Cancel(); StopWorker(); };
         Console.CancelKeyPress += (s, e) => { e.Cancel = true; cts.Cancel(); StopWorker(); };
 
@@ -217,6 +224,11 @@ internal static class StandaloneServer
             StopWorker();
         }
         return 0;
+    }
+
+    public static void RequestShutdown()
+    {
+        _serverCts?.Cancel();
     }
 
     private static string ReadEmbedded(string name)
@@ -413,9 +425,18 @@ internal static class StandaloneServer
             }
             if (!hadSetupDone && hadAnyField)
                 _config["SetupDone"] = true;
+            ClampNonRootConfigUnlocked();
             RecalcLedsUnlocked();
             SaveConfigUnlocked();
         }
+    }
+
+    private static void ClampNonRootConfigUnlocked()
+    {
+        if (_isRoot) return;
+        _config["Source"] = "sampler";
+        _config["Lighting"] = "screen";
+        _config["Hdr"] = "off";
     }
 
     private static void RecalcLedsUnlocked()
@@ -510,7 +531,7 @@ internal static class StandaloneServer
 
                 if (now >= nextHdrPoll)
                 {
-                    PollHdrState();
+                    if (_isRoot && !_inProcessCapture) PollHdrState();
                     nextHdrPoll = now + 2000;
                 }
                 if (now >= nextPowerPoll)
@@ -529,7 +550,7 @@ internal static class StandaloneServer
 
                 lock (_workerLock)
                 {
-                    bool alive = _workerProc != null && !_workerProc.HasExited;
+                    bool alive = IsWorkerAliveUnlocked();
                     if (!hasTarget)
                     {
                         if (alive) StopWorkerUnlocked();
@@ -617,6 +638,25 @@ internal static class StandaloneServer
         try
         {
             TouchHeartbeat();
+            if (_inProcessCapture)
+            {
+                _workerCts = new CancellationTokenSource();
+                CancellationToken token = _workerCts.Token;
+                _workerTarget = target;
+                _workerThread = new Thread(() =>
+                {
+                    try
+                    {
+                        WledAmbiPpi.RunInProcess(target, _runtimeDir, _dataDir, token);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine("In-process capture worker failed: " + ex);
+                    }
+                }) { IsBackground = true, Name = "Ambilight capture" };
+                _workerThread.Start();
+                return;
+            }
             string dotnet = File.Exists("/usr/bin/dotnet") ? "/usr/bin/dotnet" : "dotnet";
             var psi = new ProcessStartInfo
             {
@@ -637,6 +677,19 @@ internal static class StandaloneServer
             _workerProc = null;
             _workerTarget = null;
         }
+        if (_workerThread != null)
+        {
+            if (_workerThread != Thread.CurrentThread && !_workerThread.Join(2500))
+                Console.Error.WriteLine("In-process capture worker did not stop within 2.5 seconds.");
+            _workerThread = null;
+            _workerTarget = null;
+        }
+    }
+
+    private static bool IsWorkerAliveUnlocked()
+    {
+        return (_workerProc != null && !_workerProc.HasExited) ||
+            (_workerThread != null && _workerThread.IsAlive);
     }
 
     private static void StopWorker()
@@ -646,6 +699,12 @@ internal static class StandaloneServer
 
     private static void StopWorkerUnlocked()
     {
+        if (_workerCts != null)
+        {
+            try { _workerCts.Cancel(); } catch (ObjectDisposedException) { }
+            _workerCts.Dispose();
+            _workerCts = null;
+        }
         try
         {
             string hb = Path.Combine(_runtimeDir, "capture-heartbeat");
@@ -1385,7 +1444,7 @@ internal static class StandaloneServer
                     if (method == "GET" && path == "health")
                     {
                         bool running;
-                        lock (_workerLock) running = _workerProc != null && !_workerProc.HasExited;
+                        lock (_workerLock) running = IsWorkerAliveUnlocked();
                         string tvIp = ResolveLocalLanIp();
                         string webUrl = !string.IsNullOrEmpty(tvIp) ? ("http://" + tvIp + ":" + _port + "/") : "";
                         var h = new Dictionary<string, object>
@@ -1393,7 +1452,7 @@ internal static class StandaloneServer
                             ["ok"] = true,
                             ["app"] = "ambilight-tv",
                             ["version"] = AppVersion,
-                            ["runtime"] = "dotnet-standalone",
+                            ["runtime"] = _inProcessCapture ? "dotnet-tizen-service" : "dotnet-standalone",
                             ["port"] = _port,
                             ["tvIp"] = tvIp,
                             ["webUrl"] = webUrl,
@@ -1459,6 +1518,7 @@ internal static class StandaloneServer
                                     }
                                     foreach (var kv in incoming)
                                         _config[kv.Key] = kv.Value;
+                                    ClampNonRootConfigUnlocked();
                                     RecalcLedsUnlocked();
                                     if (!string.IsNullOrEmpty(nextWled))
                                         SaveStripLayoutForIpUnlocked(nextWled);
@@ -2167,6 +2227,11 @@ internal static class StandaloneServer
     private static Dictionary<string, object> StartApplyUpdate(out string error)
     {
         error = null;
+        if (_inProcessCapture)
+        {
+            error = "Updates are disabled for the Tizen service package. Install an updated TPK.";
+            return null;
+        }
         if (string.IsNullOrEmpty(_selfDll) || !File.Exists(_selfDll))
         {
             error = "Cannot determine installed AmbilightTV.dll path.";
@@ -2219,6 +2284,11 @@ internal static class StandaloneServer
     private static Dictionary<string, object> StartUploadUpdate(byte[] dllBytes, string expectedSha, out string error)
     {
         error = null;
+        if (_inProcessCapture)
+        {
+            error = "DLL uploads are disabled for the Tizen service package. Install an updated TPK.";
+            return null;
+        }
         if (string.IsNullOrEmpty(_selfDll) || !File.Exists(_selfDll))
         {
             error = "Cannot determine installed AmbilightTV.dll path.";

@@ -1469,7 +1469,8 @@ exit 6
         bool fallbackLive=false;
         pictureFrameReady = false;
 
-        frameStatus = TizenAmbilight.VideoPlaneCapture.Init();
+        bool samplerOnly = tuning.Source == "sampler";
+        frameStatus = samplerOnly ? "Selected TV sampler" : TizenAmbilight.VideoPlaneCapture.Init();
         bool available = frameStatus == null;
         double deadline = 0;
         var uptime = Stopwatch.StartNew();
@@ -1481,7 +1482,7 @@ exit 6
         bool nativeLive=false;
         int consecutiveFailures = 0, planeErrors = 0, fallbackErrors = 0;
         int sourceType=0, candidateSource=0, candidateVotes=0, nativeReopens=0;
-        bool haveSource=TryReadSourceType(out sourceType);
+        bool haveSource=!samplerOnly && TryReadSourceType(out sourceType);
         double nextSourcePoll=0, nextInitRetry=0;
         double longestReadMs = 0;
         var window = Stopwatch.StartNew();
@@ -1491,7 +1492,7 @@ exit 6
         while (wanted())
         {
             double started = uptime.Elapsed.TotalMilliseconds;
-            if(started>=nextSourcePoll) {
+            if(!samplerOnly && started>=nextSourcePoll) {
                 int observed;
                 if(TryReadSourceType(out observed)) {
                     if(!haveSource) { sourceType=observed; haveSource=true; candidateVotes=0; }
@@ -1514,7 +1515,7 @@ exit 6
                 }
                 nextSourcePoll=started+250;
             }
-            if(!available && started>=nextInitRetry) {
+            if(!samplerOnly && !available && started>=nextInitRetry) {
                 frameStatus=TizenAmbilight.VideoPlaneCapture.Init();
                 available=frameStatus==null;
                 nextInitRetry=started+5000;
@@ -1538,10 +1539,23 @@ exit 6
                 nextHdrRead = started + 1000;
             }
             uint oldSignature = pictureSignature;
-            bool samplerOnly = tuning.Source=="sampler";
+            samplerOnly = tuning.Source=="sampler";
             bool pictureRecovery = pictureRecoveryUntil > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             if (previousMode != tuning.Source || (pictureRecovery && !recoveryWasActive))
             {
+                if (previousMode == "sampler" && !samplerOnly)
+                {
+                    frameStatus = TizenAmbilight.VideoPlaneCapture.Init();
+                    available = frameStatus == null;
+                    nextInitRetry = started + 5000;
+                }
+                else if (previousMode != null && previousMode != "sampler" && samplerOnly)
+                {
+                    EndHybrid();
+                    TizenAmbilight.VideoPlaneCapture.Release();
+                    available = false;
+                    frameStatus = "Selected TV sampler";
+                }
                 retryMs = 0;
                 consecutiveFailures = 0;
             }
@@ -1683,6 +1697,8 @@ exit 6
 
     private static int Main(string[] args)
     {
+        if (TizenServiceHost.IsTizenServiceLaunch(args))
+            return TizenServiceHost.Run(args);
         if (args.Length == 1 && args[0] == "--version") { Console.WriteLine(StandaloneServer.AppVersion); return 0; }
         if (args.Length > 0 && args[0] == "serve") return StandaloneServer.Run(args);
         string destination = null;
@@ -1858,12 +1874,37 @@ exit 6
         EventHandler shutdown = (sender,args) => pictureWorker.Shutdown();
         AppDomain.CurrentDomain.ProcessExit += shutdown;
         RecordLifecycle("helper started");
-        try { return RunOutput(pictureWorker,destination); }
+        try { return RunOutput(pictureWorker,destination,System.Threading.CancellationToken.None); }
         finally
         {
             pictureWorker.Shutdown();
             AppDomain.CurrentDomain.ProcessExit -= shutdown;
             RecordLifecycle("helper stopped");
+        }
+    }
+
+    internal static int RunInProcess(string destination, string runtimeDirectory, string configDirectory, System.Threading.CancellationToken stopToken)
+    {
+        if (IntPtr.Size != 4 || !BitConverter.IsLittleEndian)
+        {
+            Console.Error.WriteLine("32-bit little-endian runtime required");
+            return 2;
+        }
+        if (!Tuning.IsPrivateTarget(destination)) return 2;
+        statusDir = runtimeDirectory;
+        dataDir = configDirectory;
+        Directory.CreateDirectory(statusDir);
+        Directory.CreateDirectory(dataDir);
+        Tuning.SetConfigPath(Path.Combine(dataDir, "config.json"));
+        tuning = Tuning.Read(tuning);
+        Publish(new byte[LedCount * 3]);
+        var pictureWorker = new PictureWorker(Capture, ReleasePicture);
+        RecordLifecycle("in-process capture worker started");
+        try { return RunOutput(pictureWorker, destination, stopToken); }
+        finally
+        {
+            pictureWorker.Shutdown();
+            RecordLifecycle("in-process capture worker stopped");
         }
     }
 
@@ -1928,7 +1969,7 @@ exit 6
         return config.Wled == destination && destination != "127.0.0.1" && destination != null;
     }
 
-    private static int RunOutput(PictureWorker pictureWorker, string destination)
+    private static int RunOutput(PictureWorker pictureWorker, string destination, System.Threading.CancellationToken stopToken)
     {
         var current = new double[latestColors.Length];
         var picturePixels = new byte[current.Length];
@@ -1978,7 +2019,7 @@ exit 6
         using (var udp = new UdpClient())
         {
             System.Net.IPEndPoint endpoint = null;
-            while (true)
+            while (!stopToken.IsCancellationRequested)
             {
                 double now = clock.Elapsed.TotalMilliseconds;
                 if (now >= nextHeartbeatCheck)
@@ -2257,6 +2298,7 @@ exit 6
                 else next = clock.Elapsed.TotalMilliseconds;
             }
         }
+        return 0;
     }
     // Indexed in controller order, with coordinates in the installed TV layout.
     // Two circular box passes give a triangular blur in linear time.

@@ -13,7 +13,7 @@
     <DebugSymbols>false</DebugSymbols>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <MajorRelease>1</MajorRelease>
-    <MinorRelease>40</MinorRelease>
+    <MinorRelease>41</MinorRelease>
     <Version>$([System.DateTime]::Now.ToString('yy')).$(MajorRelease).$(MinorRelease)</Version>
     <Optimize>true</Optimize>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -26,6 +26,7 @@
     <Compile Include="VideoPlaneCapture.cs" />
     <Compile Include="Tuning.cs" />
     <Compile Include="StandaloneServer.cs" />
+    <Compile Include="TizenServiceHost.cs" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="$(IntermediateOutputPath)dashboard/panel.html" LogicalName="AmbilightTV.panel.html" />

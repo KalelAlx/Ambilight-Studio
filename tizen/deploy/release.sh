@@ -76,4 +76,4 @@ if [ -n "$NOTES_FILE" ]; then args+=(--notes-file "$NOTES_FILE")
 elif [ -n "$NOTES" ]; then args+=(--notes "$NOTES")
 else args+=(--generate-notes); fi
 git push origin "HEAD:refs/tags/$TAG"
-gh release create "${args[@]}" "$OUT"/{AmbilightTV.dll,AmbilightStudio.wgt,ambilight-tv-tizen-dotnet.tar.gz}{,.sha256}
+gh release create "${args[@]}" "$OUT"/{AmbilightTV.dll,AmbilightStudio.wgt,AmbilightStudio.tpk,ambilight-tv-tizen-dotnet.tar.gz}{,.sha256}

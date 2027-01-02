@@ -38,6 +38,7 @@ button:focus{outline:3px solid var(--aqua);outline-offset:4px;box-shadow:0 0 0 7
 (function () {
   var params = new URLSearchParams(window.location.search || '');
   var port = /^\d+$/.test(params.get('port') || '') ? params.get('port') : '8199';
+  var serviceAppId = 'org.ambilight.studio.service';
   var host = ['127', '0', '0', '1'].join('.');
   var base = 'http:' + '//' + host + ':' + port;
   var target = base + '/?tv=1';
@@ -48,8 +49,26 @@ button:focus{outline:3px solid var(--aqua);outline-offset:4px;box-shadow:0 0 0 7
   var attempts = 0;
   var maxAutoAttempts = 12;
   var timer = null;
+  var serviceLaunchAttempted = false;
 
   hintEl.textContent = 'Local service: ' + host + ':' + port;
+
+  function launchService() {
+    if (serviceLaunchAttempted) return;
+    serviceLaunchAttempted = true;
+    function reportFailure(error) {
+      if (window.console && typeof console.warn === 'function') {
+        console.warn('Could not launch Tizen service ' + serviceAppId + ':', error);
+      }
+    }
+    try {
+      if (window.tizen && tizen.application && typeof tizen.application.launch === 'function') {
+        tizen.application.launch(serviceAppId, function () {}, reportFailure);
+      }
+    } catch (error) {
+      reportFailure(error);
+    }
+  }
 
   function exitApp() {
     try {
@@ -69,6 +88,7 @@ button:focus{outline:3px solid var(--aqua);outline-offset:4px;box-shadow:0 0 0 7
   function probe() {
     if (timer) { clearTimeout(timer); timer = null; }
     attempts += 1;
+    launchService();
     setStatus('Connecting to Ambilight Studio on port ' + port + '…', false);
     var xhr = new XMLHttpRequest();
     xhr.open('GET', base + '/health?t=' + Date.now(), true);

@@ -4,7 +4,7 @@ Project guidance and operational rules for AI coding agents working in this repo
 
 ## Project Overview
 
-Standalone, self-hosted `.NET Core 3.1` Ambilight daemon and web UI (`AmbilightTV.dll`) for rooted Samsung Tizen TVs.
+Standalone, self-hosted `.NET Core 3.1` Ambilight daemon and web UI (`AmbilightTV.dll`) for rooted Samsung Tizen TVs, plus a sampler-only service package for supported non-rooted TVs.
 - **TV runtime**: `/usr/bin/dotnet /opt/ambilight-tv/AmbilightTV.dll serve --bind 0.0.0.0 --port 8199 --data-dir /opt/ambilight-tv/data`
 - **Service**: `ambilight-tv.service` (`Restart=on-failure`, `RestartSec=3`) + cold-reboot autostart via `/opt/ambilight-tv/boot.awk` hooked into `/opt/etc/parseinfo.sh`
 - **Web UI**: `http://<TV-IP>:8199/` (embedded `assets/panel.html` + `assets/controls.json`)
@@ -26,7 +26,7 @@ Standalone, self-hosted `.NET Core 3.1` Ambilight daemon and web UI (`AmbilightT
 - `dotnet/Colour.cs`, `dotnet/VideoPlaneCapture.cs`, `dotnet/Tuning.cs` — Frame capture, color processing, WLED DDP/DNRGB output, and `--check-output` parity test suite.
 - `assets/panel.html` — TV template. MSBuild runs `scripts/ui.cjs` to embed it together with `ui/shared/` from the repository root.
 - `assets/controls.json` — Settings schema (embedded into `AmbilightTV.dll`).
-- `deploy/build.sh` — Offline `.NET` build against `../.sdk/nuget/`, runs `--check-output`, writes `../dist/tizen/AmbilightTV.dll`, `../dist/tizen/AmbilightTV.dll.sha256`, and `../dist/tizen/ambilight-tv-tizen-dotnet.tar.gz`.
+- `deploy/build.sh` — Offline `.NET` build against `../.sdk/nuget/`, runs `--check-output`, and writes the daemon, rooted installer archive, Smart Hub `.wgt`, non-root `.tpk`, and checksums under `../dist/tizen/`.
 - `deploy/release.sh` — Mac release script (build/test, publish committed source under tag `tizen-vX.Y.Z`, `gh release create`).
 - `deploy/update-tv.sh` — One-command TV updater (`--local`, `--github`, `--ssh`, `--exec`).
 - `../.sdk/nuget/` — Local offline NuGet package cache (do not delete).
