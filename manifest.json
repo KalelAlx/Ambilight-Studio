@@ -1,6 +1,6 @@
 {
   "name": "Ambilight Studio",
-  "version": "27.1.0-nightly.8",
+  "version": "27.1.0-nightly.9",
   "author": "KalelAlx",
   "description": "Desktop screen and audio synchronization for WLED.",
   "main": "index.js"

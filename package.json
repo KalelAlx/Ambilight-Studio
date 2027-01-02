@@ -6,7 +6,7 @@
     "ws": "^8.23.4"
   },
   "name": "ambilight-studio",
-  "version": "27.1.0-nightly.8",
+  "version": "27.1.0-nightly.9",
   "private": true,
   "scripts": {
     "audit:static": "node --check ui/chrome.js && node --check ui/processor.js && node --check ui/desk.js && node scripts/ui.cjs",

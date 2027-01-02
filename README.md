@@ -8,9 +8,9 @@
 Match your monitor and desk to the screen while your speakers pulse to music, all on one WLED strip. Samsung TVs can run the standalone daemon and optional Smart Hub launcher.</p>
 
 <p align="center">
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.8/Ambilight-Studio-27.1.0-nightly.8-win-x64.zip"><strong>Download Windows x64</strong></a> ·
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.8/Ambilight-Studio-v27.1.0-nightly.8-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v27.1.0-nightly.8">27.1.0-nightly.8 · Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.9/Ambilight-Studio-27.1.0-nightly.9-win-x64.zip"><strong>Download Windows x64</strong></a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.9/Ambilight-Studio-v27.1.0-nightly.9-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v27.1.0-nightly.9">27.1.0-nightly.9 · Release notes &amp; checksums</a> ·
   <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/tizen-v27.1.40">Tizen 27.1.40 · daemon &amp; Smart Hub app</a> ·
   <a href="https://kalelalx.github.io/Ambilight-Studio/">Project site</a> ·
   <a href="docs/setup.md">Setup guide</a>

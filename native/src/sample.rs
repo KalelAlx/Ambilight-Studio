@@ -369,7 +369,7 @@ impl Sampler {
         };
         // ScreenCaptureKit can go idle after one frame of solid bars.
         // Four matching transitions are independent spatial confirmation.
-        let update = |border: &mut Border, first, second, n, paired| {
+        let update = |border: &mut Border, first: usize, second: usize, n: usize, paired: bool| {
             let (a, strong_a) = scan(first);
             let (b, strong_b) = scan(second);
             let confirmed = if strong_a && strong_b && a == b && a.is_some_and(|d| d < band) {
