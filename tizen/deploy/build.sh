@@ -22,14 +22,37 @@ for file in "${files[@]}"; do cp "dotnet/bin/Release/netcoreapp3.1/$file" "$stag
 export DOTNET_ROLL_FORWARD=Major
 "$dotnet" "$stage/AmbilightTV.dll" --check-output
 "$dotnet" "$stage/AmbilightTV.dll" --version > "$stage/version.txt"
+version="$(cat "$stage/version.txt")"
 grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' "$stage/version.txt"
+
+wgt=AmbilightStudio.wgt
+wgt_stage="$stage/.wgt"
+mkdir -p "$wgt_stage"
+cp "$root/app/index.html" "$root/app/icon.png" "$wgt_stage/"
+python3 - "$root/app/config.xml" "$wgt_stage/config.xml" "$version" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+src, dst, ver = sys.argv[1], sys.argv[2], sys.argv[3]
+xml_text = open(src, "r", encoding="utf-8").read()
+updated, count = re.subn(r'(<widget\b[^>]*\bversion=")[^"]+(")', rf'\g<1>{ver}\g<2>', xml_text, count=1)
+if count != 1 or '<?xml version="1.0"' not in updated:
+    sys.exit("Could not stamp widget version into tizen/app/config.xml")
+ET.fromstring(updated)
+open(dst, "w", encoding="utf-8").write(updated)
+PY
+(
+    cd "$wgt_stage"
+    zip -q -X -r "$stage/$wgt" config.xml index.html icon.png
+)
+rm -rf "$wgt_stage"
+
 archive=ambilight-tv-tizen-dotnet.tar.gz
-tar -czf "$stage/$archive" -C "$stage" "${files[@]}" -C "$root/deploy" install-tv.sh uninstall-tv.sh ambilight-tv.service
+tar -czf "$stage/$archive" -C "$stage" "${files[@]}" "$wgt" -C "$root/deploy" install-tv.sh uninstall-tv.sh ambilight-tv.service
 (
     cd "$stage"
-    for file in AmbilightTV.dll "$archive"; do shasum -a 256 "$file" > "$file.sha256"; done
+    for file in AmbilightTV.dll "$wgt" "$archive"; do shasum -a 256 "$file" > "$file.sha256"; done
     shasum -a 256 -c ./*.sha256
     tar -xOzf "$archive" AmbilightTV.dll | cmp - AmbilightTV.dll
+    tar -xOzf "$archive" "$wgt" | cmp - "$wgt"
 )
 mv "$stage"/* "$out/"
-echo "Tizen $(cat "$out/version.txt") ready in dist/tizen/"
+echo "Tizen $version ready in dist/tizen/ (daemon + $wgt)"

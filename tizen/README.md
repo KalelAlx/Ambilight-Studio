@@ -22,6 +22,7 @@ After setup, the offline build runs capture and color tests and verifies the DLL
 | Build, update and verify a running TV | `./studio deploy tizen --host TV_IP` |
 | Update the configured TV | `./studio deploy tizen` |
 | Update over SSH if the dashboard is offline | `./studio deploy tizen --ssh root@TV_IP --host TV_IP` |
+| Install the Smart Hub TV app (`.wgt`) | `./tizen/deploy/install-app.sh --ssh root@TV_IP --build --launch` (or `--tizen-cli --host TV_IP` if signing is required) |
 
 The update target defaults to 192.168.1.177. Set AMBILIGHT_TV_HOST or pass --host to override it. Open http://TV_IP:8199/ to configure the lights. Keep the service on a trusted LAN. The upload endpoint is unauthenticated.
 

@@ -14,7 +14,7 @@ function run(tool, ...argv) {
 function search(target, word) {
   const common = ['ui', 'controls.json', 'native/src/service', ...fs.readdirSync('native/src').filter(n => n.endsWith('.rs')).map(n => 'native/src/' + n), 'scripts/targets.cjs']
   const roots = {
-    tizen: ['ui/shared', 'tizen/dotnet', 'tizen/assets', 'tizen/deploy'],
+    tizen: ['ui/shared', 'tizen/dotnet', 'tizen/assets', 'tizen/app', 'tizen/deploy'],
     mac: [...common, 'macos'],
     windows: [...common, 'native/src/win', 'windows'],
     desktop: ['ui', 'macos', 'native/src', 'windows', 'scripts', 'tests', 'controls.json', 'manifest.json', 'build.sh']

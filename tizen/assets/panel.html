@@ -137,6 +137,7 @@ var lastRecovery="",captureBusy=false, liveSequence=0;
 // @tv stream.js
 // @ui shared/status/update-badge.js
 // @tv update.js
+// @tv tv-remote.js
 window.addEventListener('pagehide',closePreviewStream);
 preview();
 request('settings').then(draw).catch(function(e){el('msg').textContent=e.message;});live();setInterval(live,5000);initUpdater();

@@ -99,3 +99,10 @@ body:not(.setup) .telemetry>div strong{display:block;margin-top:3px;font-size:.8
 .upd-local label{font-size:.85rem;color:var(--muted)}
 .upd-local-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .upd-local-row input[type=file]{flex:1;min-width:180px;font-size:.84rem;padding:6px}
+/* Samsung TV 10-foot app mode (?tv=1 or window.tizen) */
+html[data-tv-app="1"]{font-size:18px}
+html[data-tv-app="1"] body{padding:18px 30px}
+html[data-tv-app="1"] main{max-width:1280px}
+html[data-tv-app="1"] .upd-local{display:none}
+html[data-tv-app="1"] :focus{outline:3px solid var(--aqua)!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(140,229,234,.22)!important;border-radius:10px}
+html[data-tv-app="1"] input[data-tv-editing="1"]{outline-color:var(--coral)!important;box-shadow:0 0 0 7px rgba(255,156,146,.28)!important}

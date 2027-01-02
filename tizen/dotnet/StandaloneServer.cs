@@ -6,6 +6,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -33,6 +34,7 @@ internal static class StandaloneServer
     private const int HealthHistoryMax = 60;
 
     private static string _panelHtml = "";
+    private static string _tvDashboardHtml = "";
     private static string _controlsJson = "[]";
     private static string _dataDir = "/opt/ambilight-tv/data";
     private static string _runtimeDir = "/opt/ambilight-tv/data/runtime";
@@ -175,6 +177,7 @@ internal static class StandaloneServer
         Tuning.SetConfigPath(_configPath);
 
         _panelHtml = ReadEmbedded("AmbilightTV.panel.html") ?? "<!doctype html><h1>Ambilight TV</h1>";
+        _tvDashboardHtml = ReadEmbedded("AmbilightTV.tv-dashboard.html") ?? _panelHtml;
         _controlsJson = ReadEmbedded("AmbilightTV.controls.json") ?? "[]";
         ParseControlsSchema();
         LoadOrInitConfig();
@@ -1281,7 +1284,9 @@ internal static class StandaloneServer
                     string[] parts = reqLine.Trim().Split(' ');
                     if (parts.Length < 2) { SendJson(stream, 400, "{\"error\":\"Bad request\"}"); return; }
                     string method = parts[0].ToUpperInvariant();
-                    string rawPath = parts[1].Split('?')[0];
+                    string[] reqParts = parts[1].Split('?', 2);
+                    string rawPath = reqParts[0];
+                    string query = reqParts.Length > 1 ? reqParts[1] : "";
                     string path = rawPath.Trim('/');
 
                     int contentLength = 0;
@@ -1365,6 +1370,12 @@ internal static class StandaloneServer
                         return;
                     }
 
+                    if (method == "GET" && (path == "tv" || ((path == "" || path == "ui" || path == "index.html") && IsTvDashboardQuery(query))))
+                    {
+                        SendHtml(stream, 200, _tvDashboardHtml);
+                        return;
+                    }
+
                     if (method == "GET" && (path == "" || path == "ui" || path == "index.html"))
                     {
                         SendHtml(stream, 200, _panelHtml);
@@ -1375,6 +1386,8 @@ internal static class StandaloneServer
                     {
                         bool running;
                         lock (_workerLock) running = _workerProc != null && !_workerProc.HasExited;
+                        string tvIp = ResolveLocalLanIp();
+                        string webUrl = !string.IsNullOrEmpty(tvIp) ? ("http://" + tvIp + ":" + _port + "/") : "";
                         var h = new Dictionary<string, object>
                         {
                             ["ok"] = true,
@@ -1382,6 +1395,8 @@ internal static class StandaloneServer
                             ["version"] = AppVersion,
                             ["runtime"] = "dotnet-standalone",
                             ["port"] = _port,
+                            ["tvIp"] = tvIp,
+                            ["webUrl"] = webUrl,
                             ["running"] = running,
                             ["captureState"] = _captureState,
                             ["isRoot"] = _isRoot,
@@ -1825,11 +1840,53 @@ internal static class StandaloneServer
         s.Flush();
     }
 
+    private static bool IsTvDashboardQuery(string query)
+    {
+        if (string.IsNullOrEmpty(query)) return false;
+        bool isTv = false;
+        bool isFull = false;
+        foreach (string part in query.Split('&'))
+        {
+            if (string.Equals(part, "tv=1", StringComparison.OrdinalIgnoreCase)) isTv = true;
+            else if (string.Equals(part, "full=1", StringComparison.OrdinalIgnoreCase)) isFull = true;
+        }
+        return isTv && !isFull;
+    }
+
+    private static string ResolveLocalLanIp()
+    {
+        try
+        {
+            using (var sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+            {
+                sock.Connect("192.0.2.1", 65530);
+                if (sock.LocalEndPoint is IPEndPoint ep && ep.Address != null && !IPAddress.IsLoopback(ep.Address))
+                    return ep.Address.ToString();
+            }
+        }
+        catch { }
+        try
+        {
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                {
+                    if (ua.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ua.Address))
+                        return ua.Address.ToString();
+                }
+            }
+        }
+        catch { }
+        return "";
+    }
+
     private static void SendJson(Stream s, int code, string body)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(body);
         WriteAscii(s, string.Format(
-            "HTTP/1.1 {0} {1}\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: {2}\r\nConnection: close\r\n\r\n",
+            "HTTP/1.1 {0} {1}\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nContent-Length: {2}\r\nConnection: close\r\n\r\n",
             code, code == 200 ? "OK" : "Error", bytes.Length));
         s.Write(bytes, 0, bytes.Length);
         s.Flush();

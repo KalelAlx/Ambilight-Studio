@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ambilight Studio — TV Dashboard</title>
+<style>
+:root{
+  --bg:#0d0d14;
+  --surface:#171624;
+  --surface-2:#1e1c2e;
+  --line:#342f46;
+  --text:#f8f6ff;
+  --muted:#b7b1cc;
+  --aqua:#8ce5ea;
+  --lavender:#b58afa;
+  --coral:#ff9c92;
+  --green:#7ee2a8;
+  --amber:#ffd08a;
+  font-size:clamp(11px,1.42vh,17px);
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  background:radial-gradient(ellipse at 24% 0,#241c3c 0,transparent 58%),radial-gradient(ellipse at 85% 100%,rgba(140,229,234,.10) 0,transparent 50%),var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  overflow:hidden;
+}
+.shell{
+  width:100vw;
+  height:100vh;
+  max-width:100%;
+  padding:clamp(18px,3.2vh,38px) clamp(24px,3.4vw,52px);
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  gap:clamp(10px,1.8vh,20px);
+}
+header,.grid,.card,.right-col,.stats-grid,.stat,.connect-card,.connect-body,.url-block,.mini,.ticker,.actions{
+  min-width:0;
+  min-height:0;
+}
+header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:clamp(10px,1.2vw,16px);
+  min-width:0;
+}
+.mark{
+  width:clamp(34px,4.4vh,50px);
+  height:clamp(34px,4.4vh,50px);
+  border-radius:clamp(10px,1.3vh,15px);
+  background:linear-gradient(135deg,#8ce5ea,#b58afa 52%,#ff9c92);
+  box-shadow:0 0 24px rgba(181,138,250,.42);
+  flex:none;
+}
+.brand h1{
+  margin:0;
+  font-size:clamp(1.35rem,2.4vw,2.15rem);
+  font-weight:750;
+  letter-spacing:-.025em;
+  line-height:1.05;
+  white-space:nowrap;
+}
+.brand .sub{
+  margin-top:2px;
+  font-size:.88rem;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.badges{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+}
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:clamp(5px,.7vh,8px) clamp(10px,1vw,14px);
+  border-radius:999px;
+  font-size:.85rem;
+  font-weight:650;
+  background:var(--surface);
+  border:1px solid var(--line);
+  color:var(--text);
+  white-space:nowrap;
+}
+.pill .dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--muted);
+}
+.pill.ok{border-color:rgba(126,226,168,.45);color:var(--green)}
+.pill.ok .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+.pill.warn{border-color:rgba(255,208,138,.45);color:var(--amber)}
+.pill.warn .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.pill.err{border-color:rgba(255,156,146,.5);color:var(--coral)}
+.pill.err .dot{background:var(--coral);box-shadow:0 0 8px var(--coral)}
+.pill.info{border-color:rgba(140,229,234,.4);color:var(--aqua)}
+
+.grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(0,1.15fr);
+  gap:clamp(14px,1.8vw,24px);
+}
+.card{
+  background:rgba(23,22,36,.88);
+  border:1px solid var(--line);
+  border-radius:clamp(16px,2vh,24px);
+  padding:clamp(14px,2vh,24px) clamp(16px,2vw,28px);
+  box-shadow:0 20px 50px rgba(0,0,0,.35);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+}
+.card-label{
+  font-size:.76rem;
+  font-weight:750;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--aqua);
+  margin-bottom:clamp(8px,1.1vh,14px);
+}
+
+.connect-card{
+  gap:clamp(10px,1.5vh,16px);
+}
+.connect-body{
+  display:flex;
+  align-items:center;
+  gap:clamp(14px,1.8vw,24px);
+  flex:1;
+}
+.qr-wrap{
+  background:#ffffff;
+  padding:clamp(8px,1.1vh,12px);
+  border-radius:clamp(12px,1.5vh,18px);
+  flex:none;
+  box-shadow:0 12px 30px rgba(0,0,0,.38);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#qrCanvas{
+  width:clamp(112px,19vh,188px);
+  height:clamp(112px,19vh,188px);
+  image-rendering:pixelated;
+  display:block;
+}
+.url-block{
+  flex:1;
+}
+.url-title{
+  font-size:1.05rem;
+  font-weight:650;
+  margin:0 0 clamp(6px,.9vh,10px);
+  color:var(--text);
+}
+.url-box{
+  display:inline-block;
+  max-width:100%;
+  padding:clamp(8px,1.1vh,12px) clamp(12px,1.3vw,18px);
+  border-radius:12px;
+  background:rgba(140,229,234,.11);
+  border:1px solid rgba(140,229,234,.42);
+  color:var(--aqua);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:clamp(.95rem,1.45vw,1.45rem);
+  font-weight:750;
+  letter-spacing:-.01em;
+  word-break:break-all;
+}
+.url-desc{
+  margin:clamp(8px,1.1vh,12px) 0 0;
+  font-size:.9rem;
+  line-height:1.4;
+  color:var(--muted);
+}
+.connect-meta{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(8px,.9vw,12px);
+  padding-top:clamp(10px,1.3vh,14px);
+  border-top:1px solid rgba(52,47,70,.8);
+}
+.mini{
+  background:var(--surface-2);
+  border:1px solid rgba(52,47,70,.85);
+  border-radius:12px;
+  padding:clamp(7px,1vh,11px) clamp(9px,1vw,13px);
+}
+.mini span{
+  display:block;
+  font-size:.72rem;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.mini strong{
+  display:block;
+  margin-top:3px;
+  font-size:1rem;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.right-col{
+  display:grid;
+  grid-template-rows:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(12px,1.7vh,20px);
+}
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(10px,1.1vw,14px);
+  flex:1;
+}
+.stat{
+  background:var(--surface-2);
+  border:1px solid rgba(52,47,70,.85);
+  border-radius:14px;
+  padding:clamp(10px,1.4vh,16px) clamp(12px,1.3vw,16px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.stat span{
+  display:block;
+  font-size:.74rem;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.stat strong{
+  display:block;
+  margin-top:4px;
+  font-size:clamp(1rem,1.35vw,1.32rem);
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.stat small{
+  display:block;
+  margin-top:3px;
+  font-size:.82rem;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.stat strong.ok{color:var(--green)}
+.stat strong.warn{color:var(--amber)}
+.stat strong.err{color:var(--coral)}
+.stat strong.aqua{color:var(--aqua)}
+
+.ticker{
+  background:rgba(23,22,36,.75);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:clamp(7px,1vh,11px) clamp(12px,1.4vw,18px);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  font-size:.84rem;
+  color:var(--muted);
+}
+.ticker code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--text);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ticker .toast{
+  color:var(--aqua);
+  font-weight:600;
+  flex:none;
+}
+
+.actions{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.btn-row{
+  display:flex;
+  gap:clamp(8px,1vw,12px);
+  flex-wrap:nowrap;
+}
+button{
+  min-height:clamp(38px,5.2vh,52px);
+  padding:clamp(7px,1vh,12px) clamp(14px,1.4vw,22px);
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--text);
+  font-size:clamp(.84rem,1.05vw,1.02rem);
+  font-weight:650;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:transform .12s,border-color .12s,background .12s,box-shadow .12s;
+}
+button.primary{
+  background:linear-gradient(135deg,rgba(140,229,234,.2),rgba(181,138,250,.24));
+  border-color:rgba(140,229,234,.55);
+}
+button:focus{
+  outline:3px solid var(--aqua);
+  outline-offset:3px;
+  box-shadow:0 0 0 6px rgba(140,229,234,.22);
+  transform:scale(1.03);
+}
+button:disabled{opacity:.5}
+.hint{
+  font-size:.82rem;
+  color:var(--muted);
+  white-space:nowrap;
+}
+@media(max-width:1100px){
+  .hint{display:none}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true"></div>
+      <div>
+        <h1>Ambilight Studio</h1>
+        <div class="sub" id="subTitle">Standalone Samsung Tizen Service</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="pill" id="statePill"><span class="dot"></span><span id="stateText">Connecting…</span></span>
+      <span class="pill info" id="versionPill">v—</span>
+      <span class="pill" id="rootPill">—</span>
+      <span class="pill" id="updatePill" hidden>Update available</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card connect-card" aria-label="Web Dashboard Address">
+      <div class="card-label">Web App Dashboard</div>
+      <div class="connect-body">
+        <div class="qr-wrap" aria-label="QR code for web app">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+        </div>
+        <div class="url-block">
+          <p class="url-title">Configure from your phone or computer</p>
+          <div class="url-box" id="webUrlText">Detecting TV address…</div>
+          <p class="url-desc">Scan the QR code or open this URL in any browser on your local network for full color tuning, LED mapping, and calibration.</p>
+        </div>
+      </div>
+      <div class="connect-meta">
+        <div class="mini"><span>TV IP</span><strong id="tvIpText">—</strong></div>
+        <div class="mini"><span>Service Port</span><strong id="portText">8199</strong></div>
+        <div class="mini"><span>Uptime</span><strong id="uptimeText">—</strong></div>
+      </div>
+    </section>
+
+    <div class="right-col">
+      <section class="card" aria-label="Capture and Picture Telemetry">
+        <div class="card-label">Capture &amp; Picture</div>
+        <div class="stats-grid">
+          <div class="stat">
+            <span>Capture Rate</span>
+            <strong id="fpsText" class="aqua">—</strong>
+            <small id="resText">Waiting for frame telemetry</small>
+          </div>
+          <div class="stat">
+            <span>Picture &amp; Mode</span>
+            <strong id="hdrText">—</strong>
+            <small id="modeText">—</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="WLED Controller Status">
+        <div class="card-label">WLED Controller &amp; Output</div>
+        <div class="stats-grid">
+          <div class="stat">
+            <span>WLED Target</span>
+            <strong id="wledText">—</strong>
+            <small id="wledDetail">Checking controller…</small>
+          </div>
+          <div class="stat">
+            <span>LED Output</span>
+            <strong id="outputText">—</strong>
+            <small id="stripDetail">—</small>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="ticker">
+    <code id="rateLine">Waiting for live telemetry…</code>
+    <span class="toast" id="toastMsg"></span>
+  </div>
+
+  <footer class="actions">
+    <div class="btn-row" id="btnRow">
+      <button type="button" id="toggleCaptureBtn" class="primary">Stop Capture</button>
+      <button type="button" id="toggleOutputBtn">Pause Output</button>
+      <button type="button" id="restartBtn">Restart</button>
+      <button type="button" id="openFullBtn">Full Web UI</button>
+      <button type="button" id="exitBtn">Exit</button>
+    </div>
+    <div class="hint">D-pad Left/Right &amp; Enter · Back to exit</div>
+  </footer>
+</div>
+
+<script>
+'use strict';
+(function () {
+  var el = function (id) { return document.getElementById(id); };
+  var buttons = [
+    el('toggleCaptureBtn'),
+    el('toggleOutputBtn'),
+    el('restartBtn'),
+    el('openFullBtn'),
+    el('exitBtn')
+  ];
+  var focusIdx = 0;
+  var lastQrUrl = '';
+  var currentSync = true;
+  var currentCaptureStopped = false;
+  var busyAction = false;
+  var toastTimer = null;
+
+  var QR = (function () {
+    var EXP = new Array(512), LOG = new Array(256);
+    var x = 1;
+    for (var i = 0; i < 255; i++) {
+      EXP[i] = x;
+      LOG[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+    function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+    function rsGen(deg) {
+      var p = [1];
+      for (var i = 0; i < deg; i++) {
+        var next = new Array(p.length + 1);
+        for (var k = 0; k < next.length; k++) next[k] = 0;
+        for (var j = 0; j < p.length; j++) {
+          next[j] ^= p[j];
+          next[j + 1] ^= gfMul(p[j], EXP[i]);
+        }
+        p = next;
+      }
+      return p;
+    }
+    function rsRem(data, ecLen) {
+      var gen = rsGen(ecLen);
+      var res = data.slice();
+      for (var i = 0; i < ecLen; i++) res.push(0);
+      for (i = 0; i < data.length; i++) {
+        var f = res[i];
+        if (f !== 0) {
+          for (var j = 1; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], f);
+        }
+      }
+      return res.slice(data.length);
+    }
+
+    var SPECS = [
+      null,
+      { size: 21, dataBytes: 19, ecBytes: 7, align: [] },
+      { size: 25, dataBytes: 34, ecBytes: 10, align: [6, 18] },
+      { size: 29, dataBytes: 55, ecBytes: 15, align: [6, 22] },
+      { size: 33, dataBytes: 80, ecBytes: 20, align: [6, 26] }
+    ];
+    var FORMAT_L = [0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976];
+
+    function encode(text) {
+      var bytes = [];
+      for (var i = 0; i < text.length; i++) bytes.push(text.charCodeAt(i) & 0xff);
+      var ver = 1;
+      while (ver <= 4 && bytes.length + 2 > SPECS[ver].dataBytes) ver++;
+      if (ver > 4) return null;
+      var spec = SPECS[ver];
+      var bits = [];
+      function pushBits(val, len) {
+        for (var b = len - 1; b >= 0; b--) bits.push((val >>> b) & 1);
+      }
+      pushBits(4, 4);
+      pushBits(bytes.length, 8);
+      for (i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+      var maxBits = spec.dataBytes * 8;
+      var term = Math.min(4, maxBits - bits.length);
+      pushBits(0, term);
+      while (bits.length % 8 !== 0) bits.push(0);
+      var codewords = [];
+      for (i = 0; i < bits.length; i += 8) {
+        var b = 0;
+        for (var k = 0; k < 8; k++) b = (b << 1) | bits[i + k];
+        codewords.push(b);
+      }
+      var pad = [0xec, 0x11], pi = 0;
+      while (codewords.length < spec.dataBytes) { codewords.push(pad[pi]); pi ^= 1; }
+      var all = codewords.concat(rsRem(codewords, spec.ecBytes));
+
+      var n = spec.size;
+      var mod = [], isFunc = [];
+      for (var r = 0; r < n; r++) {
+        mod[r] = new Array(n);
+        isFunc[r] = new Array(n);
+        for (var c = 0; c < n; c++) { mod[r][c] = 0; isFunc[r][c] = false; }
+      }
+      function setFunc(r, c, v) {
+        if (r < 0 || c < 0 || r >= n || c >= n) return;
+        mod[r][c] = v ? 1 : 0;
+        isFunc[r][c] = true;
+      }
+      function finder(r0, c0) {
+        for (var dr = -1; dr <= 7; dr++) {
+          for (var dc = -1; dc <= 7; dc++) {
+            var inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+            var dark = inOuter && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            setFunc(r0 + dr, c0 + dc, dark);
+          }
+        }
+      }
+      finder(0, 0);
+      finder(0, n - 7);
+      finder(n - 7, 0);
+      for (i = 8; i < n - 8; i++) {
+        setFunc(6, i, i % 2 === 0);
+        setFunc(i, 6, i % 2 === 0);
+      }
+      if (spec.align.length) {
+        var ar = spec.align[1], ac = spec.align[1];
+        for (var dr = -2; dr <= 2; dr++) {
+          for (var dc = -2; dc <= 2; dc++) {
+            setFunc(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+          }
+        }
+      }
+      setFunc(n - 8, 8, true);
+      for (i = 0; i <= 8; i++) {
+        if (i !== 6) { setFunc(8, i, false); setFunc(i, 8, false); }
+      }
+      for (i = 0; i < 8; i++) setFunc(8, n - 1 - i, false);
+      for (i = 0; i < 7; i++) setFunc(n - 1 - i, 8, false);
+
+      var bitIdx = 0, totalBits = all.length * 8, up = true;
+      for (var col = n - 1; col >= 1; col -= 2) {
+        if (col === 6) col--;
+        for (var step = 0; step < n; step++) {
+          var row = up ? (n - 1 - step) : step;
+          for (var dx = 0; dx < 2; dx++) {
+            var cc = col - dx;
+            if (isFunc[row][cc]) continue;
+            var bit = 0;
+            if (bitIdx < totalBits) {
+              bit = (all[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
+              bitIdx++;
+            }
+            if ((row + cc) % 2 === 0) bit ^= 1;
+            mod[row][cc] = bit;
+          }
+        }
+        up = !up;
+      }
+
+      var fmt = FORMAT_L[0];
+      for (i = 0; i <= 5; i++) mod[8][i] = (fmt >>> (14 - i)) & 1;
+      mod[8][7] = (fmt >>> 8) & 1;
+      mod[8][8] = (fmt >>> 7) & 1;
+      mod[7][8] = (fmt >>> 6) & 1;
+      for (i = 0; i <= 5; i++) mod[5 - i][8] = (fmt >>> i) & 1;
+      for (i = 0; i < 8; i++) mod[8][n - 1 - i] = (fmt >>> i) & 1;
+      for (i = 0; i < 7; i++) mod[n - 1 - i][8] = (fmt >>> (14 - i)) & 1;
+      return mod;
+    }
+    return { encode: encode };
+  })();
+
+  function renderQr(text) {
+    if (!text || text === lastQrUrl) return;
+    lastQrUrl = text;
+    var canvas = el('qrCanvas');
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    var matrix = QR.encode(text);
+    if (!matrix) return;
+    var n = matrix.length;
+    var quiet = 2;
+    var scale = Math.floor(canvas.width / (n + quiet * 2));
+    var offset = Math.floor((canvas.width - scale * n) / 2);
+    ctx.fillStyle = '#0d0d14';
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (matrix[r][c]) ctx.fillRect(offset + c * scale, offset + r * scale, scale, scale);
+      }
+    }
+  }
+
+  function showToast(msg) {
+    el('toastMsg').textContent = msg || '';
+    if (toastTimer) clearTimeout(toastTimer);
+    if (msg) toastTimer = setTimeout(function () { el('toastMsg').textContent = ''; }, 3500);
+  }
+
+  function formatUptime(sec) {
+    if (typeof sec !== 'number' || sec < 0) return '—';
+    var d = Math.floor(sec / 86400);
+    var h = Math.floor((sec % 86400) / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = Math.floor(sec % 60);
+    if (d > 0) return d + 'd ' + h + 'h';
+    if (h > 0) return h + 'h ' + m + 'm';
+    if (m > 0) return m + 'm ' + s + 's';
+    return s + 's';
+  }
+
+  function detectFallbackIp() {
+    try {
+      if (window.webapis && webapis.network && webapis.network.getIp) {
+        var ip = webapis.network.getIp();
+        if (ip) return ip;
+      }
+    } catch (_) {}
+    if (window.location && window.location.hostname && window.location.hostname !== '127.0.0.1' && window.location.hostname !== 'localhost') {
+      return window.location.hostname;
+    }
+    return '';
+  }
+
+  function getJson(path) {
+    return fetch(path, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function postJson(path, body) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().then(function (d) {
+        if (!r.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+        return d;
+      });
+    });
+  }
+
+  function parseTelemetry(stdout) {
+    var out = { fps: '—', res: 'Waiting for frame telemetry', targetHz: '' };
+    if (!stdout) return out;
+    var capMatch = stdout.match(/capture\s+([0-9.]+)\/s/i);
+    var hzMatch = stdout.match(/([0-9]+)\s*Hz\s*WLED/i);
+    var resMatch = stdout.match(/^([0-9]+x[0-9]+\s+[^,]+)/i);
+    if (capMatch) out.fps = capMatch[1] + ' fps';
+    if (hzMatch) out.targetHz = hzMatch[1] + ' Hz WLED';
+    if (resMatch) out.res = resMatch[1];
+    return out;
+  }
+
+  function applyState(health, live, settings, upd) {
+    var port = (health && health.port) || 8199;
+    var ip = (health && health.tvIp) || detectFallbackIp();
+    var webUrl = (health && health.webUrl) || (ip ? ('http://' + ip + ':' + port + '/') : ('Port ' + port));
+    el('webUrlText').textContent = webUrl;
+    el('tvIpText').textContent = ip || 'Unavailable';
+    el('portText').textContent = String(port);
+    el('uptimeText').textContent = formatUptime(health && health.uptimeSec);
+    if (ip) renderQr(webUrl);
+
+    var state = (health && health.captureState) || (live && live.state) || 'unknown';
+    var pill = el('statePill');
+    var label = state === 'active' ? 'Capture Active'
+      : state === 'starting' ? 'Starting…'
+      : state === 'stopped' ? 'Capture Stopped'
+      : state === 'power-wait' ? 'TV Standby'
+      : state === 'waiting' ? 'Waiting for WLED'
+      : state;
+    el('stateText').textContent = label;
+    pill.className = 'pill ' + (state === 'active' ? 'ok' : (state === 'stopped' || state === 'waiting' ? 'warn' : 'info'));
+
+    el('versionPill').textContent = 'v' + ((health && health.version) || '—');
+    var isRoot = health && health.isRoot;
+    var rootPill = el('rootPill');
+    rootPill.textContent = isRoot ? 'Root Active' : 'Standard Mode';
+    rootPill.className = 'pill ' + (isRoot ? 'ok' : 'warn');
+
+    var updPill = el('updatePill');
+    if (upd && upd.updateAvailable && upd.latestVersion) {
+      updPill.hidden = false;
+      updPill.className = 'pill warn';
+      updPill.textContent = 'Update v' + upd.latestVersion;
+    } else {
+      updPill.hidden = true;
+    }
+
+    var stdout = (health && health.stdout) || (live && live.stdout) || '';
+    var tel = parseTelemetry(stdout);
+    el('fpsText').textContent = tel.fps + (tel.targetHz ? (' · ' + tel.targetHz) : '');
+    el('resText').textContent = tel.res;
+    el('rateLine').textContent = stdout || 'Capture worker idle — no active frames.';
+
+    var vals = (settings && settings.values) || {};
+    var hdr = health && health.hdr;
+    el('hdrText').textContent = hdr ? 'HDR Active' : 'SDR Picture';
+    el('hdrText').className = hdr ? 'aqua' : '';
+    var modeMap = { 'screen': 'Screen Ambilight', 'screen-audio': 'Screen + Audio', 'tv-audio': 'TV Audio Only' };
+    var modeName = modeMap[vals.Lighting] || vals.Lighting || 'Screen Ambilight';
+    el('modeText').textContent = modeName + (vals.Brightness != null ? (' · Brightness ' + vals.Brightness + '%') : '');
+
+    var target = (health && health.target) || vals.Wled || '';
+    var reachable = Boolean(health && health.wledReachable);
+    var wledName = (health && health.wledName) || '';
+    el('wledText').textContent = target ? (wledName ? (wledName + ' (' + target + ')') : target) : 'Not configured';
+    el('wledText').className = !target ? 'warn' : (reachable ? 'ok' : 'err');
+
+    var hSnap = live && live.health;
+    var rssi = hSnap && hSnap.device && hSnap.device.rssi;
+    var samples = (hSnap && hSnap.samples) || [];
+    var lastMs = samples.length ? samples[samples.length - 1].ms : null;
+    if (!target) {
+      el('wledDetail').textContent = 'Open the Web App to set your WLED IP';
+    } else if (reachable) {
+      var parts = ['Connected'];
+      if (lastMs != null) parts.push(lastMs + ' ms');
+      if (rssi != null) parts.push('Wi-Fi ' + rssi + ' dBm');
+      el('wledDetail').textContent = parts.join(' · ');
+    } else {
+      el('wledDetail').textContent = 'Controller unreachable on LAN';
+    }
+
+    currentSync = !(live && live.controls && live.controls.Sync === false);
+    el('outputText').textContent = currentSync ? 'Streaming Live' : 'Output Paused';
+    el('outputText').className = currentSync ? 'ok' : 'warn';
+    var proto = String(vals.Protocol || 'DDP').toUpperCase();
+    var leds = vals.Leds || '—';
+    el('stripDetail').textContent = leds + ' LEDs · ' + proto + ' · ' + (vals.SendHz || 60) + ' Hz max';
+
+    currentCaptureStopped = (state === 'stopped');
+    el('toggleCaptureBtn').textContent = currentCaptureStopped ? 'Start Capture' : 'Stop Capture';
+    el('toggleOutputBtn').textContent = currentSync ? 'Pause Output' : 'Resume Output';
+  }
+
+  function refresh() {
+    Promise.all([
+      getJson('/health'),
+      getJson('/live').catch(function () { return null; }),
+      getJson('/settings').catch(function () { return null; }),
+      getJson('/update/status').catch(function () { return null; })
+    ]).then(function (res) {
+      applyState(res[0], res[1], res[2], res[3]);
+    }).catch(function () {
+      el('stateText').textContent = 'Service Offline';
+      el('statePill').className = 'pill err';
+    });
+  }
+
+  function exitApp() {
+    try {
+      if (window.tizen && tizen.application && tizen.application.getCurrentApplication) {
+        tizen.application.getCurrentApplication().exit();
+        return;
+      }
+    } catch (_) {}
+    window.close();
+  }
+
+  function runAction(fn, label) {
+    if (busyAction) return;
+    busyAction = true;
+    showToast(label);
+    Promise.resolve().then(fn).then(function () {
+      setTimeout(refresh, 400);
+    }).catch(function (err) {
+      showToast('Error: ' + (err && err.message ? err.message : 'failed'));
+    }).finally(function () {
+      busyAction = false;
+    });
+  }
+
+  el('toggleCaptureBtn').addEventListener('click', function () {
+    var act = currentCaptureStopped ? 'start' : 'stop';
+    runAction(function () { return postJson('/capture-action', { action: act }); }, act === 'start' ? 'Starting capture…' : 'Stopping capture…');
+  });
+  el('toggleOutputBtn').addEventListener('click', function () {
+    var next = !currentSync;
+    runAction(function () { return postJson('/settings', { Sync: next }); }, next ? 'Resuming LED output…' : 'Pausing LED output…');
+  });
+  el('restartBtn').addEventListener('click', function () {
+    runAction(function () { return postJson('/capture-action', { action: 'restart' }); }, 'Restarting capture…');
+  });
+  el('openFullBtn').addEventListener('click', function () {
+    window.location.href = '/?tv=1&full=1';
+  });
+  el('exitBtn').addEventListener('click', exitApp);
+
+  function focusButton(idx) {
+    focusIdx = (idx + buttons.length) % buttons.length;
+    buttons[focusIdx].focus();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    var code = e.keyCode || e.which;
+    if (code === 10009 || code === 27 || e.key === 'Escape') {
+      e.preventDefault();
+      exitApp();
+    } else if (code === 37) {
+      e.preventDefault();
+      focusButton(focusIdx - 1);
+    } else if (code === 39) {
+      e.preventDefault();
+      focusButton(focusIdx + 1);
+    } else if (code === 13) {
+      if (document.activeElement && buttons.indexOf(document.activeElement) >= 0) {
+        e.preventDefault();
+        document.activeElement.click();
+      } else {
+        e.preventDefault();
+        focusButton(0);
+      }
+    }
+  });
+
+  focusButton(0);
+  refresh();
+  setInterval(refresh, 2500);
+})();
+</script>
+</body>
+</html>
