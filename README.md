@@ -5,12 +5,14 @@
 <h1 align="center">Ambilight Studio</h1>
 
 <p align="center"><strong>WLED screen and audio sync for macOS, Windows and Samsung Tizen</strong><br>
-Match your monitor and desk to the screen while your speakers pulse to music, all on one WLED strip.</p>
+Match your monitor and desk to the screen while your speakers pulse to music, all on one WLED strip. Samsung TVs can run the standalone daemon and optional Smart Hub launcher.</p>
 
 <p align="center">
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.3/Ambilight-Studio-27.1.0-nightly.3-win-x64.zip"><strong>Download Windows x64</strong></a> ·
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.3/Ambilight-Studio-v27.1.0-nightly.3-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
-  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v27.1.0-nightly.3">27.1.0-nightly.3 · Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.8/Ambilight-Studio-27.1.0-nightly.8-win-x64.zip"><strong>Download Windows x64</strong></a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.8/Ambilight-Studio-v27.1.0-nightly.8-macOS-arm64.zip"><strong>Download macOS Apple Silicon</strong></a><br>
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v27.1.0-nightly.8">27.1.0-nightly.8 · Release notes &amp; checksums</a> ·
+  <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/tizen-v27.1.40">Tizen 27.1.40 · daemon &amp; Smart Hub app</a> ·
+  <a href="https://kalelalx.github.io/Ambilight-Studio/">Project site</a> ·
   <a href="docs/setup.md">Setup guide</a>
 </p>
 
@@ -23,7 +25,7 @@ All three dashboards use [shared frontend components](ui/shared/) for live zones
 | All packages | `./studio build all` | `dist/` and `dist/tizen/` |
 | macOS and Windows | `./studio build desktop` | Signed macOS app ZIP and Windows x64 ZIP |
 | One desktop platform | `./studio build macos` or `./studio build windows` | Platform ZIP in `dist/` |
-| Samsung TV | `./studio build tizen` | DLL, installer and checksums in `dist/tizen/` |
+| Samsung TV | `./studio build tizen` | Daemon, Smart Hub launcher `.wgt`, installer archive and checksums in `dist/tizen/` |
 | Update the configured TV | `./studio deploy tizen` | Verified local upload and restart |
 
 Run `./studio help` for commands. The full build uses the existing Mac signing and Windows cross-compilation setup plus the [TV prerequisites](tizen/README.md#build-from-the-repository-root). Building does not install applications or publish releases.
@@ -41,6 +43,8 @@ Ambilight Studio is an open-source desktop app for **WLED ambient lighting**. Us
 The desktop runtime now runs in Rust. Open the floating Simple pill for live output and controls. Switching capture modes keeps the WLED output session alive. Unchanged frames refresh every 250 ms to reduce traffic. Use **Pause output** before editing effects in WLED and **Resume** when finished.
 
 **Mac update notifications now appear in open Studio tabs.** Studio checks GitHub at startup and hourly while no update is pending. Returning to the tab refreshes the icon. If you dismiss the installation prompt, the update stays available for later.
+
+**Samsung Tizen now includes an optional Smart Hub launcher and a 10-foot status dashboard.** The TV release packages the launcher `.wgt` with the standalone daemon installer; the launcher opens the daemon's local dashboard.
 
 ## ESP32 connection
 
@@ -61,6 +65,7 @@ Studio uses local WLED hostname resolution and the network neighbour cache to fi
 | --- | --- | --- |
 | **macOS 14+ · Apple Silicon** | ScreenCaptureKit and system audio. Optional HDR on macOS 15+. | Extract the ZIP and move **Ambilight Studio.app** to Applications. Open it and allow capture permissions. |
 | **Windows x64 · Experimental** | Selected display in SDR and WASAPI system audio. | Extract the entire ZIP to a folder and run **Ambilight Studio.exe**. Double-click the tray icon to reopen Studio. |
+| **Samsung Tizen · rooted TV** | Standalone daemon with the shared dashboard; optional Smart Hub launcher tile. | Build the TV package with `./studio build tizen`; see the [Tizen guide](tizen/README.md) for installation. |
 
 The desktop packages include the Rust server and lighting engine. Neither Node.js nor .NET is required. The Mac app is locally signed and unnotarized. The Windows app is unsigned. Your OS may warn or block launch. The earlier Windows engine and local web panel passed a smoke test on a GitHub Windows runner. The new Rust Windows host still needs a Windows run. Native Windows capture, audio and tray controls still need testing on Windows. [Build from source](docs/development.md) · [Report a problem](https://github.com/KalelAlx/Ambilight-Studio/issues/new)
 

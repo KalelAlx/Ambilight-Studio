@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ambilight Studio synchronizes WLED lighting with screen edges and audio on macOS, Windows, and Samsung Tizen.">
+  <title>Ambilight Studio — WLED screen and audio sync</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101017;
+      --surface: #1a1925;
+      --line: #393448;
+      --text: #f8f6ff;
+      --muted: #c1bcd4;
+      --aqua: #8ce5ea;
+      --purple: #b58afa;
+      --coral: #ff9c92;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 50% -10%, #302141 0, transparent 55%), var(--bg);
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: var(--aqua); text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+    .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    header { padding: 88px 0 56px; text-align: center; }
+    .mark {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 20px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, var(--aqua), var(--purple) 55%, var(--coral));
+      box-shadow: 0 0 48px #b58afa55;
+    }
+    h1 { margin: 0; font-size: clamp(2.4rem, 7vw, 4.5rem); line-height: 1.08; letter-spacing: -.04em; }
+    .lead { max-width: 720px; margin: 20px auto 30px; color: var(--muted); font-size: clamp(1.1rem, 2.4vw, 1.4rem); }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .button {
+      display: inline-block;
+      padding: 12px 20px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #1a1925;
+      color: var(--text);
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .button.primary { border-color: #8ce5ea88; background: linear-gradient(120deg, #8ce5ea22, #b58afa33); }
+    section { padding: 30px 0; }
+    h2 { margin: 0 0 18px; font-size: 1.65rem; }
+    h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .card { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: #1a1925dd; }
+    .card p { margin: 0; color: var(--muted); }
+    .version { color: var(--aqua); font-weight: 650; }
+    .note { color: var(--muted); }
+    footer { margin-top: 40px; padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--muted); }
+    @media (max-width: 540px) {
+      header { padding-top: 60px; }
+      .wrap { width: min(100% - 28px, 1080px); }
+      .card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="wrap">
+      <div class="mark" aria-hidden="true"></div>
+      <h1>Ambilight Studio</h1>
+      <p class="lead">Bring your screen, desk, and music to life with WLED ambient lighting. Desktop apps run on macOS and Windows; Samsung TVs have a standalone daemon and optional Smart Hub launcher.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v27.1.0-nightly.8">Desktop downloads · 27.1.0-nightly.8</a>
+        <a class="button" href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/tizen-v27.1.40">Samsung Tizen · 27.1.40</a>
+      </div>
+    </header>
+
+    <section class="wrap" aria-labelledby="desktop-title">
+      <h2 id="desktop-title">Choose your desktop</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>macOS · Apple Silicon</h3>
+          <p>ScreenCaptureKit, system audio, and optional HDR capture on supported macOS versions. <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.8/Ambilight-Studio-v27.1.0-nightly.8-macOS-arm64.zip">Download the arm64 package</a>.</p>
+        </article>
+        <article class="card">
+          <h3>Windows x64 · experimental</h3>
+          <p>Selected-display SDR capture and WASAPI system audio. Native capture and tray behavior still need hands-on Windows verification. <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/v27.1.0-nightly.8/Ambilight-Studio-27.1.0-nightly.8-win-x64.zip">Download the Windows package</a>.</p>
+        </article>
+        <article class="card">
+          <h3>Samsung Tizen · rooted TV</h3>
+          <p>Install the standalone daemon to drive WLED. The optional Smart Hub launcher opens its local dashboard. Download <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/tizen-v27.1.40/AmbilightTV.dll">the daemon</a>, <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/tizen-v27.1.40/ambilight-tv-tizen-dotnet.tar.gz">the installer archive</a>, or <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/download/tizen-v27.1.40/AmbilightStudio.wgt">the Smart Hub app</a>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="features-title">
+      <h2 id="features-title">Screen and sound, in sync</h2>
+      <div class="grid">
+        <article class="card"><h3>Live edge sampling</h3><p>Capture only enabled display edges and map them to the physical order of your LED strip.</p></article>
+        <article class="card"><h3>Screen, audio, or both</h3><p>Mix screen colors with system audio, or assign independent sources to monitor, desk, and speaker segments.</p></article>
+        <article class="card"><h3>One shared dashboard</h3><p>Configure WLED, layout, calibration, diagnostics, and live previews from the desktop or TV interface.</p></article>
+        <article class="card"><h3>Local-first output</h3><p>Studio streams DDP or DNRGB over your network and includes the native server and lighting engine in desktop packages.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="start-title">
+      <h2 id="start-title">Build, test, and learn</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Developer CLI</h3>
+          <p>Run <code>./studio check</code> for static, unit, native-host, and platform checks; use <code>./studio preview</code> for browser tests. <code>./studio build all</code> builds and verifies the desktop and TV packages.</p>
+        </article>
+        <article class="card">
+          <h3>Project guides</h3>
+          <p><a href="https://github.com/KalelAlx/Ambilight-Studio/blob/main/docs/setup.md">Setup and WLED guide</a>, <a href="https://github.com/KalelAlx/Ambilight-Studio/blob/main/tizen/README.md">Samsung Tizen guide</a>, and <a href="https://github.com/KalelAlx/Ambilight-Studio/blob/main/docs/development.md">build and test instructions</a>.</p>
+        </article>
+        <article class="card">
+          <h3>Release notes</h3>
+          <p><a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v27.1.0-nightly.8">Desktop 27.1.0-nightly.8</a> and <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/tizen-v27.1.40">Tizen 27.1.40</a>. See the <a href="https://github.com/KalelAlx/Ambilight-Studio">source repository</a> for current development.</p>
+        </article>
+      </div>
+      <p class="note">The macOS package is locally signed and not notarized. The Windows package is unsigned. Windows native capture, audio, and tray behavior still need hands-on testing.</p>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">Open source under the MIT license · <a href="https://github.com/KalelAlx/Ambilight-Studio/issues/new">Report a problem</a></div>
+  </footer>
+</body>
+</html>

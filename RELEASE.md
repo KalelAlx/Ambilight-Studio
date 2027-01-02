@@ -1,6 +1,12 @@
 ## Ambilight Studio · 27.1.0-nightly.8
 
-Bring screen colors and sound to your WLED strip. This release supports **Windows x64 (preview)** and **macOS 14+ on Apple Silicon**. Both packages include the Rust server and lighting engine. Neither requires Node.js or .NET.
+Bring screen colors and sound to your WLED strip. Desktop packages support **Windows x64 (preview)** and **macOS 14+ on Apple Silicon**. Both include the Rust server and lighting engine; neither requires Node.js or .NET. The independent Samsung Tizen release includes the standalone daemon and an optional Smart Hub launcher.
+
+### Samsung Tizen · 27.1.40
+
+The TV package adds a Smart Hub launcher and a 10-foot status dashboard. The launcher connects to the standalone daemon on the TV; it is not a replacement for installing the daemon. Download the [Tizen release and checksums](https://github.com/KalelAlx/Ambilight-Studio/releases/tag/tizen-v27.1.40), including `AmbilightStudio.wgt` and `ambilight-tv-tizen-dotnet.tar.gz`. See the [Tizen installation guide](https://github.com/KalelAlx/Ambilight-Studio/blob/main/tizen/README.md).
+
+Desktop validation and packages remain independent of the TV release stream. Run `./studio check`, `./studio preview`, and `./studio build all` to exercise the CLI checks and package targets.
 
 ### WLED streaming and mode switching
 

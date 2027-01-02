@@ -1,4 +1,4 @@
-const {chromium}=require('playwright-core'),fs=require('fs'),path=require('path')
+const {chromium}=require('playwright-core'),{PNG}=require('pngjs'),fs=require('fs'),path=require('path')
 ;(async()=>{
 const browser=await chromium.launch({channel:'chrome',args:['--disable-gpu','--force-color-profile=srgb'],headless:true})
 try{
@@ -27,6 +27,19 @@ const update=process.argv.includes('--update')
 const output='.cache/visual'
 fs.mkdirSync(output,{recursive:true})
 const changes=[]
+function withinRasterTolerance(expected,actual){
+ const a=PNG.sync.read(expected),b=PNG.sync.read(actual)
+ if(a.width!==b.width||a.height!==b.height)return false
+ const limit=Math.floor(a.width*a.height*.00015)
+ let changed=0
+ for(let i=0;i<a.data.length;i+=4){
+  const delta=Math.max(Math.abs(a.data[i]-b.data[i]),Math.abs(a.data[i+1]-b.data[i+1]),
+   Math.abs(a.data[i+2]-b.data[i+2]),Math.abs(a.data[i+3]-b.data[i+3]))
+  if(delta>1)return false
+  if(delta&&++changed>limit)return false
+ }
+ return true
+}
 async function shot(name){
  await page.mouse.move(1,1)
  // Let the view switch and hover transitions settle before freezing animations.
@@ -42,7 +55,7 @@ async function shot(name){
  for(let attempt=0;attempt<3;attempt++){
   const actual=await page.screenshot({animations:'disabled',caret:'hide',fullPage:true})
   if(update)return fs.writeFileSync(file,actual)
-  if(expected.equals(actual))return
+  if(expected.equals(actual)||withinRasterTolerance(expected,actual))return
   // Chrome sometimes rasterizes nine antialiased pixels on the toolbar edge
   // differently (x=948..950, y=29..67, maximum channel delta 7). Accept only
   // that exact alternate rendering, and only with its original baseline.

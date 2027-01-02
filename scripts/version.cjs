@@ -19,6 +19,10 @@ function nextVersion(version, date, changed) {
   return year + '.' + month + '.0-nightly.' + nightly
 }
 
+function updateReleaseNotes(notes, current, next) {
+  return notes.split(current).join(next)
+}
+
 function sourceHash() {
   const hash = createHash('sha256')
   const inputs = [
@@ -72,7 +76,7 @@ function run(mode) {
   }
   output[3] = output[3].replace(/(CFBundleVersion<\/key><string>)[^<]+/, '$1' + build)
     .replace(/(CFBundleShortVersionString<\/key><string>)[^<]+/, '$1' + base)
-  output[4] = output[4].replace(/\d+\.\d+\.\d+-beta\.\d+/g, version).replace(/\d{2,4}\.\d+\.\d+(?:-nightly\.\d+)?/g, version)
+  output[4] = updateReleaseNotes(output[4], old, version)
   for (const [i, file] of files.entries()) {
     if (read(file) === output[i]) continue
     if (mode !== 'build') throw Error(file + ' needs a version update. Run ./build.sh first.')
@@ -84,4 +88,5 @@ function run(mode) {
 }
 
 module.exports = nextVersion
+module.exports.updateReleaseNotes = updateReleaseNotes
 if (require.main === module) run(process.argv[2])
