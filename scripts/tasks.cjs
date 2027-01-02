@@ -26,6 +26,7 @@ function preview() {
   if (!fs.existsSync(tools + '/node_modules/playwright-core')) {
     run('browser-tools', 'npm', 'ci', '--prefix', tools, '--ignore-scripts', '--no-audit', '--no-fund')
   }
+  run('zones', 'node', tools + '/zones.cjs')
   run('snapshots', 'node', tools + '/run.cjs')
   run('layout', 'node', tools + '/routes.cjs')
   run('controller-switch', 'node', tools + '/controller-switch.cjs')
@@ -39,7 +40,7 @@ function check() {
   run('native-mqtt', 'node', 'tests/native/mqtt.cjs')
   run('native-host', 'node', 'tests/native/host.cjs')
   if (process.platform === 'darwin') {
-    run('hdr-build', 'swiftc', '-module-cache-path', '.cache/swift-tests', 'macos/HDR.swift', 'macos/Capture.swift', 'tests/HDRTests.swift', '-o', '.cache/dev/hdr-test')
+    run('hdr-build', 'swiftc', '-module-cache-path', '.cache/swift/desktop-tests', 'macos/HDR.swift', 'macos/Capture.swift', 'tests/HDRTests.swift', '-o', '.cache/dev/hdr-test')
     run('hdr', '.cache/dev/hdr-test')
   }
 }
@@ -48,8 +49,10 @@ switch (task) {
   case 'dev': run('engine', './build.sh', '--dev'); break
   case 'check': check(); break
   case 'test:preview': preview(); break
+  case 'build:desktop':
   case 'release':
   case 'build:all':
+    if (task !== 'build:desktop') run('tizen', './build.sh', 'tizen')
     check(); preview()
     run('build-mac', './build.sh', '--app')
     run('build-windows', 'scripts/build-windows.sh', '--reuse-mac')

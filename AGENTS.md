@@ -1,10 +1,14 @@
 # Ambilight Studio
 
-Desktop WLED ambilight app for macOS (Apple Silicon) and Windows (x64).
+WLED ambilight for macOS, Windows and Samsung Tizen. Read `tizen/AGENTS.md` when changing TV code.
 
 ## Quick commands
+- `./studio build all` — desktop packages plus Tizen
+- `./studio build tizen` — offline TV build, tests and the standalone TV package
+- `./studio deploy tizen` — build and update the configured TV
+- `./studio check desktop` — desktop-only checks
 - `./studio` — verify local version sync
-- `./studio find desktop|mac|windows "phrase"` — scoped search (max 16 hits)
+- `./studio find desktop|mac|windows|tizen "phrase"` — scoped search (max 16 hits)
 - `./studio check` — syntax, unit tests, Rust build + tests, synthetic input, MQTT/host integration, macOS HDR tests
 - `./studio preview` — Playwright desktop UI & visual snapshot tests
 - `./studio clean [--apply]` — inspect or prune old packaging stages
@@ -22,6 +26,7 @@ Desktop WLED ambilight app for macOS (Apple Silicon) and Windows (x64).
 
 ## Rules
 - Read `PROJECT_STATE.md` and `docs/architecture.md` before broad searches. Read only matching sections; avoid logs unless a step fails.
+- For changes to all dashboards, edit `ui/shared/` first. Keep device capabilities and transport in the platform templates. Bump the Tizen version for shared UI changes. Run `./studio build all` and verify live zones on all three targets.
 - Edit UI fragments under `ui/`; never edit generated bundles in `.cache/dev`.
 - Preserve physical LED order, edge-only capture, controller settings, automatic Ethernet preference, native pill behavior, and macOS signing identity.
 - Leave `/Applications` alone unless explicitly asked. Keep `PROJECT_STATE.md` short and current.

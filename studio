@@ -14,11 +14,12 @@ function run(tool, ...argv) {
 function search(target, word) {
   const common = ['ui', 'controls.json', 'native/src/service', ...fs.readdirSync('native/src').filter(n => n.endsWith('.rs')).map(n => 'native/src/' + n), 'scripts/targets.cjs']
   const roots = {
+    tizen: ['ui/shared', 'tizen/dotnet', 'tizen/assets', 'tizen/deploy'],
     mac: [...common, 'macos'],
     windows: [...common, 'native/src/win', 'windows'],
     desktop: ['ui', 'macos', 'native/src', 'windows', 'scripts', 'tests', 'controls.json', 'manifest.json', 'build.sh']
   }
-  if (!Object.hasOwn(roots, target) || !word) throw Error('Use ./studio find desktop|mac|windows "phrase"')
+  if (!Object.hasOwn(roots, target) || !word) throw Error('Use ./studio find desktop|mac|windows|tizen "phrase"')
   let hits = 0
   function visit(file) {
     if (!fs.existsSync(file)) return
@@ -26,9 +27,9 @@ function search(target, word) {
     if (stat.isSymbolicLink()) return
     if (stat.isDirectory()) {
       for (const entry of fs.readdirSync(file).sort()) {
-        if ((entry === 'bin' && file === 'native/src') || !['node_modules', 'target', '.cache', 'runtime', 'package-lock.json', 'config.json', 'mqtt.json'].includes(entry)) visit(path.join(file, entry))
+        if ((entry === 'bin' && file === 'native/src') || !['bin', 'obj', 'node_modules', 'target', '.cache', 'runtime', 'package-lock.json', 'config.json', 'mqtt.json'].includes(entry)) visit(path.join(file, entry))
       }
-    } else if (/\.(swift|rs|js|cjs|py|sh|html|css|json|ps1|plist)$/.test(file)) {
+    } else if (/\.(swift|rs|js|cjs|py|sh|html|css|json|ps1|plist|cs|csproj|service)$/.test(file)) {
       fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
         const at = line.toLowerCase().indexOf(word.toLowerCase())
         if (at < 0 || ++hits > 16) return
@@ -45,16 +46,43 @@ function search(target, word) {
 switch (command) {
   case 'status': {
     const version = require('./manifest.json').version
-    console.log('Ambilight Studio ' + version)
+    console.log('Ambilight Studio desktop ' + version)
+    const project = fs.readFileSync('tizen/dotnet/AmbilightTV.csproj', 'utf8')
+    const parts = ['MajorRelease','MinorRelease'].map(key => project.split('<' + key + '>')[1].split('<')[0])
+    console.log('Tizen ' + [new Date().getFullYear() % 100, ...parts].join('.'))
     if ([require('./package.json'), require('./package-lock.json')].some(p => p.version !== version)) {
       console.error('Version mismatch between manifest.json and package*.json')
       process.exitCode = 1
     }
     break
   }
+  case 'build':
+    if (args.length > 1) throw Error('Use ./studio build [all|desktop|macos|windows|tizen]')
+    run('./build.sh', args[0] || 'all')
+    break
+  case 'deploy': {
+    const [target, ...flags] = args
+    if (!['tizen', 'tv'].includes(target)) throw Error('Use ./studio deploy tizen [--host IP].')
+    if (flags.includes('--github') || flags.includes('--dll') || flags.includes('--check-only')) throw Error('For prebuilt updates use tizen/deploy/update-tv.sh directly')
+    const mode = flags.some(arg => ['--local', '--exec', '--ssh'].includes(arg)) ? [] : ['--local']
+    run('tizen/deploy/update-tv.sh', ...mode, '--build', ...flags)
+    break
+  }
+  case 'install':
+    if (args[0] !== 'tizen' || !args[1]) throw Error('Use ./studio install tizen TV_IP [SSH_USER]')
+    run('./build.sh', 'tizen')
+    run('tizen/deploy/push-tv.sh', ...args.slice(1))
+    break
   case 'find': search(...args); break
-  case 'check': run(process.execPath, 'scripts/tasks.cjs', 'check'); break
+  case 'check':
+    if (!args.length || args[0] === 'desktop') run(process.execPath, 'scripts/tasks.cjs', 'check')
+    if (!args.length || args[0] === 'tizen') run('./build.sh', 'tizen')
+    else if (args[0] !== 'desktop') throw Error('Use ./studio check [desktop|tizen]')
+    break
   case 'preview': run(process.execPath, 'scripts/tasks.cjs', 'test:preview'); break
   case 'clean': run('python3', 'scripts/clean.py', ...args); break
-  default: console.error('Use status, find, check, preview or clean'); process.exitCode = 1
+  case 'help': case '--help':
+    console.log('studio build [all|desktop|macos|windows|tizen]\nstudio check [desktop|tizen]\nstudio deploy tizen [--host IP]\nstudio install tizen TV_IP [SSH_USER]\nstudio status | preview | clean | find TARGET PHRASE')
+    break
+  default: console.error('Use ./studio help'); process.exitCode = 1
 }

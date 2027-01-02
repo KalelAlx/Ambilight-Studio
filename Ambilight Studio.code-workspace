@@ -1,0 +1,61 @@
+{
+  "folders": [
+    {
+      "name": "Ambilight Studio",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      ".cache": true,
+      ".sdk": true,
+      "**/node_modules": true,
+      "**/*.app": true,
+      "**/.DS_Store": true,
+      "native/target": true,
+      "tizen/dotnet/bin": true,
+      "tizen/dotnet/obj": true
+    },
+    "search.exclude": {
+      "dist": true,
+      "**/*.b64": true,
+      "**/*.zip": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Studio status",
+        "type": "process",
+        "command": "${workspaceFolder}/studio",
+        "args": [],
+        "problemMatcher": []
+      },
+      {
+        "label": "Studio checks",
+        "type": "process",
+        "command": "${workspaceFolder}/studio",
+        "args": ["check"],
+        "problemMatcher": []
+      },
+      {
+        "label": "Desktop preview",
+        "type": "process",
+        "command": "${workspaceFolder}/studio",
+        "args": ["preview"],
+        "problemMatcher": []
+      },
+      {"label": "Build all packages", "type": "process", "command": "${workspaceFolder}/studio", "args": ["build", "all"], "problemMatcher": []},
+      {"label": "Build TV", "type": "process", "command": "${workspaceFolder}/studio", "args": ["build", "tizen"], "problemMatcher": []},
+      {"label": "Deploy TV update", "type": "process", "command": "${workspaceFolder}/studio", "args": ["deploy", "tizen"], "problemMatcher": []},
+      {
+        "label": "Review build leftovers",
+        "type": "process",
+        "command": "${workspaceFolder}/studio",
+        "args": ["clean"],
+        "problemMatcher": []
+      }
+    ]
+  }
+}

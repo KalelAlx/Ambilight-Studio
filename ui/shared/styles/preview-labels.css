@@ -1,0 +1,17 @@
+#artTitle{font-size:1.18rem;letter-spacing:-.02em;font-weight:620}
+#artDetail{min-height:1.45em;letter-spacing:.005em}
+.signalHead,.telemetry{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.signalHead{color:var(--text);font-size:.71rem;letter-spacing:.15em;font-weight:660;text-transform:uppercase}
+.signalHead .icon{margin-right:8px;color:var(--aqua)}
+#signalState{display:flex;align-items:center;gap:7px;letter-spacing:.08em;padding:6px 10px;border:1px solid color-mix(in srgb,var(--muted) 16%,transparent);border-radius:30px;font-size:.66rem}
+#signalState:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
+#signalState[data-on=true]{color:var(--aqua);border-color:color-mix(in srgb,var(--aqua) 25%,transparent);background:color-mix(in srgb,var(--aqua) 5%,transparent)}
+.telemetry{border-block:1px solid var(--line);padding:16px 0;margin:22px 0 12px}
+.telemetry div{flex:1;color:var(--muted);font-size:.67rem;letter-spacing:.11em;text-transform:uppercase}
+.telemetry div+div{border-left:1px solid var(--line)}
+.telemetry strong{display:block;font:550 clamp(.78rem,1.25vw,1rem) ui-monospace,monospace;color:var(--text);letter-spacing:-.035em;margin-top:7px}
+#outputInfoPanel #status{margin:4px auto}
+#diagnosticsPanel{margin-top:4px}
+footer,body:not(.setup) footer{padding:12px 14px;border-radius:19px;margin:18px 0 6px}
+footer button .icon{width:16px;height:16px;margin:-2px 7px 0 0}
+#info{border:0;padding:14px 4px;color:var(--muted)}

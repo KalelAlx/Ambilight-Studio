@@ -29,3 +29,24 @@ test('identical audio samples and LED positions produce consistent results', () 
   assert.deepEqual(rgb.slice(0, 3), [0, 0, 0])
   assert.equal(Math.floor(slots[0][4] * 5 / 48), 4)
 })
+
+test('every shared frontend module is included in all three dashboards', () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const shared = fs.readdirSync(path.join(__dirname, '../ui/shared'), {recursive:true})
+    .filter(file => /\.(?:html|js|css)$/.test(file)).map(file => file.split(path.sep).join('/'))
+  assert.ok(shared.length > 0)
+  for (const target of ['macos', 'windows', 'tizen']) {
+    const panel = render('panel.html', target)
+    assert.doesNotMatch(panel, /^\/\/ @(ui|tv) /m)
+    new Script(panel.split('<script>')[1].split('</script>')[0])
+    for (const file of shared) {
+      const fragment = render('shared/' + file, target)
+      const expected = target === 'windows' ? require('../scripts/targets.cjs').windowsLabels(fragment) : fragment
+      assert.ok(panel.includes(expected), target + ' missing ' + file)
+    }
+    for (const id of ['zoneViews','zoneLive','zoneExample','zoneInspect','zoneIndex']) {
+      assert.equal(panel.split('id="' + id + '"').length, 2, target + ' ' + id)
+    }
+  }
+})

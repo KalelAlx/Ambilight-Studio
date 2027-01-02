@@ -38,6 +38,9 @@ with tempfile.TemporaryDirectory() as directory:
     frames=[json.loads(line) for line in lines if line.startswith(b'{')]
     assert len(frames)>1
     for frame in frames:
+        zones = config['Leds'] if config['ZonesMode']=='match' else config['Zones']
+        samples = base64.b64decode(frame['samples'], validate=True)
+        assert len(samples)==3*min(538,zones) and all(129<=x<=131 for x in samples)
         assert frame['band']==14 and len(frame['edges'])==4
         assert (frame['thumbWidth'],frame['thumbHeight'],frame['thumbBand'])==(960,270,3)
         for i,edge in enumerate(frame['edges']):

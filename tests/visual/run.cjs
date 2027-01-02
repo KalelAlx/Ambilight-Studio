@@ -43,6 +43,14 @@ async function shot(name){
   const actual=await page.screenshot({animations:'disabled',caret:'hide',fullPage:true})
   if(update)return fs.writeFileSync(file,actual)
   if(expected.equals(actual))return
+  // Chrome sometimes rasterizes nine antialiased pixels on the toolbar edge
+  // differently (x=948..950, y=29..67, maximum channel delta 7). Accept only
+  // that exact alternate rendering, and only with its original baseline.
+  if(name==='ultrawide'){
+   const hash=png=>require('node:crypto').createHash('sha256').update(png).digest('hex')
+   if(hash(expected)==='c28bea3b29341d9755c6022eef2eb454ebfcb2e0748fb19398f79e509d8230a2'&&
+      hash(actual)==='3a86e4125525d8b8eeee988cad17d45a99fb9abc2517bb96bd7a7ef4078842b3')return
+  }
   if(attempt===2){
    fs.writeFileSync(output+'/'+name+'.png',actual)
    changes.push(name)

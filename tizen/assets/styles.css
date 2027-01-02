@@ -1,0 +1,101 @@
+// @ui shared/styles/base.css
+.mode-card{text-align:left}.mode-card.selected{box-shadow:inset 0 0 0 1px #bc9aff}
+// @ui shared/styles/navigation.css
+/* Shared studio surface */
+:root{--lavender:#d3b7ff;--line:#393448;--surface:#1a1925}
+body{background:radial-gradient(ellipse at 38% 0,#211b31 0,transparent 540px),#101017;min-height:100vh}
+main{max-width:1020px;padding-top:8px}
+.header h1{font-size:clamp(24px,3.3vw,34px)}
+.header h1:before{content:"";display:inline-block;width:.76em;height:.76em;margin-right:.36em;vertical-align:.01em;border-radius:30%;background:linear-gradient(135deg,#8ce5ea,#b58afa 52%,#ff9c92);box-shadow:0 0 18px #ba8cf840}
+// @ui shared/styles/surfaces.css
+.setup #settingsActions,#msg:empty{display:none}
+#toolbar{margin-left:auto}
+#tvFrame{position:relative}
+:is(#edgeCalibrate,#calStart){position:absolute;top:46.64%;left:50%;transform:translate(-50%,-50%);background:#413058;border-color:#977ab9;color:#f2e7ff;white-space:nowrap}
+// @ui shared/styles/calibration.css
+// @ui shared/styles/controls.css
+#groups .inputs input[type=checkbox]{cursor:pointer;width:22px;height:22px}
+#groups .inputs:has(#Wled){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+// @ui shared/styles/responsive.css
+// @ui shared/styles/wled-link.css
+// @ui shared/styles/themes.css
+
+// @ui shared/styles/glass.css
+#guideArt{max-width:552px}
+// @ui shared/styles/preview-labels.css
+// @ui shared/styles/accessibility.css
+
+// @ui shared/styles/health.css
+#signalState{margin-left:auto}
+#screenPreviewToggle{min-height:32px;height:32px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
+#screenPreviewToggle .icon{width:15px;height:15px;margin:0;flex:none}
+#screenPreviewToggle[aria-pressed=true]{color:var(--aqua);border-color:rgba(140,229,234,.5);background:rgba(140,229,234,.12)}
+.setup #screenPreviewToggle{display:none}
+// @ui shared/styles/fullscreen.css
+// @ui shared/styles/simple.css
+// @ui shared/styles/simple-mobile.css
+#tabs button:before,.mode-card:before{display:none}
+#signalState{font:inherit;letter-spacing:.04em;min-height:30px}
+#signalState[data-level=bad],#signalState[data-level=warn]{color:var(--coral)}
+#walk>div,#groups section{min-width:0}
+.telemetry{text-align:center}
+#groups input[type=range]{accent-color:var(--aqua)}
+@media(max-width:800px){#tabs button{min-width:0}header.header{flex-wrap:wrap}}
+@media(max-width:480px){.signalHead{flex-wrap:wrap}.header h1{font-size:21px}}
+
+#visual{--monitor-ratio:1.42282}
+#moreControls{display:none}
+body.simpleView #groups .mode-card{justify-content:center;white-space:normal;overflow-wrap:anywhere}
+.simpleView #groups .mode .inputs{max-width:none}
+#visual:fullscreen #guideArt{width:100%;height:auto}
+#visual:fullscreen .signalHead{align-self:center}
+@media(max-width:650px){.simpleView #groups .mode-card strong{font-size:.77rem}}
+/* UI Organization Overhaul */
+body:not(.setup) #groups h2{font-size:1.18rem;font-weight:650;letter-spacing:-.01em;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+body:not(.setup) .subhead{display:flex;align-items:center;gap:8px;margin:18px 0 6px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent);font-size:.72rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--aqua)}
+body:not(.setup) #groups :is(h2,#edgeMap)+.subhead{border-top:0;margin-top:8px;padding-top:2px}
+body:not(.setup) #groups .row+.row,body:not(.setup) #groups .subhead+.row{border-top:0}
+body:not(.setup):not(.mapping) #groups .row{padding:9px 0;border-bottom:0}
+body:not(.setup):not(.mapping) #groups .row:not([hidden])~.row:not([hidden]){border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+body:not(.setup):not(.mapping) #groups .subhead:not([hidden])+.row,body:not(.setup):not(.mapping) #groups .subhead:not([hidden])+#soundCal+.row,body:not(.setup):not(.mapping) #groups .subhead:not([hidden])+#total+.row,body:not(.setup):not(.mapping) #groups #calNote+.row{border-top:0}
+body:not(.setup).mapping #stripSection .row+.row{border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+body:not(.setup).mapping #stripSection .subhead+.row,body:not(.setup).mapping #stripSection #total+.row{border-top:0}
+body.simpleView #groups section:has(#Lighting)>:is(.mode,.row:has(#Brightness)){border:0;padding:0}
+body:not(.setup) .telemetry{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 8px;border:0;padding:0}
+body:not(.setup) .telemetry>div,body:not(.setup) .telemetry>div+div{background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid color-mix(in srgb,var(--line) 78%,transparent);border-radius:11px;padding:8px 6px;font-size:.7rem;letter-spacing:.03em;color:var(--muted)}
+body:not(.setup) .telemetry>div strong{display:block;margin-top:3px;font-size:.88rem;color:var(--text);font-variant-numeric:tabular-nums}
+.simpleView #visual:not(:fullscreen) .telemetry{max-width:none}
+.simpleView .telemetry strong{display:block;margin:3px 0 0;font-size:.84rem}
+@media(max-width:520px){body:not(.setup) .telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#tabs{gap:4px;padding:5px}
+#tabs button{border-radius:10px;font-weight:550;transition:background .15s,border-color .15s,color .15s}
+/* Runtime privilege indicator */
+.access-badge{display:inline-flex;align-items:center;gap:4px;font-size:.64rem;font-weight:650;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;line-height:1.25;vertical-align:middle;white-space:nowrap;flex-shrink:0}
+.access-badge.root{color:#ffd39a;background:rgba(255,168,92,.14);border:1px solid rgba(255,168,92,.38)}
+.access-badge.standard{color:#98ecea;background:rgba(140,229,234,.11);border:1px solid rgba(140,229,234,.32)}
+#accessStatus{margin-left:8px}
+#accessStatus:empty{display:none}
+#updateNotice{display:flex;align-items:center}
+#updateBtn{display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:8px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:.9rem}
+#updateBtn.has-update{border-color:color-mix(in srgb,var(--aqua) 60%,transparent);color:var(--aqua)}
+#updateBtn.has-update:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--aqua);box-shadow:0 0 8px var(--aqua)}
+@media(max-width:850px){#updateBtn{min-height:38px;padding:7px 10px;font-size:.84rem}}
+#updateDialog{width:min(520px,calc(100vw - 24px));max-width:100%;padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--base);color:var(--text);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#updateDialog::backdrop{background:rgba(6,6,14,.68);backdrop-filter:blur(6px)}
+.upd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.upd-head h2{margin:0;font-size:1.25rem;letter-spacing:-.02em}
+.upd-close{min-height:34px;min-width:34px;padding:4px 10px;line-height:1}
+.upd-meta{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 12px;border-radius:12px;background:var(--well);border:1px solid var(--line);font-size:.86rem;color:var(--muted);margin-bottom:14px}
+.upd-meta strong{color:var(--text)}
+.upd-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.upd-status{margin:12px 0 0;font-size:.88rem;line-height:1.45;color:var(--aqua);min-height:1.2em;overflow-wrap:anywhere}
+.upd-status.err{color:var(--coral)}
+.upd-release{margin-top:14px;padding:12px;border-radius:12px;background:var(--well);border:1px solid var(--line)}
+.upd-release-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:.88rem}
+.upd-release-head a{color:var(--aqua);text-decoration:none}
+.upd-release-head a:hover{text-decoration:underline}
+#updNotes{margin:8px 0 0;max-height:180px;overflow:auto;font-size:.8rem;line-height:1.45;color:var(--muted);background:rgba(0,0,0,.22);padding:10px;border-radius:8px;white-space:pre-wrap}
+.upd-local{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.upd-local label{font-size:.85rem;color:var(--muted)}
+.upd-local-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.upd-local-row input[type=file]{flex:1;min-width:180px;font-size:.84rem;padding:6px}

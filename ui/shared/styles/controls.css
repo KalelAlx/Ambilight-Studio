@@ -1,0 +1,21 @@
+/* Shared control sizing and alignment for settings and guided setup. */
+:root{--control:38px;--field:4.75rem;--gap:8px;--action:.9rem}
+body{line-height:1.4}
+h1,h2{line-height:1.2}
+#walk>div,#groups section,.inputs,#toolbar{min-width:0}
+#groups label,#artTitle{font-size:.95rem;line-height:1.35}
+#groups small,#artDetail,#guideHelp,#calNote{font-size:.875rem;line-height:1.5}
+#groups .row small{margin-top:4px}
+#groups .subhead{font-size:.9rem;margin:16px 0 4px}
+#groups .inputs,#groups .actions,#guideActions,#settingsActions,.capture .actions{gap:var(--gap)}
+button,select,input:not([type=hidden]):not([type=checkbox]),#diagnosticsPanel summary{min-height:var(--control)}
+button,#tabs button,.view-switch button,.capture .actions button,#settingsActions button,#guideActions button,#groups .actions button{
+ font-size:var(--action);line-height:1.25;padding:8px 12px;font-weight:550;min-height:var(--control)}
+button.primary,#tabs button[aria-pressed=true]{font-weight:650}
+input,select{font-size:1rem;line-height:1.25}
+#groups input[type=number]{font-variant-numeric:tabular-nums;text-align:center;width:var(--field);padding-inline:5px}
+#groups .inputs:has(input[type=range]){grid-template-columns:minmax(0,1fr) var(--field) 2.4rem;gap:var(--gap)}
+#groups .inputs input[type=range]{height:var(--control);cursor:pointer;background:transparent}
+#groups .unit{font-size:.875rem;white-space:nowrap}
+#groups .inputs select,#patternSelect{width:100%}
+#groups .row:has(input[type=checkbox]) label{display:flex;align-items:center;min-height:var(--control);cursor:pointer}

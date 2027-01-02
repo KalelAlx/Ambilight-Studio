@@ -1,0 +1,93 @@
+function createWallLight(bounds){
+ var layer=document.createElement('canvas');
+ var left=bounds.x-4,right=400-left,top=bounds.y-4,bottom=bounds.bottom+4;
+ var spanX=right-left,spanY=bottom-top;
+ var margin=bounds.margin||12,wallWidth=400+2*margin,wallHeight=bounds.canvasHeight+2*margin;
+ layer.width=Math.ceil(wallWidth*.45);layer.height=Math.ceil(wallHeight*.45);
+ var ctx=layer.getContext('2d'),image=ctx.createImageData(layer.width,layer.height);
+ var pixels=[],sources=[],weights=[],ends=[],offsets=new Int32Array(48);
+ var lastFrame,lastLayout,lastLive,lastWhite;
+ var lengths=[16,8,16,8];
+ for(var y=0;y<layer.height;y++)for(var x=0;x<layer.width;x++){
+  var px=(x+.5)*wallWidth/layer.width-margin,py=(y+.5)*wallHeight/layer.height-margin;
+  if(px>left+5&&px<right-5&&py>top+5&&py<bottom-5)continue;
+  // Fade around the bezel, including rounded corners, before the canvas boundary.
+  var gapX=Math.max(left-px,px-right,0),gapY=Math.max(top-py,py-bottom,0);
+  var distance=Math.sqrt(gapX*gapX+gapY*gapY);
+  // Color depends on the nearby LEDs. Brightness depends only on distance
+  // to the bezel so short ultrawide edges cannot accumulate a longer halo.
+  if(distance>=46)continue;
+  var fade=Math.min(1,(46-distance)/18);
+  fade=fade*fade*(3-2*fade)*(.62*Math.exp(-distance*distance/168)+.33*Math.exp(-distance*distance/850));
+  var first=sources.length,sum=0;
+  for(var side=0;side<4;side++){
+   var n=lengths[side];
+   for(var j=0;j<n;j++){
+    var t=(j+.5)/n;
+    var dx=px-[left+spanX*t,right,right-spanX*t,left][side];
+    var dy=py-[top,top+spanY*t,bottom,bottom-spanY*t][side];
+    if(side%2){var tmp=dx;dx=dy;dy=tmp;}
+    if(Math.abs(dx)>78||Math.abs(dy)>48)continue;
+    var w=.34*Math.exp(-dx*dx/610-dy*dy/130)+.13*Math.exp(-dx*dx/1150-dy*dy/570);
+    w*=(side%2?spanY:spanX)/n;
+    if(w<.001)continue;
+    sources.push([0,16,24,40][side]+j);weights.push(w);sum+=w;
+   }
+  }
+  if(sum){
+   for(var k=first;k<weights.length;k++)weights[k]*=fade/sum;
+   pixels.push(4*(y*layer.width+x));ends.push(sources.length);
+  }
+ }
+ var ids=new Uint8Array(sources),mix=new Float32Array(weights),rgb=new Uint8Array(144);
+ return function(c,frame,v,live){
+  if(!frame)return;
+  var counts=[v.TopCount,v.RightCount,v.BottomCount,v.LeftCount];
+  var exact=live&&typeof objectFrame!=='undefined'&&objectFrame.length===3*counts.reduce((a,b)=>a+b,0)&&objectFrame.length>0;
+  if(exact)frame=objectFrame;
+  var layout=counts.concat([exact,v.StartCorner,v.Direction,v.Offset,v.CornerGap,JSON.stringify(v.Segments)]).join('/');
+  if(layout!==lastLayout){
+   var total=counts.reduce(function(a,b){return a+b;},0);
+   if(!total)return;
+   var corner=['top-left','top-right','bottom-right','bottom-left'].indexOf(v.StartCorner);
+   var start=counts.slice(0,corner).reduce(function(a,b){return a+b;},0)+v.Offset;
+   var base=0,pos=0;
+   counts.forEach(function(count,side){
+    var n=lengths[side];
+    for(var j=0;j<n;j++){
+     var gap=v.CornerGap||0,local=Math.floor((j+.5)*(count+2*gap)/n-gap);
+     var logical=base+local;
+     var index=v.Direction==='reverse'?start-1-logical:logical-start;
+     var assigned=v.Segments&&v.Segments.some(s=>s.edge===sides[side]&&(side>=2?count-local:local+1)>=s.start&&(side>=2?count-local:local+1)<s.start+s.count);
+     var led=(index%total+total)%total;
+     offsets[pos++]=!assigned&&local>=0&&local<count?3*(exact?led:previewSlot(led,total)):-1;
+    }
+    base+=count;
+   });
+   lastLayout=layout;lastFrame=null;
+  }
+  var whiteKey=live?[saved.Red,saved.Green,saved.Blue].join('/'):'';
+  if(lastFrame!==frame||lastLive!==live||lastWhite!==whiteKey){
+   lastWhite=whiteKey;
+   for(var channel=0;channel<144;channel++){
+    var offset=offsets[Math.floor(channel/3)];
+    rgb[channel]=offset<0?0:frame.charCodeAt(offset+channel%3);
+   }
+   if(live)displayStripColors(relativeToWhite(rgb,saved));
+   lastLive=live;
+   var data=image.data,k=0;
+   for(var i=0;i<pixels.length;i++){
+    var r=0,g=0,b=0;
+    for(;k<ends[i];k++){
+     var p=3*ids[k],w=mix[k];
+     r+=rgb[p]*w;g+=rgb[p+1]*w;b+=rgb[p+2]*w;
+    }
+    var a=Math.max(r,g,b),out=pixels[i],scale=a?255/a:0;
+    data[out]=r*scale;data[out+1]=g*scale;data[out+2]=b*scale;data[out+3]=a;
+   }
+   ctx.putImageData(image,0,0);lastFrame=frame;
+  }
+  c.save();c.imageSmoothingEnabled=true;c.drawImage(layer,-margin,-margin,wallWidth,wallHeight);c.restore();
+  return rgb;
+ };
+}

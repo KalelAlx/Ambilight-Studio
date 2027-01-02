@@ -16,4 +16,4 @@ body.arranging #guideArt{touch-action:none;max-width:100%;cursor:grab}
 #mount{display:flex;align-items:center;gap:6px;min-height:32px;height:32px;padding:0 10px;font-size:.78rem}
 #mount .icon{margin:0;width:16px;height:16px}
 #mount[hidden],#mount[aria-pressed=false] .foot,#moreControls{display:none}
-// @ui styles/simple.css
+// @ui shared/styles/simple.css

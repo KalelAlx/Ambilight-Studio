@@ -3,20 +3,4 @@
 #openPill[aria-pressed=true] .icon{color:var(--aqua)}
 .setup #openPill{display:none}
 #signalState{margin-left:auto}
-#expandPreview{min-height:32px;width:32px;height:32px;padding:0;display:grid;place-items:center}
-#expandPreview .icon{width:16px;height:16px;margin:0;color:var(--text)}
-#expandPreview[aria-pressed=true] path{d:path("M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6")}
-.setup #expandPreview{display:none}
-body:not(.setup) #walk #visual:fullscreen{
- position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;
- border-radius:0;border:0;background:var(--base);padding:18px;gap:5px}
-#visual:fullscreen{isolation:isolate!important}
-#visual:fullscreen:before{content:"";position:fixed;inset:-12%;z-index:-2;pointer-events:none;background:var(--fullscreen-gradient,var(--backdrop));filter:blur(30px);transform:scale(1.12);opacity:.38}
-#visual:fullscreen>*{position:relative;z-index:1;flex-shrink:0}
-#visual:fullscreen .signalHead{width:min(100%,1200px)}
-#visual:fullscreen #tvFrame{width:min(96%,1280px,calc(max(210px,100dvh - 200px) * var(--monitor-ratio)));margin:0}
-#visual:fullscreen #guideArt{max-width:none}
-#visual:fullscreen :is(.telemetry,#outputInfoPanel,#zoneInspect,#liveControls){display:none}
-#visual:fullscreen #artTitle{font-size:1.35rem}
-#visual:fullscreen #artDetail{max-width:740px}
-@media(max-width:420px){.signalHead{letter-spacing:.06em;gap:5px}#signalTitle .icon{display:none}#signalState{font-size:.59rem;padding:5px 7px}}
+// @ui shared/styles/fullscreen.css

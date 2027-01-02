@@ -6,7 +6,7 @@
     "ws": "^8.23.4"
   },
   "name": "ambilight-studio",
-  "version": "27.1.0-nightly.3",
+  "version": "27.1.0-nightly.8",
   "private": true,
   "scripts": {
     "audit:static": "node --check ui/chrome.js && node --check ui/processor.js && node --check ui/desk.js && node scripts/ui.cjs",
@@ -17,6 +17,9 @@
     "build:windows": "./build.sh windows",
     "build": "./build.sh",
     "build:all": "node scripts/tasks.cjs build:all",
-    "release": "node scripts/tasks.cjs release"
+    "release": "node scripts/tasks.cjs release",
+    "build:tizen": "./studio build tizen",
+    "check:all": "./studio check",
+    "deploy:tizen": "./studio deploy tizen"
   }
 }

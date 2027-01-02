@@ -1,0 +1,55 @@
+nav{gap:5px}nav button{flex:1;border-color:transparent}
+.subhead{color:#cfb8fa;font-size:.85rem;font-weight:650;margin:18px 0 2px}
+.subhead+.row{border-top:1px solid #453b56}
+#total{font-variant-numeric:tabular-nums;color:#c0b7cf}
+#msg{overflow-wrap:anywhere}input,select{max-width:100%}
+@media(max-width:620px){.header{position:static;gap:4px}.header-actions{width:100%;justify-content:space-between}
+#view{margin:0}.row{grid-template-columns:minmax(0,1fr);gap:8px}.mode-cards{grid-template-columns:1fr;gap:5px}
+.mode-card{padding:10px}.mode-card small{display:none}.capture{padding:14px}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}nav button{font-size:.85rem;padding:9px 2px}
+footer{font-size:.9rem}.actions button{padding:8px;font-size:.85rem}}#guide{background:linear-gradient(120deg,#292139,#1b2030);border-color:#55496c}
+#guide progress{width:100%;height:6px;accent-color:#c8a6ff;margin:10px 0 16px}
+#guide h2{font-size:1.35rem}#guide p{margin:0;line-height:1.5;color:#ddd6ed}
+#guide .actions{justify-content:space-between}
+.mapping #guide>small,.mapping #stripSection :is(h2,small,.subhead),.mapping .countRow>div:first-child{display:none}
+.mapping #stripSection{display:grid;grid-template-columns:minmax(210px,1fr) 100px minmax(300px,1.2fr);column-gap:12px}
+.mapping #stripSection .row{grid-column:1/3;grid-template-columns:1fr auto;padding:7px 0;gap:6px}
+.mapping #stripSection .edgeRow{grid-column:1}
+.mapping #stripSection .countRow{grid-column:2;display:flex;justify-content:flex-end}
+.mapping #stripSection .inputs:has(#Offset){display:flex}
+.mapping #stripSection input[type=range],.mapping #stripSection .unit{display:none}
+.mapping .edgeRow label:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--edge);margin-right:10px}
+#edgeMap{grid-column:3;grid-row:1/10;align-self:center;text-align:center}
+#edgeStatus{font-size:.9rem;color:#d5bcff}
+@media(max-width:780px){
+.mapping #stripSection{grid-template-columns:minmax(0,1fr) 84px}
+#edgeMap{grid-column:1/3;grid-row:1;margin-bottom:12px}
+.mapping #stripSection select{max-width:45vw}
+}
+#guideReview{white-space:pre-line;line-height:1.7}#guideTitle:focus{outline:none}
+#guideActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#guideCount{font-weight:650;color:#d5bcff}
+
+.setup #guide>small,.setup .capture>:not(.actions){display:none}
+.setup:not(.mapping) #walk{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;background:#1a1924;border:1px solid #383443;border-radius:16px;padding:20px;align-items:center}
+.setup:not(.mapping) #groups section{margin:0;padding:0;background:none;border:0}
+.setup #groups h2,.setup #groups .subhead,.setup .row small{display:none}
+.setup:not(.mapping) #groups .row{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+.setup #groups .row:has(input[type=checkbox]){grid-template-columns:1fr auto}
+.setup .inputs>*{min-width:0}
+.setup .mode-cards{grid-template-columns:1fr;gap:6px}
+.setup .mode-card{padding:9px 12px}
+#groups .row.inactiveGain{display:none!important}
+
+.setup #calNote{line-height:1.6;margin:12px 0}
+#visual{text-align:center;min-width:0}
+#guideArt{background:none;height:auto;max-width:400px;margin:0 auto}
+#artTitle{display:block;color:#e2d5ff}
+#guideReview>div{display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid #383443;padding:12px 0;color:#c5bbd7}
+#guideReview strong{text-align:right;color:white;overflow-wrap:anywhere}
+@media(max-width:780px){
+.setup:not(.mapping) #walk{grid-template-columns:minmax(0,1fr);gap:12px;padding:15px}
+#visual{grid-row:1}
+#guideArt{max-width:260px}
+.setup .header{position:static}
+}

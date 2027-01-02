@@ -1,7 +1,9 @@
+var capabilities={segments:true,displayPicker:true,audioGroup:'Mac audio',signalButton:false,
+ hdrCurve:true,screenLabel:'display',device:'Mac',captureName:function(){return sourceMode==='chrome'?'Chrome share':'Mac display';}};
 var fields=[], saved={}, inputs={}, pending=false, customProfile=false, syncBusy=false, syncEpoch=0;
 var el=function(id){return document.getElementById(id)};
-function request(url,opts){return fetch(url,opts).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Request failed');return d;});});}
-// @ui components/icons.js
+// @ui shared/components/request.js
+// @ui shared/components/icons.js
 icon(document.getElementById('signalTitle'),'signal');
 var expandPreview=el('expandPreview');
 var mount=el('mount'),mountDraft=null;
@@ -15,7 +17,7 @@ mount.onclick=async function(){
  }catch(error){el('msg').textContent='Could not save monitor position. '+error.message;}
  finally{mount.disabled=false;mountDraft=null;guideArt();}
 };
-// @ui components/fullscreen.js
+// @ui shared/preview/fullscreen.js
 ['apply','restartCapture'].forEach(function(id){icon(document.getElementById(id),id);});
 function refreshSignal(data){
  var active=data.state==='running'&&saved.Sync!==false;
@@ -33,4 +35,4 @@ function refreshSignal(data){
  el('signalRate').textContent=picture&&actualFPS?Number(actualFPS).toFixed(1)+' fps':'—';
  el('signalCount').textContent=saved.Leds||'—';
 }
-function node(tag,parent,txt){var n=document.createElement(tag);parent.appendChild(n);if(txt!==undefined)n.textContent=txt;return n;}
+// @ui shared/components/node.js

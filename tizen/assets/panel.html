@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-palette="studio"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ambilight Studio</title>
+<style>
+// @tv styles.css
+</style>
+<main><header class="header"><h1>Ambilight Studio</h1><div id="updateNotice"><button type="button" id="updateBtn" title="Check for updates">Update</button></div>
+// @ui shared/components/themes.html
+// @ui shared/components/views.html
+// @ui shared/layout/guide.html
+<form id="form" novalidate><div id="walk"><div><div id="groups"></div><div id="guideReview" hidden></div></div>
+<div id="visual" hidden><div class="signalHead"><span id="signalTitle">Output monitor</span><button id="signalState" type="button" title="Connection health" aria-label="Connection health">Waiting</button><button id="screenPreviewToggle" type="button" hidden aria-label="Live screen preview" title="Toggle live screen preview" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Screen</span></button><button id="expandPreview" type="button" hidden aria-label="Fullscreen preview" title="Fullscreen preview" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
+<div id="tvFrame"><canvas id="guideArt" width="848" height="596" aria-describedby="artTitle artDetail"></canvas><button id="calStart" type="button" hidden>Calibrate</button><button id="edgeCalibrate" type="button" hidden>Calibrate</button></div>
+<strong id="artTitle"></strong><small id="artDetail"></small><small id="previewRate" aria-live="off"></small>
+// @ui shared/preview/zones.html
+<div class="telemetry"><div>Capture<strong id="monitorMode">—</strong></div><div>Zones<strong id="monitorZones">—</strong></div><div>Frames / s<strong id="monitorRate">—</strong></div><div>WLED target<strong id="monitorTarget">—</strong></div></div>
+<div id="outputInfoPanel">
+<p id="status" role="status">Connecting…</p>
+// @ui shared/status/diagnostics.html
+</div></div></div>
+<footer><div id="guideActions" hidden><button type="button" id="guideBack">Back</button><button type="button" id="guideNext" class="primary">Save &amp; continue</button></div><div id="settingsActions"><button type="button" class="primary" id="apply" disabled>Apply settings</button><button type="button" id="defaults" disabled>Reset section</button></div><div id="toolbar"><section class="capture">
+<div class="actions"><button type="button" id="captureToggle" data-action="start" disabled>Checking…</button><button type="button" id="restartCapture" data-action="restart" disabled title="Restart capture">Restart</button><button type="button" id="syncOutput" disabled title="Pause or resume frames to WLED without restarting capture">Pause output</button></div></section>
+</div>
+<span role="status" id="msg"></span></footer></form>
+<div id="info" role="contentinfo">
+<span><strong>Ambilight Studio</strong> <span id="version"></span><span id="accessStatus"></span></span>
+<span id="controllerInfo"></span><span id="outputInfo"></span>
+</div></main>
+<dialog id="updateDialog" aria-labelledby="updDialogTitle">
+ <div class="upd-head"><h2 id="updDialogTitle">Software update</h2><button type="button" class="upd-close" id="updClose" aria-label="Close">×</button></div>
+ <div class="upd-meta"><span>Installed: <strong id="updCurrent">—</strong></span><span>Latest: <strong id="updLatest">—</strong></span></div>
+ <div class="upd-actions"><button type="button" id="updCheck">Check for updates</button><button type="button" id="updInstall" class="primary" hidden>Install &amp; restart</button></div>
+ <div id="updMsg" class="upd-status" role="status"></div>
+ <div id="updRelease" class="upd-release" hidden>
+  <div class="upd-release-head"><strong id="updRelName"></strong><a id="updRelLink" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></div>
+  <small id="updRelMeta"></small>
+  <pre id="updNotes"></pre>
+ </div>
+ <div class="upd-local">
+  <label for="updFile">Or install a local AmbilightTV.dll directly</label>
+  <div class="upd-local-row"><input id="updFile" type="file" accept=".dll"><button type="button" id="updUploadBtn" disabled>Upload &amp; install</button></div>
+ </div>
+</dialog>
+<figure id="photoExample" hidden>
+ <figcaption>Example photo · whole TV</figcaption>
+// @ui shared/calibration/photo-example.html
+</figure>
+
+<script>
+'use strict';
+// @tv platform.js
+// @ui shared/settings/lighting.js
+// A profile is derived from the sliders so it cannot drift from saved settings.
+// @ui shared/settings/profiles.js
+function hdrAvailable(v){return serverIsRoot&&v.Lighting!=='tv-audio'&&v.Source!=='sampler'&&v.Hdr!=='off';}
+// @ui shared/calibration/patterns.js
+// Decode photographed sRGB to relative light, subtract ambient and fit the
+// response of three known drive levels. Reject clipped or ambiguous exposures.
+// @ui shared/calibration/photos.js
+// FastLED color.h TypicalSMD5050 and Typical8mmPixel, converted to percentages.
+// @ui shared/calibration/calibration-controls.js
+// Each reading covers 250 ms. Target a typical loud passage at 65% of
+// the helper's exponential meter, leaving room for stronger transients.
+// @ui shared/settings/sound.js
+var headings={Source:'Full-picture capture',SampleMode:'Edge sampling & projection',AutoGameRecovery:'Recovery',Bars:'Picture processing',Fallback:'TV color sampler',Glow:'Dark-scene fill',PowerOffLight:'Power',AudioSensitivity:'Calibration & tuning',Saturation:'Tone & contrast',Red:'RGB white balance',Reference:'HDR calibration',Top:'Edges & LED counts',Protocol:'Streaming & refresh',HaButtons:'Integrations'};
+var serverIsRoot=true;
+function updateAccessStatus(data){
+ if(!data||typeof data.isRoot!=='boolean')return false;
+ var changed=serverIsRoot!==data.isRoot;
+ serverIsRoot=data.isRoot;
+ var badge=el('accessStatus');
+ if(badge){
+  badge.className='access-badge '+(data.isRoot?'root':'standard');
+  badge.textContent=data.isRoot?'Running as Root':'Non-root mode';
+  badge.title=data.isRoot?'Daemon has root access ('+(data.rootSource||'root')+')':'Running without root privileges — root-only features are hidden';
+ }
+ return changed;
+}
+// @ui shared/status/place-output-info.js
+// @ui shared/components/icons.js
+var controllerHealth;
+// @ui shared/connections/add-health.js
+// @ui shared/connections/health.js
+
+// @tv screen-preview.js
+var expandPreview=el("expandPreview");
+// @ui shared/preview/fullscreen.js
+icon(el('signalTitle'),'signal');
+icon(el('apply'),'apply');
+icon(el('restartCapture'),'restartCapture');
+// Each column holds the peak of a 60 ms time slice. Silence and gaps remain empty.
+// @ui shared/preview/band-history.js
+// @ui shared/preview/zone-map.js
+var bandTrail=bandHistory(),previewTheme={accents:['#8ce5ea','#b58afa','#ff9c92'],base:'#151226',text:'#f8f6ff',muted:'#c1bcd4'};
+// @ui shared/preview/read-preview-theme.js
+// @ui shared/preview/glass-folds.js
+// @ui shared/components/themes.js
+// @tv settings.js
+// @ui shared/layout/setup.js
+// @tv capture.js
+// Precompute the wall illumination once. Only the 48 source colors and
+// weighted pixels outside the bezel change between preview snapshots.
+var wallLight;
+// SendDdp samples LED floor(slot * total / 48). Choose the nearest
+// transmitted LED, including exact matches on strips shorter than 48.
+// @ui shared/preview/preview-slot.js
+// LED intensities need a display curve on a dark UI. Scale the triplet
+// together before spatial falloff so hue, black and the soft boundary survive.
+// @ui shared/preview/display-strip-colors.js
+// Convert LED drive levels into display colors. Saved white is the visual
+// reference while the user edits direct gains. Never modify the helper frame.
+// @ui shared/preview/relative-to-white.js
+// @ui shared/preview/wall-light.js
+// Mirror Tuning.Correct for the draft preview without sending settings to WLED.
+// @ui shared/preview/preview-rgb.js
+function referenceGray(nits,reference){
+ var light=nits/Math.max(1,reference);
+ return Math.round(255*Math.pow(light<=.8?light:1-.04/(light-.6),1/2.4));
+}
+// The example starts as RGB artwork. Convert to limited-range video samples
+// before applying the same four-read rules as Colour.AggregateSamples.
+// @ui shared/preview/preview-yuv.js
+// Match EdgeProjection in the helper, using the illustrative frame.
+// @ui shared/preview/project-edge.js
+var zoneDefault=true;
+function zoneSourceChanged(live){if(live&&!document.hidden)openPreviewStream();}
+// @ui shared/preview/zone-controls.js
+// @ui shared/preview/display-palette.js
+// @tv scene.js
+// @ui shared/layout/guide.js
+// @ui shared/connections/connections.js
+// @ui shared/settings/apply-settings.js
+var lastRecovery="",captureBusy=false, liveSequence=0;
+// @ui shared/status/capture-actions.js
+// @tv status.js
+// @ui shared/status/live-status.js
+// @tv stream.js
+// @ui shared/status/update-badge.js
+// @tv update.js
+window.addEventListener('pagehide',closePreviewStream);
+preview();
+request('settings').then(draw).catch(function(e){el('msg').textContent=e.message;});live();setInterval(live,5000);initUpdater();
+</script></html>

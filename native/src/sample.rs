@@ -181,6 +181,7 @@ pub struct Sampler {
     rows: Border,
     cols: Border,
     projection: Vec<Yuv>,
+    pub readings: Vec<[u8; 3]>,
     checking: Option<usize>,
     last_check: Option<std::time::Instant>,
 }
@@ -484,7 +485,8 @@ impl Sampler {
         let (w, h) = (f.w - 2 * l, f.h - 2 * u);
         let n = zones(t);
         let mode = text(t, "SampleMode");
-        let mut colors = [[0; 3]; 538];
+        self.readings.resize(n, [0; 3]);
+        let colors = &mut self.readings;
         let mut loaded = 4;
         for (zone, color) in colors.iter_mut().enumerate().take(n) {
             let i = zone * 538 / n;

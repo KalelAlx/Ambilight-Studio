@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>netcoreapp3.1</TargetFramework>
+    <AssemblyName>AmbilightTV</AssemblyName>
+    <UseAppHost>false</UseAppHost>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <NuGetAudit>false</NuGetAudit>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <MajorRelease>1</MajorRelease>
+    <MinorRelease>37</MinorRelease>
+    <Version>$([System.DateTime]::Now.ToString('yy')).$(MajorRelease).$(MinorRelease)</Version>
+    <Optimize>true</Optimize>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="PlaybackBinding.cs" />
+    <Compile Include="Audio.cs" />
+    <Compile Include="BlackBarDetector.cs" />
+    <Compile Include="Colour.cs" />
+    <Compile Include="VideoPlaneCapture.cs" />
+    <Compile Include="Tuning.cs" />
+    <Compile Include="StandaloneServer.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(IntermediateOutputPath)dashboard/panel.html" LogicalName="AmbilightTV.panel.html" />
+    <EmbeddedResource Include="..\assets\controls.json" LogicalName="AmbilightTV.controls.json" />
+  </ItemGroup>
+  <Target Name="AssembleDashboard" BeforeTargets="PrepareForBuild">
+    <Exec Command="node &quot;../../scripts/ui.cjs&quot; &quot;$(IntermediateOutputPath)dashboard&quot; tizen" />
+  </Target>
+</Project>

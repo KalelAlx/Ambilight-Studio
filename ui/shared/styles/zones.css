@@ -1,0 +1,10 @@
+#zoneViews{display:inline-flex;margin:10px auto 0;gap:4px;padding:3px;border:1px solid #ffffff26;border-radius:12px}
+#zoneViews button{min-height:32px;padding:4px 12px;font-size:.85rem;background:transparent;color:var(--muted);border:0;box-shadow:none}
+#zoneViews button[aria-pressed=true]{color:var(--aqua);background:#8ce5ea1c;border-radius:9px}
+#zoneViews[hidden]{display:none}
+#zoneInspect{margin:10px auto 0;padding:0;background:none;border:0;max-width:400px}
+#zoneInspect summary{padding:10px 0;color:var(--lavender);font-size:.9rem}
+#zoneInspect input{width:100%;padding:0;margin:0;display:block;cursor:pointer}
+#zoneReadout{font-size:.88rem;font-variant-numeric:tabular-nums}
+#zoneSwatch{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #ffffff85;margin-right:6px;vertical-align:-1px}
+#visual:fullscreen #zoneViews{display:none}

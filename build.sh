@@ -2,11 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-}" in
+    tizen|tv) exec tizen/deploy/build.sh ;;
+    desktop) exec node scripts/tasks.cjs build:desktop ;;
     windows) exec scripts/build-windows.sh ;;
     ""|all) exec node scripts/tasks.cjs build:all ;;
     macos) "$0" --app && exec scripts/release.sh ;;
     --app|--dev) ;;
-    *) echo "Usage: ./build.sh [macos|windows|all|--dev]" >&2; exit 2 ;;
+    *) echo "Usage: ./build.sh [macos|windows|desktop|tizen|all|--dev]" >&2; exit 2 ;;
 esac
 if [[ "${1:-}" == --dev ]]; then
     # Local checks only. Leave the signed release and version inputs intact.
@@ -31,7 +33,7 @@ app="$stage/$target"
 res="$app/Contents/Resources"
 mkdir -p "$app/Contents/MacOS" "$res"
 scripts/engine.sh host "$res/studio-engine"
-swiftc -target arm64-apple-macos14.0 -O -module-cache-path .cache macos/main.swift macos/SimplePill.swift macos/Capture.swift macos/HDR.swift macos/Updates.swift -o "$app/Contents/MacOS/Studio"
+swiftc -target arm64-apple-macos14.0 -O -module-cache-path .cache/swift/desktop-release macos/main.swift macos/SimplePill.swift macos/Capture.swift macos/HDR.swift macos/Updates.swift -o "$app/Contents/MacOS/Studio"
 cp macos/Info.plist "$app/Contents/"
 cp .cache/source.sha256 "$res/"
 cp ui/chrome.js ui/processor.js controls.json manifest.json "$res/"

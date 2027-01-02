@@ -1,4 +1,4 @@
-// @ui styles/simple-mobile.css
+// @ui shared/styles/simple-mobile.css
 #layoutViews{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--well);margin-bottom:16px}
 #designer #layoutViews button{justify-content:center;border-color:transparent;background:transparent;color:var(--muted);font-size:.94rem}
 #designer #layoutViews [aria-pressed=true]{background:color-mix(in srgb,var(--lavender) 19%,transparent);border-color:var(--line);color:var(--text)}

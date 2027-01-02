@@ -41,3 +41,25 @@ jobs:
           Copy-Item ui/chrome.js, ui/processor.js, controls.json, manifest.json, assets/favicon.png, windows/smoke.ps1 "$folder/"
           python windows/package.py "$folder"
           & "$folder/smoke.ps1"
+
+  tizen:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: npm ci --ignore-scripts
+      - run: ./tizen/deploy/setup.sh
+      - run: ./studio build tizen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ambilight-tizen
+          path: dist/tizen/
+          if-no-files-found: error

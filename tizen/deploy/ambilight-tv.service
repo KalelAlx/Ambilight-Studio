@@ -1,0 +1,14 @@
+[Unit]
+Description=Ambilight TV Standalone Daemon & Web App
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/dotnet /opt/ambilight-tv/AmbilightTV.dll serve --bind 0.0.0.0 --port 8199 --data-dir /opt/ambilight-tv/data
+Restart=on-failure
+RestartSec=3
+Environment=AMBILIGHT_ROOT_SOURCE=own-root
+
+[Install]
+WantedBy=multi-user.target

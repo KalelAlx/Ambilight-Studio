@@ -4,7 +4,7 @@
 
 <h1 align="center">Ambilight Studio</h1>
 
-<p align="center"><strong>WLED screen and audio sync for macOS and Windows</strong><br>
+<p align="center"><strong>WLED screen and audio sync for macOS, Windows and Samsung Tizen</strong><br>
 Match your monitor and desk to the screen while your speakers pulse to music, all on one WLED strip.</p>
 
 <p align="center">
@@ -13,6 +13,22 @@ Match your monitor and desk to the screen while your speakers pulse to music, al
   <a href="https://github.com/KalelAlx/Ambilight-Studio/releases/tag/v27.1.0-nightly.3">27.1.0-nightly.3 · Release notes &amp; checksums</a> ·
   <a href="docs/setup.md">Setup guide</a>
 </p>
+
+## Build and deploy
+
+All three dashboards use [shared frontend components](ui/shared/) for live zones, backlight previews, strip wiring, setup, settings, WLED connections, calibration, diagnostics and styling. See the [frontend source map](docs/architecture.md#shared-dashboard). The desktop apps use the Rust engine in `native/`. The [Samsung app](tizen/README.md) embeds the dashboard in its .NET daemon.
+
+| Target | From the repository root | Output |
+| --- | --- | --- |
+| All packages | `./studio build all` | `dist/` and `dist/tizen/` |
+| macOS and Windows | `./studio build desktop` | Signed macOS app ZIP and Windows x64 ZIP |
+| One desktop platform | `./studio build macos` or `./studio build windows` | Platform ZIP in `dist/` |
+| Samsung TV | `./studio build tizen` | DLL, installer and checksums in `dist/tizen/` |
+| Update the configured TV | `./studio deploy tizen` | Verified local upload and restart |
+
+Run `./studio help` for commands. The full build uses the existing Mac signing and Windows cross-compilation setup plus the [TV prerequisites](tizen/README.md#build-from-the-repository-root). Building does not install applications or publish releases.
+
+## Desktop overview
 
 [![Ambilight Studio live preview with a 32:9 monitor, desk lighting and two speaker downlights](docs/images/desk-live.png)](docs/images/desk-live.png)
 

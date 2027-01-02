@@ -1,0 +1,32 @@
+ <svg viewBox="0 0 480 198" role="img" aria-label="A whole television with room around the edges for the wall glow.">
+  <defs>
+   <linearGradient id="wall91" x2="0" y2="1"><stop stop-color="#24232b"/><stop offset="1" stop-color="#49474a"/></linearGradient>
+   <linearGradient id="screen91" x2=".9" y2=".3"><stop stop-color="#1d2029"/><stop offset=".52" stop-color="#0d1017"/><stop offset="1" stop-color="#080910"/></linearGradient>
+   <filter id="soft91" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="15 30"/></filter>
+   <filter id="near91" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="7 12"/></filter>
+   <g id="bands91" fill="#fff9eb">
+    <rect x="40" y="90" width="100" height="55" opacity=".44"/>
+    <rect x="140" y="90" width="100" height="55"/>
+    <rect x="340" y="90" width="100" height="55" opacity=".72"/>
+   </g>
+  </defs>
+  <path fill="url(#wall91)" d="M0 0h480v198H0z"/>
+  <g transform="translate(115 -27) scale(.52)">
+   <use href="#bands91" filter="url(#soft91)"/>
+   <use href="#bands91" filter="url(#near91)" opacity=".85"/>
+   <use href="#bands91" transform="translate(0 447) scale(1 -1)" filter="url(#soft91)"/>
+
+   <g filter="url(#soft91)"><rect x="12" y="111" width="56" height="75" fill="#f18787"/><rect x="12" y="186" width="56" height="75" fill="#87f187"/><rect x="12" y="261" width="56" height="75" fill="#8787f1"/><rect x="412" y="111" width="56" height="75" fill="#87f1f1"/><rect x="412" y="186" width="56" height="75" fill="#f187f1"/><rect x="412" y="261" width="56" height="75" fill="#f1f187"/></g>
+   <rect x="40" y="111" width="400" height="225" rx="5" fill="#050609" stroke="#797a80"/>
+   <rect x="45" y="116" width="390" height="215" rx="2" fill="url(#screen91)"/>
+   <g id="referenceMarks"><rect x="190" y="159" width="20" height="20" fill="#303030"/><rect x="230" y="159" width="20" height="20" fill="#6c6c6c"/><rect x="270" y="159" width="20" height="20" fill="#c0c0c0"/><rect x="130" y="176" width="20" height="20" fill="#a05050"/><rect x="130" y="213" width="20" height="20" fill="#50a050"/><rect x="130" y="250" width="20" height="20" fill="#5050a0"/><rect x="330" y="176" width="20" height="20" fill="#50a0a0"/><rect x="330" y="213" width="20" height="20" fill="#a050a0"/><rect x="330" y="250" width="20" height="20" fill="#a0a050"/>
+    <rect x="84" y="139" width="33" height="33" fill="#777"/>
+    <rect x="363" y="139" width="33" height="33" fill="#777"/>
+    <rect x="84" y="274" width="33" height="33" fill="#777"/>
+    <rect x="363" y="274" width="33" height="33" fill="#777"/>
+    <rect x="180" y="190" width="120" height="68" fill="#eee"/>
+   </g>
+   <path d="M218 336h44l5 15h35v5H178v-5h35z" fill="#0c0e14"/>
+  </g>
+  <path d="M14 34V14h20m412 0h20v20M14 164v20h20m412 0h20v-20" fill="none" stroke="#fff" opacity=".8" stroke-width="2"/>
+ </svg>

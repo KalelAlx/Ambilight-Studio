@@ -43,14 +43,16 @@ fn read_input(
     output: thread::Thread,
 ) -> io::Result<()> {
     // A slow browser may drop a preview. It must never hold up LED sampling.
-    let (frames_tx, frames_rx) = sync_channel::<(Format, Vec<u8>)>(1);
+    let (frames_tx, frames_rx) = sync_channel::<(Format, Vec<u8>, Vec<[u8; 3]>)>(1);
     let (free_tx, free_rx) = sync_channel(2);
     let control = tx.clone();
     let mut requested = None;
     let mut last_command = Instant::now();
     thread::spawn(move || {
-        for (format, data) in frames_rx {
-            let _ = tx.try_send(format.preview(&data).to_string());
+        for (format, data, readings) in frames_rx {
+            let mut frame = format.preview(&data);
+            frame["samples"] = json!(STANDARD.encode(readings.as_flattened()));
+            let _ = tx.try_send(frame.to_string());
             let _ = free_tx.try_send(data);
         }
     });
@@ -168,7 +170,11 @@ fn read_input(
         if fps > 0 && Instant::now() >= preview {
             preview = Instant::now() + Duration::from_secs_f64(0.95 / fps as f64);
             let recycled = free_rx.try_recv().unwrap_or_default();
-            if let Err(e) = frames_tx.try_send((f, std::mem::replace(&mut data, recycled))) {
+            if let Err(e) = frames_tx.try_send((
+                f,
+                std::mem::replace(&mut data, recycled),
+                sampler.readings.clone(),
+            )) {
                 data = match e {
                     std::sync::mpsc::TrySendError::Full(item)
                     | std::sync::mpsc::TrySendError::Disconnected(item) => item.1,

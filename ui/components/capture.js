@@ -39,16 +39,9 @@ function updateDimensions(v){
  }
 }
 var captureInfo={width:0,height:0,rows:null,columns:null,hdr:null},captureArt;
-function previewSignature(){
- return [captureInfo.width,captureInfo.height,captureInfo.rows,captureInfo.columns,captureInfo.hdr].join('/');
-}
-function captureLayout(v,leds,activeHDR){
- var sampler=v.Source==='sampler',hybrid=v.Source==='hybrid';
- return {sampler:sampler,hybrid:hybrid,
-  hdr:!sampler&&activeHDR===true,
-  zones:v.ZonesMode==='match'?Math.min(538,v.TopCount+v.RightCount+v.BottomCount+v.LeftCount||leds):v.Zones,
-  probes:sampler?v.Fallback:hybrid?4:0};
-}
+// @ui shared/preview/preview-signature.js
+function captureHDR(v,activeHDR){return activeHDR===true;}
+// @ui shared/preview/capture-layout.js
 var displayListKey='';
 function listDisplays(data){
  var select=el('nativeDisplay'),choices=data.displays||[],preferred=data.preferred||'primary';
@@ -90,23 +83,9 @@ function captureSummary(data,text){
  var rows=inset(text.match(/top\/bottom inset ([\d.,]+)\s*%/)),columns=inset(text.match(/side inset ([\d.,]+)\s*%/));
  captureInfo.rows=plane?rows||0:0;
  captureInfo.columns=plane?columns||0:0;
- var regions=text.match(/(\d+) regions/);
- var inactive={stopped:'Capture stopped',starting:'Starting capture',waiting:'No controller',failed:'Capture failed',checking:'Checking capture',stopping:'Stopping capture',backoff:'Retrying capture','validation-backoff':'Checking controller','stop-failed':'Stop failed'};
- var mode=inactive[data.state];
- if(!mode){
-  if(/output suspended|waiting for picture|trying full-picture recovery/.test(text))mode='Waiting for picture';
-  else if(/Mac audio sync active/.test(text))mode='Mac audio';
-  else if(/display sampled RGB/.test(text))mode='display sampler';
-  else if(/Hybrid active/.test(text))mode='Hybrid';
-  else if(/video plane/.test(text))mode='Full picture';
-  else mode='Waiting for capture';
- }
- captureMode=mode;
- activeZones=regions&&['Full picture','Hybrid','display sampler'].indexOf(mode)>=0?Number(regions[1]):0;
+// @ui shared/status/capture-mode.js
 }
-function showsOutput(){
- return activeGroup==='Lighting'||(activeGroup==='Color'&&!!step);
-}
+// @ui shared/preview/shows-output.js
 function needsPreview(){
  return fields.length&&!document.hidden&&(soundRun||showsOutput()||sceneActive()||activeGroup==='Mac audio'||
   (!el('diagnosticsPanel').hidden&&el('diagnosticsPanel').open));
